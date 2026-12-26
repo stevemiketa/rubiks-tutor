@@ -19,7 +19,7 @@ func TestEngine(t *testing.T) { enginetest.Run(t, pyraminx.Puzzle()) }
 // Pyraminx's notation, inverses, equivalences and relabeling, against
 // cases whose expected values come from outside the engine.
 func TestSharedCases(t *testing.T) {
-	paths, err := filepath.Glob("../../../testdata/pyraminx/*.json")
+	paths, err := filepath.Glob("../../../testdata/puzzles/pyraminx/*.json")
 	if err != nil {
 		t.Fatal(err)
 	}

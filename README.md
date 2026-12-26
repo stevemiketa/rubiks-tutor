@@ -129,12 +129,13 @@ Cubular ships as one container image, published to GHCR from every push to `mast
 | `internal/puzzles/<name>/` | One Puzzle's module, such as `cube3x3`: its definition on the engine. `gendefs/` writes each definition as JSON for the Puzzle's web module. `pyraminx/` is definition-only, with no view or Method, and isn't registered: it keeps the engine from taking a cube's shape |
 | `internal/cube/` | The Go cube model, now a thin 3×3 layer over the engine for the solver and server: Cube state, notation, Moves, relabeling and Pieces |
 | `internal/solver/` | The beginner's-Method solver ([ADR 0001](docs/adr/0001-own-method-based-solver-in-go.md)): a pipeline of Stages, each with its goal, Moves, notes, Algorithms and Pieces |
-| `testdata/puzzles/<id>/` | One Puzzle's shared test cases, which the Go and TypeScript engines must both pass |
+| `testdata/puzzles/<id>/` | One Puzzle's shared test cases. The Go engine runs every Puzzle's, and the TypeScript engine those of every Puzzle with a web module |
 | `testdata/cube/` | The shared cases only the 3×3 cube models have: Slots and Piece names, and the corners-only 2x2 |
-| `testdata/pyraminx/` | The Pyraminx's test cases, in the same format, which only the Go engine runs |
 | `web/` | The React frontend (Vite, TypeScript) |
 | `web/embed.go` | Embeds the built frontend (`web/dist/site/`) into the binary |
-| `web/src/cube/` | The TypeScript cube model, the same as the Go one |
+| `web/src/engine/` | The shared Puzzle engine in TypeScript, the twin of `internal/engine`: it makes a Puzzle from its definition JSON, checks it, and applies, inverts, relabels, parses and prints its Moves |
+| `web/src/puzzles/<id>/` | One Puzzle's web module, such as `3x3`, which makes the Puzzle on the engine from its definition. `sharedCases.test.ts` runs each module's definition against its shared test cases |
+| `web/src/cube/` | The TypeScript cube model, a thin 3×3 layer over the engine, the same as the Go one |
 | `web/src/puzzles/<id>/definition.json` | A Puzzle's definition, generated from its Go module: don't edit it, run `go generate ./internal/puzzles/gendefs`. `make test-go` fails when one is out of date |
 | `web/src/session/` | The Session model, with no rendering code: the Session with undo and redo, Scrambles, saving the Session in browser storage, the turning, rotating and selection controls, snapping a drag to Cube rotations, the queue of Moves to animate, Solutions from the solver and Playback through them, what Playback teaches at each position (the Stage, the Algorithm being performed, and each Move's note), sharing and opening Snapshots, and `Tutor`, which the tutor page reads |
 | `web/src/scene/` | The 3D Cube (react-three-fiber), which animates a queue of Moves and can highlight some Pieces and dim the rest, shared by the tutor and the splash page; and a still SVG picture of the Cube from the same angle, which needs no WebGL, for the splash page under reduced motion |
@@ -147,7 +148,9 @@ Cubular ships as one container image, published to GHCR from every push to `mast
 
 ## Shared cube test cases
 
-The cube model exists twice, in Go and in TypeScript ([ADR 0002](docs/adr/0002-cube-model-in-go-and-typescript.md)). Each JSON file in `testdata/puzzles/3x3/` and `testdata/cube/` holds one kind of case and describes its own fields. `make test-go` and `make test-web` each load every file, so CI fails if either model disagrees with any case. A file of an unknown kind, or a case with a missing or unknown field, fails both suites instead of being skipped. The shared Go engine runs the notation, moves, inverse, equivalences and relabel files in `testdata/puzzles/3x3/` on the 3×3's definition too (`internal/puzzles/cube3x3`, through `internal/engine/enginetest`). It runs every file in `testdata/pyraminx/` on the Pyraminx (`internal/puzzles/pyraminx`), whose states come from a port of the sticker tables in TNoodle, the WCA's scramble program.
+The cube model exists twice, in Go and in TypeScript ([ADR 0002](docs/adr/0002-cube-model-in-go-and-typescript.md)). Each JSON file in `testdata/puzzles/3x3/` and `testdata/cube/` holds one kind of case and describes its own fields. `make test-go` and `make test-web` each load every file, so CI fails if either model disagrees with any case. A file of an unknown kind, or a case with a missing or unknown field, fails both suites instead of being skipped.
+
+Each Puzzle's cases for the shared engine are in `testdata/puzzles/<id>/`: notation, moves, inverse, equivalences and relabel files. The Go engine runs them on the Puzzle's Go definition (`internal/puzzles/<name>`, through `internal/engine/enginetest`), and the TypeScript engine on the definition JSON its web module imports (`web/src/puzzles/sharedCases.test.ts`), so the two engines can't drift apart. The TypeScript suite fails if a web module has no cases. The Pyraminx has no web module, so only the Go engine runs its cases (`internal/puzzles/pyraminx`), whose states come from a port of the sticker tables in TNoodle, the WCA's scramble program.
 
 A change to Moves or notation updates both models and the case files in the same change. Take a new case's expected values from a source other than the models, such as a published pattern or a hand derivation.
 
