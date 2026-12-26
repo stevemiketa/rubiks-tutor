@@ -23,17 +23,7 @@ func algorithm(name, notation string) stage.Algorithm {
 
 // movesOf lists each Layer's and Puzzle rotation's Moves by its name, in the
 // order the definition lists them: clockwise, counterclockwise, then half.
-var movesOf = func() map[string][]engine.Move {
-	byName := map[string][]engine.Move{}
-	for _, m := range puzzle.Moves() {
-		name := m.Layer()
-		if m.IsRotation() {
-			name = m.Rotation()
-		}
-		byName[name] = append(byName[name], m)
-	}
-	return byName
-}()
+var movesOf = stage.MovesOf(puzzle)
 
 // setUp appends the one Move of a Layer or Puzzle rotation, such as "y", if
 // any, that makes ready hold: none, a clockwise, a counterclockwise or a

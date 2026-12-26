@@ -10,7 +10,9 @@
 // finished. The same State always gets the same Solution.
 //
 // The package knows no Puzzle. A Puzzle's module writes its Method with the
-// Moves and Pieces of its own definition on the shared engine.
+// Moves and Pieces of its own definition on the shared engine: [MovesOf]
+// gives its Stages the Moves to set up with, and [Pieces] finds its Pieces
+// and Slots on a State. What "in place" means is each Method's own.
 package stage
 
 import "github.com/stevemiketa/rubiks-tutor/internal/engine"

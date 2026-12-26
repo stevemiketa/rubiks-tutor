@@ -12,7 +12,7 @@ import (
 // and every Piece belongs where the frame it gives says.
 
 // yellowCornerNames names the last layer's Pieces.
-var yellowCornerNames = pieceNamesWhere(func(p piece) bool { return p.has(yellow) })
+var yellowCornerNames = pieces.NamesWhere(func(p stage.Piece[color]) bool { return p.Has(yellow) })
 
 // lastLayerFinished returns a Stage's finished check for a last-layer Stage:
 // the white layer is done, and with it turned to the bottom, done holds for
@@ -34,16 +34,16 @@ func putWhiteOnBottom(b *stage.Builder) {
 	rotate(b, down, fr.faceColored(white), "the white face is on the bottom")
 }
 
-var topCorners = []slot{slotUFR, slotUFL, slotUBR, slotUBL}
+var topCorners = []stage.Slot{slotUFR, slotUFL, slotUBR, slotUBL}
 
 // yellowUp reports whether each of these top Slots has yellow facing up.
-func yellowUp(st engine.State, top ...slot) bool { return countYellowUp(st, top) == len(top) }
+func yellowUp(st engine.State, top ...stage.Slot) bool { return countYellowUp(st, top) == len(top) }
 
 // countYellowUp counts the Slots among top that have yellow facing up.
-func countYellowUp(st engine.State, top []slot) int {
+func countYellowUp(st engine.State, top []stage.Slot) int {
 	n := 0
 	for _, s := range top {
-		if colorAt(st, s.stickers[0]) == yellow {
+		if colorAt(st, s.Stickers[0]) == yellow {
 			n++
 		}
 	}
@@ -71,8 +71,8 @@ func yellowFaceOnTop(st engine.State) bool { return yellowUp(st, topCorners...) 
 // frontLeftYellowOn reports whether the front-left corner's yellow Sticker
 // is on face f.
 func frontLeftYellowOn(st engine.State, f int) bool {
-	for _, s := range slotUFL.stickers {
-		if faceOf[s] == f {
+	for _, s := range slotUFL.Stickers {
+		if pieces.FaceOf(s) == f {
 			return colorAt(st, s) == yellow
 		}
 	}
@@ -130,7 +130,7 @@ var topTurns = [][]engine.Move{nil, puzzle.MustParseMoves("U"), puzzle.MustParse
 
 // topInPlace counts the Pieces in these top Slots that are in place, in the
 // frame the white layer gives.
-func topInPlace(st engine.State, top []slot) int {
+func topInPlace(st engine.State, top []stage.Slot) int {
 	fr, _ := whiteLayer(st)
 	n := 0
 	for _, s := range top {
@@ -171,14 +171,14 @@ func cycleCorners(b *stage.Builder, turn []engine.Move) {
 	turned := b.State().Apply(turn...)
 	var name string
 	for _, s := range topCorners {
-		if topInPlace(turned, []slot{s}) == 1 {
-			name = pieceIn(turned, s)
+		if topInPlace(turned, []stage.Slot{s}) == 1 {
+			name = pieces.In(turned, s)
 		}
 	}
 	for _, m := range turn {
 		b.Move(m, "turn the top so the "+name+" is in place")
 	}
-	setUp(b, "y", func(st engine.State) bool { return pieceIn(st, slotUFL) == name },
+	setUp(b, "y", func(st engine.State) bool { return pieces.In(st, slotUFL) == name },
 		"rotate so the "+name+", which is in place, is at front-left")
 	for range 2 {
 		if topInPlace(b.State(), topCorners) == 4 {
