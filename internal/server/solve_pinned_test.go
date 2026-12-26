@@ -9,7 +9,7 @@ import (
 
 // pinnedSolutions holds 3×3 Solutions recorded from POST /api/solve before
 // the Method moved onto the shared Stage package (#55): a full Solve from a
-// Scramble, one whose Move history has middle-Layer Turns and Cube rotations,
+// Scramble, one whose Move history has middle-Layer Turns and Puzzle rotations,
 // two that start later in the Method, and a solved Cube. Moving the Method
 // around must not change a Stage, Move, note, Algorithm card or Piece of
 // them. A deliberate change to the Method changes them, and then this file

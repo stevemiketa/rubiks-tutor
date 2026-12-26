@@ -567,7 +567,7 @@ describe('Tutor on the 2x2', () => {
     expect(solution?.moves.every((m) => m.puzzle === CUBE_2X2)).toBe(true)
   })
 
-  it('plays the 2x2’s Solution to the end, Cube rotations and all, and the 2x2 is then solved', async () => {
+  it('plays the 2x2’s Solution to the end, Puzzle rotations and all, and the 2x2 is then solved', async () => {
     const tutor = tutorWith(scrambled2x2(), { solve: recorded2x2Solver })
     await tutor.solve()
     tutor.setAutoPause(false)

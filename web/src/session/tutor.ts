@@ -50,7 +50,7 @@ export interface TutorState {
   readonly session: Session
   /**
    * The selected Sticker, by its index in the Puzzle's definition: a
-   * position on screen, which stays put through Turns and Cube rotations.
+   * position on screen, which stays put through Turns and Puzzle rotations.
    */
   readonly selected: number | undefined
   readonly hint: Hint | undefined
@@ -300,7 +300,7 @@ export class Tutor {
    */
   recordDrag(rotations: readonly Move[]): void {
     for (const rotation of rotations) {
-      if (!rotation.isRotation) throw new RangeError(`a drag recorded ${rotation.name}, which is not a Cube rotation`)
+      if (!rotation.isRotation) throw new RangeError(`a drag recorded ${rotation.name}, which is not a Puzzle rotation`)
     }
     for (const rotation of rotations) this.#move(rotation, 0)
   }

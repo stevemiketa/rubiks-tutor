@@ -124,6 +124,6 @@ export function moveAxis(move: Move): MoveAxis {
  * Throws if rotation is not a Cube rotation.
  */
 export function relabel(move: Move, rotation: Move): Move {
-  if (!isRotation(rotation)) throw new RangeError(`relabeling through ${formatMove(rotation)}, which is not a Cube rotation`)
+  if (!isRotation(rotation)) throw new RangeError(`relabeling through ${formatMove(rotation)}, which is not a Puzzle rotation`)
   return fromEngine(toEngine(move).relabel(toEngine(rotation)))
 }

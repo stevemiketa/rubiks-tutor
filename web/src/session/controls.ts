@@ -1,12 +1,13 @@
 // The tutor's controls: which Layer an arrow turns through the selected
-// Sticker, which Cube rotation each rotation control makes, how keys move
-// the selection, and which Cube rotations a drag of the whole Cube records.
+// Sticker, which Puzzle rotation each rotation control makes, how keys move
+// the selection, and which Puzzle rotations a drag of the whole Puzzle
+// records.
 // Each Puzzle's are worked out from its definition and the tutor's camera,
 // with its module's overrides (web/src/controls, ADR 0005). A Sticker is its
 // index in the Puzzle's definition, and each Move is one of the Puzzle's own.
 // The selection is a position on screen, not a Piece, so the mapping depends
 // only on where the Sticker is and never on the Cube's colors, and it still
-// holds after a Cube rotation.
+// holds after a Puzzle rotation.
 import type { Move } from '../engine/index.ts'
 import {
   controlsFor,
@@ -40,7 +41,7 @@ function controlsOf(id: PuzzleId): Controls {
 }
 
 /**
- * The Cube rotation that turns the whole Puzzle one way, the one that turns
+ * The Puzzle rotation that turns the whole Puzzle one way, the one that turns
  * it most nearly that way as the camera sees it. On the 3x3, y turns as U
  * does, so the front goes left; x turns as R does, so the front goes up; z
  * turns as F does. Shift + an arrow makes the first four.
@@ -50,9 +51,9 @@ export function rotationFor(direction: RotationDirection, puzzle: PuzzleId = DEF
 }
 
 /**
- * The Cube rotations to record when a drag of the empty space around the
+ * The Puzzle rotations to record when a drag of the empty space around the
  * Cube ends. The drag turns the whole Cube freely, and when it ends the Cube
- * snaps to the nearest square-on orientation; these are the fewest Cube
+ * snaps to the nearest square-on orientation; these are the fewest Puzzle
  * rotations, at most two, that turn it there from where the drag started, or
  * none if that is where it started. The 3D scene owns the dragging; this
  * works out what to record.

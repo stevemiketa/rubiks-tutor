@@ -108,7 +108,7 @@ describe('the 2x2’s Look', () => {
     expect(kept.sort((a, b) => a - b)).toEqual(whiteStickers.sort((a, b) => a - b))
   })
 
-  it('turns a Layer of four Pieces, and every Piece for a Cube rotation', () => {
+  it('turns a Layer of four Pieces, and every Piece for a Puzzle rotation', () => {
     const m = model()
     const at = () => definition.pieces.map((piece) => m.getObjectByName(piece.name)!.getWorldPosition(new THREE.Vector3()))
     const rest = at()

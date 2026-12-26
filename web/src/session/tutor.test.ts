@@ -387,7 +387,7 @@ describe('Tutor on the 2x2', () => {
     expect(tutor.queue.shown.isSolved()).toBe(true)
   })
 
-  it('rotates the whole 2x2 with its own Cube rotations', () => {
+  it('rotates the whole 2x2 with its own Puzzle rotations', () => {
     const tutor = solved2x2()
     tutor.press(arrow('ArrowLeft', { shiftKey: true }))
     expect(history(tutor)).toBe('y')

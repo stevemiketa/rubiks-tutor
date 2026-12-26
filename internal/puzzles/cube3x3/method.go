@@ -42,12 +42,12 @@ func setUp(b *stage.Builder, layer string, ready func(engine.State) bool, note s
 	b.SetUp(movesOf[layer], ready, note)
 }
 
-// putWhiteOnTop appends the Cube rotations, if any, that bring the white
+// putWhiteOnTop appends the Puzzle rotations, if any, that bring the white
 // center to the top. Stages 1 and 2 start with it, so the first of them that
 // isn't skipped turns white to the top.
 func putWhiteOnTop(b *stage.Builder) { putWhite(b, whiteUpFrom, "on top") }
 
-// putWhiteOnBottom appends the Cube rotations, if any, that bring the white
+// putWhiteOnBottom appends the Puzzle rotations, if any, that bring the white
 // center to the bottom. Stage 3 and later start with it: after Stage 2 it is
 // the x2 that turns the Cube over.
 func putWhiteOnBottom(b *stage.Builder) { putWhite(b, whiteDownFrom, "on the bottom") }
@@ -62,11 +62,11 @@ func putWhite(b *stage.Builder, from [6][]engine.Move, where string) {
 	}
 }
 
-// whiteUpRotations returns the Cube rotations that bring the white center
+// whiteUpRotations returns the Puzzle rotations that bring the white center
 // from wherever it is to the top: none, or one of x, x', x2, z, z'.
 func whiteUpRotations(st engine.State) []engine.Move { return whiteRotations(st, whiteUpFrom) }
 
-// whiteRotations returns the Cube rotation that from gives for the face
+// whiteRotations returns the Puzzle rotation that from gives for the face
 // holding the white center.
 func whiteRotations(st engine.State, from [6][]engine.Move) []engine.Move {
 	for f := range from {
@@ -78,7 +78,7 @@ func whiteRotations(st engine.State, from [6][]engine.Move) []engine.Move {
 }
 
 // whiteUpFrom and whiteDownFrom give, for the face holding the white center,
-// the Cube rotation that turns that face to the top or to the bottom.
+// the Puzzle rotation that turns that face to the top or to the bottom.
 var (
 	whiteUpFrom   = rotationsFrom([6]string{faceU: "", faceD: "x2", faceF: "x", faceB: "x'", faceR: "z'", faceL: "z"})
 	whiteDownFrom = rotationsFrom([6]string{faceU: "x2", faceD: "", faceF: "x'", faceB: "x", faceR: "z", faceL: "z'"})

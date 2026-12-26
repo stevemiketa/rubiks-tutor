@@ -24,7 +24,7 @@ func lastLayerFinished(done func(engine.State) bool) func(engine.State) bool {
 	}
 }
 
-// putWhiteOnBottom appends the Cube rotations, if any, that bring the white
+// putWhiteOnBottom appends the Puzzle rotations, if any, that bring the white
 // face to the bottom: after Stage 1 it is the x2 that turns the Cube over.
 func putWhiteOnBottom(b *stage.Builder) {
 	fr, ok := whiteLayer(b.State())

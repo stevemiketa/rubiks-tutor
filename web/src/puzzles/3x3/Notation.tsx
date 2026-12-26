@@ -11,7 +11,7 @@ export function Notation() {
         from left to right: <N>R U R' U'</N> is four Moves.
       </p>
       <p>
-        Letters name a Layer by where it is now, not by its color. After a Cube rotation, <N>R</N> is whichever Layer
+        Letters name a Layer by where it is now, not by its color. After a Puzzle rotation, <N>R</N> is whichever Layer
         is now on the right.
       </p>
 
@@ -37,8 +37,8 @@ export function Notation() {
         ]}
       />
 
-      <h3>Cube rotations</h3>
-      <p>A Cube rotation turns the whole Cube. It changes which side faces you, not how the Pieces are arranged.</p>
+      <h3>Puzzle rotations</h3>
+      <p>A Puzzle rotation turns the whole Cube. It changes which side faces you, not how the Pieces are arranged.</p>
       <Terms
         rows={[
           ['x', 'The whole Cube turns the way R does: the front goes up.'],

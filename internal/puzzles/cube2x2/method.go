@@ -42,7 +42,7 @@ func setUp(b *stage.Builder, layer string, ready func(engine.State) bool, note s
 	b.SetUp(movesOf[layer], ready, note)
 }
 
-// rotate appends the Cube rotations that by gives for face f, such as up's
+// rotate appends the Puzzle rotations that by gives for face f, such as up's
 // that turn it to the top, each with a note that ends by saying what they
 // are for, such as "the white face is on the bottom".
 func rotate(b *stage.Builder, by [6][]engine.Move, f int, what string) {
@@ -55,7 +55,7 @@ func rotate(b *stage.Builder, by [6][]engine.Move, f int, what string) {
 	}
 }
 
-// up and down give, for each face, the Cube rotation that turns it to the
+// up and down give, for each face, the Puzzle rotation that turns it to the
 // top or to the bottom.
 var (
 	up   = rotationsFrom([6]string{faceU: "", faceD: "x2", faceF: "x", faceB: "x'", faceR: "z'", faceL: "z"})

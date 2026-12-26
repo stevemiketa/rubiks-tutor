@@ -1,4 +1,4 @@
-// The 2×2's notation cheat sheet (ADR 0005): its Moves, Cube rotations and
+// The 2×2's notation cheat sheet (ADR 0005): its Moves, Puzzle rotations and
 // suffixes, and the keys, as the tutor's NotationSheet shows them. A 2×2 has
 // no middle Layers, so it has no M, E or S.
 import { Key, N, Terms } from '../../tutor/NotationSheet.tsx'
@@ -12,7 +12,7 @@ export function Notation() {
         from left to right: <N>R U R' U'</N> is four Moves.
       </p>
       <p>
-        Letters name a Layer by where it is now, not by its color. After a Cube rotation, <N>R</N> is whichever Layer
+        Letters name a Layer by where it is now, not by its color. After a Puzzle rotation, <N>R</N> is whichever Layer
         is now on the right.
       </p>
 
@@ -36,8 +36,8 @@ export function Notation() {
         such as <N>U D'</N>, only turns the whole Cube.
       </p>
 
-      <h3>Cube rotations</h3>
-      <p>A Cube rotation turns the whole Cube. It changes which side faces you, not how the Pieces are arranged.</p>
+      <h3>Puzzle rotations</h3>
+      <p>A Puzzle rotation turns the whole Cube. It changes which side faces you, not how the Pieces are arranged.</p>
       <Terms
         rows={[
           ['x', 'The whole Cube turns the way R does: the front goes up.'],

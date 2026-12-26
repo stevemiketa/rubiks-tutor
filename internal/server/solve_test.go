@@ -85,7 +85,7 @@ func TestSolveRoutesTheTypeToThePuzzle(t *testing.T) {
 
 func TestSolveRejectsAnUnknownTypeAndSliceOrWideTurnsForA2x2(t *testing.T) {
 	// A 2x2 has no middle Layer, so slice Moves (M E S) and wide Turns are
-	// rejected; whole-Cube rotations (x y z) are accepted, as a fixed camera
+	// rejected; Puzzle rotations (x y z) are accepted, as a fixed camera
 	// needs them to see the other sides (ADR 0005).
 	h := newTestServer(t)
 	for _, tc := range []struct {
