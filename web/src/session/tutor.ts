@@ -8,10 +8,7 @@ import type { Move } from '../engine/index.ts'
 import { DEFAULT_PUZZLE, puzzleOf, type PuzzleId } from '../puzzles/registry.ts'
 import {
   commandForKey,
-  isSelectable,
-  rotationFor,
-  stepSelection,
-  turnFor,
+  controlsOf,
   type Command,
   type Direction,
   type KeyPress,
@@ -262,16 +259,16 @@ export class Tutor {
    * the camera, by its index in the Puzzle's definition; ignores any other.
    */
   select(sticker: number): void {
-    if (!isSelectable(sticker, this.#state.session.puzzle)) return
+    if (!controlsOf(this.#state.session.puzzle).isSelectable(sticker)) return
     this.#update({ selected: sticker, hint: undefined })
   }
 
   /**
    * Moves the selection to the next Sticker one way, or selects the first one,
-   * as the Session's Puzzle's controls say: see stepSelection.
+   * as the Session's Puzzle's controls say: see Controls.stepSelection.
    */
   stepSelection(direction: Direction): void {
-    this.select(stepSelection(this.#state.selected, direction, this.#state.session.puzzle))
+    this.select(controlsOf(this.#state.session.puzzle).stepSelection(this.#state.selected, direction))
   }
 
   clearSelection(): void {
@@ -285,12 +282,12 @@ export class Tutor {
       this.#update({ hint: 'select-sticker' })
       return
     }
-    this.#move(turnFor(selected, direction, this.#state.session.puzzle))
+    this.#move(controlsOf(this.#state.session.puzzle).turnFor(selected, direction))
   }
 
   /** Rotates the whole Cube one way. The selection stays on the same spot on screen. */
   rotate(direction: RotationDirection): void {
-    this.#move(rotationFor(direction, this.#state.session.puzzle))
+    this.#move(controlsOf(this.#state.session.puzzle).rotationFor(direction))
   }
 
   /**

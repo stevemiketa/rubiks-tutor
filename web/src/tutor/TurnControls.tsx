@@ -1,5 +1,5 @@
 import type { PuzzleId } from '../puzzles/registry.ts'
-import { DIRECTIONS, turnFor, type Direction } from '../session/index.ts'
+import { DIRECTIONS, controlsOf, type Direction } from '../session/index.ts'
 import { MoveButton } from './MoveButton.tsx'
 
 const ARROWS: Readonly<Record<Direction, string>> = { up: '↑', left: '←', right: '→', down: '↓' }
@@ -39,7 +39,7 @@ export function TurnControls({
           {DIRECTIONS.map((direction) => (
             <MoveButton
               key={direction}
-              move={turnFor(selected, direction, puzzle)}
+              move={controlsOf(puzzle).turnFor(selected, direction)}
               name={`Turn ${direction}`}
               glyph={ARROWS[direction]}
               className={`turn-${direction}`}

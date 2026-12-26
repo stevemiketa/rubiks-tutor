@@ -4,7 +4,7 @@ import { navigate } from '../routing/navigation.ts'
 import { Link } from '../routing/Link.tsx'
 import { pathOf } from '../routing/route.ts'
 import { PuzzleView } from '../scene/PuzzleView.tsx'
-import { isSelectable, snapRotations } from '../session/index.ts'
+import { controlsOf } from '../session/index.ts'
 import { MoveHistory } from '../tutor/MoveHistory.tsx'
 import { NotationSheet } from '../tutor/NotationSheet.tsx'
 import { PuzzleSwitch } from '../tutor/PuzzleSwitch.tsx'
@@ -82,8 +82,8 @@ export function TutorPage({ snapshotId, puzzle }: { snapshotId?: string; puzzle?
               queue={tutor.queue}
               selected={state.selected}
               onSelect={(sticker) => tutor.select(sticker)}
-              selectable={(sticker) => isSelectable(sticker, session.puzzle)}
-              snapRotations={(orientation) => snapRotations(orientation, session.puzzle)}
+              selectable={(sticker) => controlsOf(session.puzzle).isSelectable(sticker)}
+              snapRotations={(orientation) => controlsOf(session.puzzle).snapRotations(orientation)}
               onRotate={(rotations) => tutor.recordDrag(rotations)}
               // The Pieces of the Stage Playback is in, until the Cube is solved.
               highlighted={solved ? undefined : session.teaching?.stage.pieces}

@@ -3,15 +3,10 @@
 import { describe, expect, it } from 'vitest'
 import { FACES, stickerAt, stickerName, type Face, type Sticker } from '../cube/index.ts'
 import { type Move } from '../engine/index.ts'
-import {
-  DIRECTIONS,
-  ROTATION_DIRECTIONS,
-  isSelectable,
-  rotationFor,
-  stepSelection,
-  turnFor,
-  type Direction,
-} from './index.ts'
+import { DIRECTIONS, ROTATION_DIRECTIONS, controlsOf, type Direction } from './index.ts'
+
+// The 3x3's controls, which the table is for.
+const { isSelectable, rotationFor, stepSelection, turnFor } = controlsOf('3x3')
 
 // The 3x3's Moves, in its notation.
 const formatMove = (move: Move): string => move.name

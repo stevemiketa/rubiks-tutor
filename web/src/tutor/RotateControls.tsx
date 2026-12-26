@@ -1,5 +1,5 @@
 import type { PuzzleId } from '../puzzles/registry.ts'
-import { rotationFor, type RotationDirection } from '../session/index.ts'
+import { controlsOf, type RotationDirection } from '../session/index.ts'
 import { MoveButton } from './MoveButton.tsx'
 
 // Each button's name, what it shows, and the key that does the same.
@@ -32,7 +32,7 @@ export function RotateControls({
         {BUTTONS.map(({ direction, name, glyph, key }) => (
           <MoveButton
             key={direction}
-            move={rotationFor(direction, puzzle)}
+            move={controlsOf(puzzle).rotationFor(direction)}
             name={name}
             glyph={glyph}
             className={`rotate-${direction}`}

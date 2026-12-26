@@ -4,7 +4,10 @@ import { describe, expect, it } from 'vitest'
 import { Cube, type Color, type Vec } from '../cube/index.ts'
 import { formatMoves } from '../engine/index.ts'
 import { PUZZLE } from '../puzzles/3x3/index.ts'
-import { snapRotations, type Orientation } from './index.ts'
+import { controlsOf, type Orientation } from './index.ts'
+
+// The 3x3's drag snapping.
+const { snapRotations } = controlsOf('3x3')
 
 // Space as in the cube model: x toward R, y toward U, z toward F, so a
 // positive angle turns counterclockwise as seen from an axis's tip (the
