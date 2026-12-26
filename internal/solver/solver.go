@@ -1,25 +1,16 @@
-// Package solver finds the Solution for a Puzzle's Cube that follows its
-// Method (ADR 0001): a list of Stages, each with its goal, its Moves (with
-// short notes), the Algorithms it uses and the Pieces it works on.
-//
-// The 3×3's Method is in its module, internal/puzzles/cube3x3, on the
-// shared Stage machinery in internal/stage (ADR 0005); Solve gives its
-// Solution in the cube model's terms. The rest of this package is the
-// corners-only Pocket Cube from PR #45, until the 2×2 has a module of its
-// own (#57): the three corner Stages of the 3×3's Method, run over the
-// [54]Color model with the edges and centers frozen. It keeps its own copy
-// of the Stage runner and Move builder, because its Moves need the Pocket
-// Cube's semantics and its Solutions hold no Cube rotation.
+// Package solver is the corners-only 2×2 from PR #45, until the 2×2 has a
+// module of its own (#57): the three corner Stages of the 3×3's Method
+// (ADR 0001), run over the [54]Color cube model with the edges and centers
+// frozen. It keeps its own copy of the Stage runner and Move builder,
+// because its Moves need the Pocket Cube's semantics and its Solutions hold
+// no Cube rotation. The Puzzle registry (internal/puzzles) reaches it as the
+// 2x2 through [Puzzle], [Method] and [InScramble].
 package solver
 
 import (
-	"fmt"
 	"slices"
 
 	"github.com/stevemiketa/rubiks-tutor/internal/cube"
-	"github.com/stevemiketa/rubiks-tutor/internal/engine"
-	"github.com/stevemiketa/rubiks-tutor/internal/puzzles/cube3x3"
-	"github.com/stevemiketa/rubiks-tutor/internal/stage"
 )
 
 // Solution is what Solve returns: either Solved, or the Stages that solve the
@@ -59,79 +50,11 @@ type AlgorithmUse struct {
 	Start int
 }
 
-// Solve returns the Solution for a Puzzle's Cube: the Cube with the 3×3's
-// whole Method, the Pocket Cube with only its corner Stages. A Pocket Cube
-// evolves under corner-only (2x2) Move semantics so its phantom edges and
-// centers stay frozen, and its Solution holds only corner-only face Turns, with
-// no Cube rotation (see [builder]).
-func Solve(c cube.Cube, puzzle cube.Puzzle) Solution {
-	if puzzle == cube.Pocket {
-		return solvePocket(c)
-	}
-	return fromStage(cube3x3.Method().Solve(stateOf(c)))
-}
-
-// stateOf returns c as a State of the 3×3. The cube model's Colors and
-// Stickers are the 3×3 definition's color and Sticker indexes.
-func stateOf(c cube.Cube) engine.State {
-	colors := make([]int, len(c))
-	for s, color := range c {
-		colors[s] = int(color)
-	}
-	st, err := cube3x3.Puzzle().StateOf(colors)
-	if err != nil {
-		panic(err)
-	}
-	return st
-}
-
-// cubeMoves[m] is the 3×3's Move m in the cube model.
-var cubeMoves = func() map[engine.Move]cube.Move {
-	moves := map[engine.Move]cube.Move{}
-	for _, m := range cube3x3.Puzzle().Moves() {
-		cm, err := cube.ParseMove(m.String())
-		if err != nil {
-			panic(fmt.Sprintf("solver: the cube model has no Move %v", m))
-		}
-		moves[m] = cm
-	}
-	return moves
-}()
-
-func cubeMovesOf(ms []engine.Move) []cube.Move {
-	out := make([]cube.Move, len(ms))
-	for i, m := range ms {
-		out[i] = cubeMoves[m]
-	}
-	return out
-}
-
-// fromStage returns a Solution of the 3×3's Method in the cube model's terms.
-func fromStage(s stage.Solution) Solution {
-	if s.Solved {
-		return Solution{Solved: true}
-	}
-	stages := make([]Stage, len(s.Stages))
-	for i, st := range s.Stages {
-		var moves []SolutionMove
-		for _, m := range st.Moves {
-			moves = append(moves, SolutionMove{Move: cubeMoves[m.Move], Note: m.Note})
-		}
-		algorithms := make([]AlgorithmUse, len(st.Algorithms))
-		for j, a := range st.Algorithms {
-			algorithms[j] = AlgorithmUse{Name: a.Name, Moves: cubeMovesOf(a.Moves), Start: a.Start}
-		}
-		stages[i] = Stage{
-			ID:         st.ID,
-			Name:       st.Name,
-			Goal:       st.Goal,
-			Moves:      moves,
-			Algorithms: algorithms,
-			Pieces:     st.Pieces,
-		}
-	}
-	return Solution{Stages: stages}
-}
+// Solve returns the Solution for a Pocket Cube, with only the 3×3's corner
+// Stages. The Cube evolves under corner-only (2x2) Move semantics so its
+// phantom edges and centers stay frozen, and its Solution holds only
+// corner-only face Turns, with no Cube rotation (see [builder]).
+func Solve(c cube.Cube) Solution { return solvePocket(c) }
 
 // stageSpec is one Stage of the Pocket Cube's Method: what it is, how to tell
 // it is finished, and how to do it.
