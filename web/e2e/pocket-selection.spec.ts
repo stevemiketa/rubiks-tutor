@@ -6,8 +6,7 @@ import { moveHistory } from './tutor.ts'
 // Sticker it never draws (ADR 0005).
 test.use({ reducedMotion: 'reduce' })
 
-// Reach the 2×2 the way the app does, through the splash picker: a hard load of
-// /app/2x2 is served by client-side routing, not the server.
+// Reach the 2×2 the way a visitor does, through the splash picker.
 test.beforeEach(async ({ page }) => {
   await page.goto('/')
   await page.getByRole('link', { name: 'Solve the 2×2' }).click()

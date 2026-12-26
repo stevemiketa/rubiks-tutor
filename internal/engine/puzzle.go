@@ -156,6 +156,9 @@ func clone(def Definition) Definition {
 // Definition returns a copy of the Definition the Puzzle was made from.
 func (p *Puzzle) Definition() Definition { return clone(p.def) }
 
+// ID returns the Puzzle's id, as its Definition gives it.
+func (p *Puzzle) ID() string { return p.def.ID }
+
 // Solved returns the solved Puzzle: each Sticker the color of its face.
 func (p *Puzzle) Solved() State { return State{p, p.solved} }
 

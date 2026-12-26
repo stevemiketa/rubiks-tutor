@@ -135,6 +135,20 @@ func TestSolveRejectsAnUnknownTypeAndSliceOrWideTurnsForA2x2(t *testing.T) {
 	}
 }
 
+func TestSolveRejectsASliceMoveForA2x2AtItsPosition(t *testing.T) {
+	// The 2x2 parses notation with its own Move names, which have no M, E
+	// or S, so a slice Move is bad notation like any other.
+	res := post(t, newTestServer(t), "/api/solve", `{"scramble":"R U","moves":"F E' B","type":"2x2"}`)
+
+	if res.StatusCode != http.StatusBadRequest {
+		t.Fatalf("status %d, want 400", res.StatusCode)
+	}
+	got := decodeError(t, res)
+	if got.Code != "invalid-notation" || got.Field != "moves" || got.Token != "E'" || got.Offset == nil || *got.Offset != 2 {
+		t.Errorf("error %+v, want code invalid-notation, field moves, token \"E'\" at offset 2", got)
+	}
+}
+
 func TestSolveAcceptsAWholeCubeRotationForA2x2(t *testing.T) {
 	// A whole-Cube rotation is rigid on a Pocket Cube: reconstructing the Cube
 	// with full Apply keeps the corner-to-center relationship, so a solve

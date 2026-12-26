@@ -301,6 +301,26 @@ func TestInvalidSnapshotsAreRejected(t *testing.T) {
 	}
 }
 
+func TestA2x2SnapshotIsCheckedWithItsOwnMovesAndScrambleRules(t *testing.T) {
+	for _, tc := range []struct {
+		name, body, code, field string
+	}{
+		{"a Puzzle rotation in the Scramble", `{"scramble": "R x U", "moves": "", "type": "2x2"}`, "invalid-scramble", ""},
+		{"a middle Layer in the Move history", `{"scramble": "R U", "moves": "F M", "type": "2x2"}`, "invalid-notation", "moves"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			res := postSnapshot(t, newTestServer(t), tc.body)
+
+			if res.StatusCode != http.StatusBadRequest {
+				t.Errorf("status %d, want 400", res.StatusCode)
+			}
+			if e := decode[apiError](t, res); e.Code != tc.code || e.Field != tc.field {
+				t.Errorf("error %+v, want code %s, field %q", e, tc.code, tc.field)
+			}
+		})
+	}
+}
+
 func TestASnapshotHoldsUpTo10000Moves(t *testing.T) {
 	h := newTestServer(t)
 	moves := strings.TrimSpace(strings.Repeat("M2 ", 10_000-25))

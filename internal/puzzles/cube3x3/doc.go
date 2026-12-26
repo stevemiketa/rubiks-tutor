@@ -44,7 +44,8 @@
 // Outer Layers R L U D F B, middle Layers M E S and Puzzle rotations x y z,
 // each turned clockwise (no suffix), counterclockwise (') or by a half Turn
 // (2), as seen looking at the Layer's face. M turns as L does, E as D and S
-// as F; x turns as R does, y as U and z as F. There are no wide Turns.
+// as F; x turns as R does, y as U and z as F. There are no wide Turns. A
+// Scramble holds only outer Turns (InScramble).
 //
 // # Method
 //

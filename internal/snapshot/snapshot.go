@@ -18,7 +18,8 @@ import (
 	"iter"
 	"time"
 
-	"github.com/stevemiketa/rubiks-tutor/internal/cube"
+	"github.com/stevemiketa/rubiks-tutor/internal/engine"
+	"github.com/stevemiketa/rubiks-tutor/internal/puzzles"
 )
 
 // MaxMoves is the most Moves a Snapshot holds, Scramble and Move history
@@ -33,7 +34,7 @@ const IDLength = 10
 // wrap one of these.
 var (
 	ErrInvalidNotation = errors.New("invalid notation")
-	ErrInvalidScramble = errors.New("a Scramble may contain only outer-Layer Turns")
+	ErrInvalidScramble = errors.New("a Scramble may contain only the Turns its Puzzle is scrambled with")
 	ErrTooManyMoves    = errors.New("too many Moves")
 )
 
@@ -41,94 +42,86 @@ var (
 // Snapshot.
 var ErrNotFound = errors.New("snapshot not found")
 
-// Puzzle is which twisty Puzzle a Snapshot is for, re-exported from the cube
-// model (ADR 0005). The zero value is the Cube.
-type Puzzle = cube.Puzzle
-
-// The Puzzles, re-exported so callers of this package need not import cube
-// only to name one.
-const (
-	Cube3x3 = cube.Cube3x3
-	Pocket  = cube.Pocket
-)
-
 // Snapshot is a Scramble, the Move history made after it, and the Puzzle it is
-// for. Use [New], [NewFor], [Parse] or [ParseFor] to make one; the zero
-// Snapshot is valid and empty, and for the Cube.
+// for, one of the registered Puzzles (internal/puzzles). Use [New], [NewFor],
+// [Parse] or [ParseFor] to make one; the zero Snapshot is valid and empty, and
+// for the 3×3.
 type Snapshot struct {
-	scramble []cube.Move
-	moves    []cube.Move
-	puzzle   cube.Puzzle
+	puzzle   string // the Puzzle's id; the empty id is the 3×3
+	scramble []engine.Move
+	moves    []engine.Move
 }
 
-// New returns the Cube Snapshot of a Scramble and a Move history. The Scramble
-// may contain only outer-Layer Turns, and the two together at most
-// [MaxMoves] Moves.
-func New(scramble, moves []cube.Move) (Snapshot, error) {
-	return NewFor(scramble, moves, Cube3x3)
+// New returns the Snapshot of a Scramble and a Move history for the Puzzle a
+// Snapshot with no type is for, the 3×3, validated as [NewFor] does.
+func New(scramble, moves []engine.Move) (Snapshot, error) {
+	return NewFor(scramble, moves, the3x3())
 }
 
-// NewFor returns the Snapshot of a Scramble and a Move history for a Puzzle,
-// validated as [New] does.
-func NewFor(scramble, moves []cube.Move, puzzle Puzzle) (Snapshot, error) {
+// NewFor returns the Snapshot of a Scramble and a Move history, which are
+// Moves of the Puzzle p. The Scramble may contain only the Moves p's
+// InScramble allows, and the two together at most [MaxMoves] Moves.
+func NewFor(scramble, moves []engine.Move, p puzzles.Puzzle) (Snapshot, error) {
 	for i, m := range scramble {
-		if !isOuterTurn(m) {
+		if !p.InScramble(m) {
 			return Snapshot{}, fmt.Errorf("%w: Move %d of the Scramble is %v", ErrInvalidScramble, i+1, m)
 		}
 	}
 	if n := len(scramble) + len(moves); n > MaxMoves {
 		return Snapshot{}, fmt.Errorf("%w: %d Moves, more than the %d a Snapshot can hold", ErrTooManyMoves, n, MaxMoves)
 	}
-	return Snapshot{scramble: scramble, moves: moves, puzzle: puzzle}, nil
+	return Snapshot{puzzle: p.ID(), scramble: scramble, moves: moves}, nil
 }
 
-// Parse returns the Cube Snapshot of a Scramble and a Move history written in
-// standard notation, validated as [New] does. Invalid notation gives an
-// error wrapping both [ErrInvalidNotation] and the [*cube.ParseError].
+// Parse returns the 3×3 Snapshot of a Scramble and a Move history written in
+// its notation, validated as [ParseFor] does.
 func Parse(scramble, moves string) (Snapshot, error) {
-	return ParseFor(scramble, moves, Cube3x3)
+	return ParseFor(scramble, moves, the3x3())
 }
 
-// ParseFor returns the Snapshot of a Scramble and a Move history in standard
-// notation, for a Puzzle, validated as [NewFor] does.
-func ParseFor(scramble, moves string, puzzle Puzzle) (Snapshot, error) {
-	s, err := cube.ParseMoves(scramble)
+// ParseFor returns the Snapshot of a Scramble and a Move history written in
+// the notation of the Puzzle p, validated as [NewFor] does. Invalid notation
+// gives an error wrapping both [ErrInvalidNotation] and the
+// [*engine.ParseError].
+func ParseFor(scramble, moves string, p puzzles.Puzzle) (Snapshot, error) {
+	s, err := p.ParseMoves(scramble)
 	if err != nil {
 		return Snapshot{}, fmt.Errorf("%w: scramble: %w", ErrInvalidNotation, err)
 	}
-	m, err := cube.ParseMoves(moves)
+	m, err := p.ParseMoves(moves)
 	if err != nil {
 		return Snapshot{}, fmt.Errorf("%w: moves: %w", ErrInvalidNotation, err)
 	}
-	return NewFor(s, m, puzzle)
+	return NewFor(s, m, p)
 }
 
-func isOuterTurn(m cube.Move) bool {
-	switch m.Letter {
-	case 'R', 'L', 'U', 'D', 'F', 'B':
-		return true
-	}
-	return false
+// the3x3 is the Puzzle a Snapshot with no type is for.
+func the3x3() puzzles.Puzzle {
+	p, _ := puzzles.Lookup("")
+	return p
 }
 
 // Scramble returns the Turns that start the Snapshot's Session.
-func (s Snapshot) Scramble() []cube.Move { return s.scramble }
+func (s Snapshot) Scramble() []engine.Move { return s.scramble }
 
 // Moves returns the Move history: every Move made after the Scramble.
-func (s Snapshot) Moves() []cube.Move { return s.moves }
+func (s Snapshot) Moves() []engine.Move { return s.moves }
 
 // Puzzle returns the Puzzle the Snapshot is for.
-func (s Snapshot) Puzzle() cube.Puzzle { return s.puzzle }
+func (s Snapshot) Puzzle() puzzles.Puzzle {
+	p, _ := puzzles.Lookup(s.puzzle)
+	return p
+}
 
 // bodyVersion is the version of the body format. A body never changes once
 // stored, so a new format gets a new version and old bodies stay readable.
 // Version 2 added the "type" field (ADR 0005); a version-1 body has no type
-// and reads as the Cube, so every share link stored before 2x2 support keeps
+// and reads as the 3×3, so every share link stored before 2x2 support keeps
 // its content-addressed ID.
 const bodyVersion = 2
 
 // body is the stored format: JSON with the fields in this order, Moves in
-// notation separated by single spaces, and the Puzzle as its wire tag.
+// notation separated by single spaces, and the Puzzle as its id.
 type body struct {
 	Version  int    `json:"version"`
 	Type     string `json:"type"`
@@ -136,21 +129,14 @@ type body struct {
 	Moves    string `json:"moves"`
 }
 
-// Puzzle returns the Puzzle a stored body is for: its "type" tag, or the Cube
-// when the tag is absent, as a version-1 body is.
-func (b body) Puzzle() cube.Puzzle {
-	p, _ := cube.ParsePuzzle(b.Type)
-	return p
-}
-
 // Body returns the Snapshot's canonical serialization: the same Snapshot
 // always gives the same bytes, however its notation was spaced.
 func (s Snapshot) Body() []byte {
 	b, err := json.Marshal(body{
 		Version:  bodyVersion,
-		Type:     s.puzzle.String(),
-		Scramble: cube.FormatMoves(s.scramble),
-		Moves:    cube.FormatMoves(s.moves),
+		Type:     s.Puzzle().ID(),
+		Scramble: engine.FormatMoves(s.scramble),
+		Moves:    engine.FormatMoves(s.moves),
 	})
 	if err != nil {
 		panic(err) // a struct of strings always marshals
@@ -158,8 +144,9 @@ func (s Snapshot) Body() []byte {
 	return b
 }
 
-// FromBody reads a Snapshot back from its [Snapshot.Body], including the bodies
-// of earlier versions: a version-1 body has no "type" and reads as the Cube.
+// FromBody reads a Snapshot back from its [Snapshot.Body], including the
+// bodies of earlier versions: a version-1 body has no "type" and reads as the
+// 3×3. A type that names no registered Puzzle is an error.
 func FromBody(b []byte) (Snapshot, error) {
 	var stored body
 	if err := json.Unmarshal(b, &stored); err != nil {
@@ -168,7 +155,11 @@ func FromBody(b []byte) (Snapshot, error) {
 	if stored.Version < 1 || stored.Version > bodyVersion {
 		return Snapshot{}, fmt.Errorf("reading a Snapshot body: unknown version %d", stored.Version)
 	}
-	return ParseFor(stored.Scramble, stored.Moves, stored.Puzzle())
+	p, ok := puzzles.Lookup(stored.Type)
+	if !ok {
+		return Snapshot{}, fmt.Errorf("reading a Snapshot body: unknown type %q", stored.Type)
+	}
+	return ParseFor(stored.Scramble, stored.Moves, p)
 }
 
 // IDs returns the IDs a body may be stored under, shortest first: every
