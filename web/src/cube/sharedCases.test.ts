@@ -1,6 +1,7 @@
 // The shared cube test cases (ADR 0002). The Go suite in
 // internal/cube/shared_cases_test.go loads the same files, so the two models
-// can't drift apart. Every file in testdata/cube is loaded; a file of an
+// can't drift apart. Every file in testdata/puzzles/3x3, the 3×3's own cases,
+// and in testdata/cube, the ones only this model has, is loaded; a file of an
 // unknown kind, or a field this suite doesn't know, fails the run rather than
 // being skipped.
 import { describe, expect, it } from 'vitest'
@@ -19,7 +20,7 @@ import {
   type Sticker,
 } from './index.ts'
 
-const files = import.meta.glob<unknown>('../../../testdata/cube/*.json', {
+const files = import.meta.glob<unknown>(['../../../testdata/puzzles/3x3/*.json', '../../../testdata/cube/*.json'], {
   eager: true,
   import: 'default',
 })

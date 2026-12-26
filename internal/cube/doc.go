@@ -5,7 +5,8 @@
 // 0005): Moves are applied, inverted, relabeled, parsed and printed there,
 // and the Slots and Piece names come from the definition. The TypeScript
 // model in web/src/cube has the same behavior, and both run the shared test
-// cases in testdata/cube (ADR 0002): change them together.
+// cases in testdata/puzzles/3x3 and testdata/cube (ADR 0002): change them
+// together.
 //
 // # State
 //

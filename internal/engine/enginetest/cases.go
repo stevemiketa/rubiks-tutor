@@ -22,10 +22,11 @@ var caseRunners = map[string]func(t *testing.T, p *engine.Puzzle, data []byte){
 }
 
 // RunCases checks a Puzzle against shared case files (ADR 0002), each a
-// JSON object with a kind, a description and its cases, in the format
-// testdata/cube describes. A file of a kind the engine doesn't cover, or with
-// a field this suite doesn't know or a missing one, fails the run rather
-// than being skipped.
+// JSON object with a kind, a description and its cases, in the format of
+// testdata/puzzles/<id>, where each Puzzle keeps its own. The TypeScript
+// engine runs the same files. A file of a kind the engine doesn't cover, or
+// with a field this suite doesn't know or a missing one, fails the run
+// rather than being skipped.
 func RunCases(t *testing.T, p *engine.Puzzle, paths ...string) {
 	t.Helper()
 	if len(paths) == 0 {

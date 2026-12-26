@@ -2,9 +2,10 @@ package cube_test
 
 // The shared cube test cases (ADR 0002). The TypeScript suite in
 // web/src/cube/sharedCases.test.ts loads the same files, so the two models
-// can't drift apart. Every file in testdata/cube is loaded; a file of an
-// unknown kind, or a field this suite doesn't know, fails the run rather than
-// being skipped.
+// can't drift apart. Every file in casesDirs is loaded: the 3×3's own cases,
+// which both engines also run, and the ones only this package's model has. A
+// file of an unknown kind, or a field this suite doesn't know, fails the run
+// rather than being skipped.
 
 import (
 	"bytes"
@@ -19,7 +20,9 @@ import (
 	"github.com/stevemiketa/rubiks-tutor/internal/cube"
 )
 
-const casesDir = "../../testdata/cube"
+// casesDirs holds the case files: the 3×3's, and those for this package's
+// Slots and corners-only 2x2.
+var casesDirs = []string{"../../testdata/puzzles/3x3", "../../testdata/cube"}
 
 // Every Move in the notation, which the case files must cover.
 const (
@@ -43,12 +46,16 @@ var runners = map[string]func(t *testing.T, data []byte){
 }
 
 func TestSharedCases(t *testing.T) {
-	paths, err := filepath.Glob(filepath.Join(casesDir, "*.json"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(paths) == 0 {
-		t.Fatalf("no shared cases found in %s", casesDir)
+	var paths []string
+	for _, dir := range casesDirs {
+		found, err := filepath.Glob(filepath.Join(dir, "*.json"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(found) == 0 {
+			t.Fatalf("no shared cases found in %s", dir)
+		}
+		paths = append(paths, found...)
 	}
 	seen := map[string]bool{}
 	for _, path := range paths {
