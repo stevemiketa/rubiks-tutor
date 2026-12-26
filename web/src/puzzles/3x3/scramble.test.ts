@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { Cube, formatMove, formatMoves, type Move } from '../cube/index.ts'
-import { generatePocketScramble, generateScramble } from './index.ts'
+import { Cube, formatMove, formatMoves, type Move } from '../../cube/index.ts'
+import { generatePocketScramble, generateScramble } from './scramble.ts'
 
 // The axis each outer Layer turns about.
 const AXIS: Readonly<Record<string, string>> = { R: 'x', L: 'x', U: 'y', D: 'y', F: 'z', B: 'z' }

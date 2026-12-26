@@ -1,7 +1,11 @@
 import type { Puzzle } from '../cube/index.ts'
+import { LOOK } from '../puzzles/3x3/look.ts'
+import { Notation } from '../puzzles/3x3/Notation.tsx'
+import { POCKET_LOOK } from '../puzzles/3x3/pocketLook.ts'
 import { navigate } from '../routing/navigation.ts'
 import { Link } from '../routing/Link.tsx'
-import { CubeView } from '../scene/CubeView.tsx'
+import type { Look } from '../scene/look.ts'
+import { PuzzleView } from '../scene/PuzzleView.tsx'
 import { isSelectable } from '../session/index.ts'
 import { MoveHistory } from '../tutor/MoveHistory.tsx'
 import { NotationSheet } from '../tutor/NotationSheet.tsx'
@@ -19,6 +23,9 @@ import { useTutor } from '../tutor/useTutor.ts'
 // The path the address bar shows for a Puzzle, so the in-tutor switch keeps the
 // URL honest (the page stays mounted, so this doesn't reload it).
 const PATH_FOR: Readonly<Record<Puzzle, string>> = { cube: '/app', pocket: '/app/2x2' }
+
+// How each Puzzle looks, from its web module.
+const LOOK_OF: Readonly<Record<Puzzle, Look>> = { cube: LOOK, pocket: POCKET_LOOK }
 
 // snapshotId is set when the tutor was opened from a share link, which
 // opens that Snapshot. puzzle is the Puzzle the route asks a new Session to
@@ -55,7 +62,10 @@ export function TutorPage({ snapshotId, puzzle }: { snapshotId?: string; puzzle?
             onShare={() => void tutor.share()}
             onClose={() => tutor.closeShare()}
           />
-          <NotationSheet />
+          {/* The corners-only 2×2 shows the 3×3's sheet too, until #63 removes it. */}
+          <NotationSheet>
+            <Notation />
+          </NotationSheet>
           <ThemeControl />
         </div>
       </header>
@@ -69,11 +79,11 @@ export function TutorPage({ snapshotId, puzzle }: { snapshotId?: string; puzzle?
       ) : (
         <div className="tutor-body">
           <div className="tutor-stage">
-            <CubeView
-              // A fresh CubeView per Puzzle, so its model is built with the
-              // right per-Piece layout (the 3x3 grid or the true 2x2x2).
+            <PuzzleView
+              // A fresh PuzzleView per Puzzle, so its model is built from the
+              // right Look (the 3x3 grid or the true 2x2x2).
               key={session.puzzle}
-              puzzle={session.puzzle}
+              look={LOOK_OF[session.puzzle]}
               queue={tutor.queue}
               selected={state.selected}
               onSelect={(sticker) => tutor.select(sticker)}

@@ -1,11 +1,11 @@
 // What the 3D view shows when the browser can't render WebGL: a short
-// explanation in place of the Cube, so the page around it still works.
+// explanation in place of the Puzzle, so the page around it still works.
 import { Component, type ReactNode } from 'react'
 
 let available: boolean | undefined
 
 /**
- * Whether this browser can render the 3D Cube. three.js needs WebGL 2, which
+ * Whether this browser can render the 3D view. three.js needs WebGL 2, which
  * is missing when it's turned off, unsupported or blocked for the GPU.
  */
 export function canRenderWebGL(): boolean {
@@ -45,7 +45,7 @@ class RendererFailed extends Component<{ fallback: ReactNode; children: ReactNod
   }
 }
 
-/** The explanation shown instead of the 3D Cube. */
+/** The explanation shown instead of the 3D view. Its copy says "Cube": every Puzzle the tutor has is one. */
 export function NoWebGL({ className }: { className?: string }) {
   return (
     <div className={['cube-unavailable', className].filter(Boolean).join(' ')} role="note">

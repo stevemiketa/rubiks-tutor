@@ -16,7 +16,7 @@ export {
   type RotationDirection,
 } from './controls.ts'
 export { MoveQueue, QUARTER_TURN_MS, moveDuration, type QueuedMove } from './moveQueue.ts'
-export { SCRAMBLE_TURN_MS, generatePocketScramble, generateScramble } from './scramble.ts'
+export { SCRAMBLE_TURN_MS, type ScrambleRules } from './scramble.ts'
 export { PLAYBACK_SPEEDS, Session, type PlaybackSpeed, type SavedSession, type Snapshot } from './session.ts'
 export {
   parseSolveResponse,
