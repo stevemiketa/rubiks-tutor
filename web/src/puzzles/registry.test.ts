@@ -59,6 +59,12 @@ describe('the Puzzle registry', () => {
     expect(puzzleOfType(undefined)).toBe('3x3')
   })
 
+  // As in Go, only a missing type means the 3×3: a type the web doesn't
+  // know is unreadable, like a Snapshot with notation it can't parse.
+  it.each(['4x4', 'cube', 'pocket', '', null, 3])('reads the wire type %s, which names no Puzzle, as an error', (type) => {
+    expect(() => puzzleOfType(type)).toThrow(TypeError)
+  })
+
   it.each(PUZZLE_IDS)('scrambles the %s with Moves it can make', (id) => {
     const { puzzle, scramble } = puzzleOf(id)
     for (let seed = 1; seed <= 50; seed++) {

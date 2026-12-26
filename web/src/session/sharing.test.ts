@@ -98,6 +98,10 @@ describe("a Session's Snapshot", () => {
   it("can't be opened from invalid notation", () => {
     expect(() => Session.fromSnapshot({ scramble: 'R Rw', moves: '' })).toThrow()
   })
+
+  it("can't be opened for a type that names no Puzzle", () => {
+    expect(() => Session.fromSnapshot({ scramble: 'R', moves: '', type: '4x4' })).toThrow()
+  })
 })
 
 describe('the Snapshot a Session came from', () => {
@@ -466,6 +470,14 @@ describe('Tutor.open with a share link', () => {
     await server.settle()
     expect(tutor.getState().opening).toBeUndefined()
     expect(formatMoves(tutor.getState().session.history)).toBe('U')
+  })
+
+  it('says the Snapshot could not be opened when its type names no Puzzle, and keeps the saved Session', async () => {
+    const { tutor, server, store } = openingTutor({ scramble: 'R', moves: 'U', type: '4x4' })
+    await server.settle()
+
+    expect(tutor.getState().opening).toBe('failed')
+    expect(formatMoves(store.load()?.history ?? [])).toBe('R R R')
   })
 
   it('opens nothing if a new Session was started while the Snapshot loaded', async () => {

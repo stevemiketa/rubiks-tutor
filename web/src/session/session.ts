@@ -241,7 +241,8 @@ export class Session {
    * A new Session that starts from a Snapshot: its Scramble, with its Moves
    * as the Move history, so undo can take them back. Given the Snapshot's
    * ID, the Session remembers it is a copy of that Snapshot: see snapshotId.
-   * Throws a ParseError if the notation isn't the Puzzle's.
+   * Throws a ParseError if the notation isn't the Puzzle's, and a TypeError
+   * if the type names no Puzzle (see puzzleOfType).
    */
   static fromSnapshot(snapshot: Snapshot, id?: string): Session {
     const puzzle = puzzleOfType(snapshot.type)
