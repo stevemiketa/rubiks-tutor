@@ -1,32 +1,35 @@
-// The 3D Cube, from a fixed camera that sees the front, top and right faces.
-// It shows a MoveQueue: the queue's Cube at rest, and each queued Move
-// animated in turn. The tutor and the splash page both draw the Cube with it.
+// A Puzzle in 3D, from a fixed camera that sees its front, top and right. It
+// shows a MoveQueue: the queue's Cube at rest, and each queued Move animated
+// in turn. The tutor and the splash page both draw with it. The Puzzle's
+// web module says how it looks (a Look); nothing here knows which Puzzle it is.
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
-import { DEFAULT_PUZZLE, moveAxis, type Move, type Puzzle, type Sticker } from '../cube/index.ts'
+import { toEngine, type Move, type Sticker } from '../cube/index.ts'
 import { QUARTER_TURN_MS, snapRotations, type MoveQueue, type QueuedMove } from '../session/index.ts'
 import { useTheme } from '../theme/useTheme.ts'
-import { CubeModel } from './cubeModel.ts'
-import { CAMERA } from './look.ts'
+import { CAMERA, type Look } from './look.ts'
+import { PuzzleModel, turnOf } from './puzzleModel.ts'
 import { prefersReducedMotion } from './usePrefersReducedMotion.ts'
 import { NoWebGL, WebGLGate } from './webgl.tsx'
 
-export interface CubeViewProps {
+export interface PuzzleViewProps {
+  /** How the Puzzle looks, from its web module. It is read once, when the view mounts. */
+  readonly look: Look
   /** What to show and animate. */
   readonly queue: MoveQueue
-  /** The selected Sticker's position, marked on the Cube. */
+  /** The selected Sticker's position, marked on the Puzzle. */
   readonly selected?: Sticker
-  /** Called when the learner clicks or taps a Sticker. Omit for a Cube that can't be clicked. */
+  /** Called when the learner clicks or taps a Sticker. Omit for a Puzzle that can't be clicked. */
   readonly onSelect?: (sticker: Sticker) => void
   /** Which Stickers onSelect accepts, for the pointer cursor. All of them if omitted. */
   readonly selectable?: (sticker: Sticker) => boolean
   /**
-   * Called when a drag of the empty space around the Cube ends, with the
-   * Cube rotations (none, one or two) to the square-on orientation nearest
+   * Called when a drag of the empty space around the Puzzle ends, with the
+   * Puzzle rotations (none, one or two) to the square-on orientation nearest
    * where it ended. It should queue them with durationMs 0, as
    * Tutor.recordDrag does, since the drag already showed them. Omit for a
-   * Cube that can't be dragged.
+   * Puzzle that can't be dragged.
    */
   readonly onRotate?: (rotations: readonly Move[]) => void
   /**
@@ -38,24 +41,18 @@ export interface CubeViewProps {
   /** A text description of the view, for screen readers. */
   readonly label: string
   readonly className?: string
-  /**
-   * Which Puzzle to draw: the 3x3 ('cube', the default) or the Pocket Cube
-   * ('pocket'), a true 2x2x2. It only changes how the Pieces are laid out, not
-   * how the Cube is shown or animated.
-   */
-  readonly puzzle?: Puzzle
 }
 
-/** The 3D Cube, or an explanation in its place when the browser can't render WebGL. */
-export function CubeView(props: CubeViewProps) {
+/** The Puzzle in 3D, or an explanation in its place when the browser can't render WebGL. */
+export function PuzzleView(props: PuzzleViewProps) {
   return (
     <WebGLGate fallback={<NoWebGL className={['cube-view', props.className].filter(Boolean).join(' ')} />}>
-      <CubeCanvas {...props} />
+      <PuzzleCanvas {...props} />
     </WebGLGate>
   )
 }
 
-function CubeCanvas({ queue, selected, onSelect, selectable, onRotate, highlighted, label, className, puzzle }: CubeViewProps) {
+function PuzzleCanvas({ look, queue, selected, onSelect, selectable, onRotate, highlighted, label, className }: PuzzleViewProps) {
   const classes = ['cube-view', onRotate && 'draggable', className].filter(Boolean).join(' ')
   return (
     <div className={classes} role="img" aria-label={label}>
@@ -64,52 +61,56 @@ function CubeCanvas({ queue, selected, onSelect, selectable, onRotate, highlight
         <ambientLight intensity={1.6} />
         <directionalLight position={[3, 8, 5]} intensity={1.8} />
         <directionalLight position={[-4, -2, 6]} intensity={0.5} />
-        <AnimatedCube
+        <AnimatedPuzzle
+          look={look}
           queue={queue}
           selected={selected}
           onSelect={onSelect}
           selectable={selectable}
           onRotate={onRotate}
           highlighted={highlighted}
-          puzzle={puzzle}
         />
       </Canvas>
     </div>
   )
 }
 
-type AnimatedCubeProps = Pick<
-  CubeViewProps,
-  'queue' | 'selected' | 'onSelect' | 'selectable' | 'onRotate' | 'highlighted' | 'puzzle'
+type AnimatedPuzzleProps = Pick<
+  PuzzleViewProps,
+  'look' | 'queue' | 'selected' | 'onSelect' | 'selectable' | 'onRotate' | 'highlighted'
 >
 
 /**
- * The page's background, the color behind the Cube: the canvas is transparent.
- * On the splash page the Cube sits over a gradient instead, but nothing there is dimmed.
+ * The page's background, the color behind the Puzzle: the canvas is transparent.
+ * On the splash page the Puzzle sits over a gradient instead, but nothing there is dimmed.
  */
 const pageBackground = (): string => getComputedStyle(document.documentElement).backgroundColor
 
-// A drag turns the Cube this far for each pixel, so dragging across half the
+// A drag turns the Puzzle this far for each pixel, so dragging across half the
 // view makes about a quarter turn.
 const RADIANS_PER_VIEW_HEIGHT = Math.PI
-// How fast the Cube settles square-on once a drag ends: as fast as a Cube
-// rotation animates.
+// How fast the Puzzle settles square-on once a drag ends: as fast as a
+// Puzzle rotation animates.
 const SETTLE_RADIANS_PER_SECOND = Math.PI / 2 / (QUARTER_TURN_MS / 1000)
 const WORLD_UP = new THREE.Vector3(0, 1, 0)
 const SQUARE_ON = new THREE.Quaternion()
 
+// The queue holds the session's Cubes and Moves (web/src/cube), and the model
+// draws the engine's States and Moves, so the view hands it each Cube's State
+// and the engine Move each Move is (toEngine).
+
 /** The turn a Move makes, as three.js sees it: clockwise from the axis's tip is a negative angle. */
 function quaternionOf(move: Move): THREE.Quaternion {
-  const [x, y, z] = moveAxis(move).axis
-  return new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(x, y, z), (-move.amount * Math.PI) / 2)
+  const { axis, angle } = turnOf(toEngine(move))
+  return new THREE.Quaternion().setFromAxisAngle(axis, angle)
 }
 
-function AnimatedCube({ queue, selected, onSelect, selectable, onRotate, highlighted, puzzle = DEFAULT_PUZZLE }: AnimatedCubeProps) {
+function AnimatedPuzzle({ look, queue, selected, onSelect, selectable, onRotate, highlighted }: AnimatedPuzzleProps) {
   const theme = useTheme()
-  // The model is built once; a puzzle change would mount a fresh CubeView (the
-  // tutor remounts on a new puzzle), so the layout is fixed for its lifetime.
-  const model = useMemo(() => new CubeModel(pageBackground(), theme, puzzle), [])
-  // Turns the whole Cube while it is dragged and as it settles square-on.
+  // The model is built once; a new Look needs a fresh PuzzleView (the tutor
+  // remounts it for a new Puzzle), so the shapes are fixed for its lifetime.
+  const model = useMemo(() => new PuzzleModel(look, pageBackground(), theme), [])
+  // Turns the whole Puzzle while it is dragged and as it settles square-on.
   // The Moves it shows are in the model, so between drags it is at rest.
   const dragGroup = useMemo(() => new THREE.Group(), [])
   const invalidate = useThree((state) => state.invalidate)
@@ -117,10 +118,10 @@ function AnimatedCube({ queue, selected, onSelect, selectable, onRotate, highlig
   const camera = useThree((state) => state.camera)
   // The Move being animated and how far into it the animation is.
   const animation = useRef<{ item: QueuedMove; elapsedMs: number } | undefined>(undefined)
-  // The pointer dragging the Cube, and where it last was.
+  // The pointer dragging the Puzzle, and where it last was.
   const dragging = useRef<{ pointerId: number; x: number; y: number } | undefined>(undefined)
-  // A finished drag's Cube rotations, once recorded: until the queue shows
-  // the last of them, the drag group holds the Cube where the drag left it.
+  // A finished drag's Puzzle rotations, once recorded: until the queue shows
+  // the last of them, the drag group holds the Puzzle where the drag left it.
   // Then the group takes the rest of the way to square-on, and settles.
   const snap = useRef<{ last: QueuedMove; rest: THREE.Quaternion } | undefined>(undefined)
 
@@ -153,7 +154,7 @@ function AnimatedCube({ queue, selected, onSelect, selectable, onRotate, highlig
     if (onRotate === undefined) return
     const raycaster = new THREE.Raycaster()
     const pointer = new THREE.Vector2()
-    const hitsCube = (event: PointerEvent): boolean => {
+    const hitsPuzzle = (event: PointerEvent): boolean => {
       const rect = canvas.getBoundingClientRect()
       pointer.set(((event.clientX - rect.left) / rect.width) * 2 - 1, -((event.clientY - rect.top) / rect.height) * 2 + 1)
       raycaster.setFromCamera(pointer, camera)
@@ -162,9 +163,9 @@ function AnimatedCube({ queue, selected, onSelect, selectable, onRotate, highlig
 
     const onPointerDown = (event: PointerEvent) => {
       // Only empty space drags, and only from rest, so a drag always starts
-      // from the Cube the Session has.
+      // from the Puzzle the Session has.
       if (!event.isPrimary || event.button !== 0 || dragging.current !== undefined) return
-      if (snap.current !== undefined || !queue.isIdle || hitsCube(event)) return
+      if (snap.current !== undefined || !queue.isIdle || hitsPuzzle(event)) return
       canvas.setPointerCapture(event.pointerId)
       dragging.current = { pointerId: event.pointerId, x: event.clientX, y: event.clientY }
       canvas.style.cursor = 'grabbing'
@@ -177,8 +178,8 @@ function AnimatedCube({ queue, selected, onSelect, selectable, onRotate, highlig
       const drag = dragging.current
       if (drag === undefined || event.pointerId !== drag.pointerId) return
       const radiansPerPixel = RADIANS_PER_VIEW_HEIGHT / Math.max(canvas.clientHeight, 1)
-      // Sideways turns the Cube about its vertical axis; up and down about
-      // the screen's horizontal axis, so the Cube follows the pointer.
+      // Sideways turns the Puzzle about its vertical axis; up and down about
+      // the screen's horizontal axis, so the Puzzle follows the pointer.
       yaw.setFromAxisAngle(WORLD_UP, (event.clientX - drag.x) * radiansPerPixel)
       across.set(1, 0, 0).applyQuaternion(camera.quaternion)
       pitch.setFromAxisAngle(across, (event.clientY - drag.y) * radiansPerPixel)
@@ -231,8 +232,8 @@ function AnimatedCube({ queue, selected, onSelect, selectable, onRotate, highlig
       if (active === undefined) {
         const item = queue.current
         if (item === undefined) break
-        model.show(queue.shown)
-        model.beginTurn(item.move)
+        model.show(queue.shown.state)
+        model.beginTurn(toEngine(item.move))
         active = { item, elapsedMs: 0 }
       }
       const remainingMs = active.item.durationMs - active.elapsedMs
@@ -247,10 +248,10 @@ function AnimatedCube({ queue, selected, onSelect, selectable, onRotate, highlig
       active = undefined
     }
     animation.current = active
-    if (active === undefined) model.show(queue.shown)
+    if (active === undefined) model.show(queue.shown.state)
     else invalidate()
 
-    // The model now shows the drag's Cube rotations (or the queue dropped
+    // The model now shows the drag's Puzzle rotations (or the queue dropped
     // them), so the group keeps only what is left of the drag.
     if (snap.current !== undefined && !queue.pending.includes(snap.current.last)) {
       dragGroup.quaternion.copy(snap.current.rest)
@@ -264,7 +265,7 @@ function AnimatedCube({ queue, selected, onSelect, selectable, onRotate, highlig
   })
 
   const stickerAt = (event: ThreeEvent<PointerEvent | MouseEvent>): Sticker | undefined => {
-    const sticker = CubeModel.stickerOf(event.object)
+    const sticker = PuzzleModel.stickerOf(event.object)
     return sticker !== undefined && (selectable?.(sticker) ?? true) ? sticker : undefined
   }
 

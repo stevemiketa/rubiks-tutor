@@ -49,3 +49,4 @@ export {
   type PuzzleWireType,
 } from './puzzle.ts'
 export { Cube } from './cube.ts'
+export { toEngine } from './engine.ts'
