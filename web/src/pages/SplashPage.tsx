@@ -1,7 +1,8 @@
 import { MotionConfig, motion } from 'motion/react'
 import { Link } from '../routing/Link.tsx'
-import { CubePicture } from '../scene/CubePicture.tsx'
-import { CubeView } from '../scene/CubeView.tsx'
+import { LOOK } from '../puzzles/3x3/look.ts'
+import { PuzzlePicture } from '../scene/PuzzlePicture.tsx'
+import { PuzzleView } from '../scene/PuzzleView.tsx'
 import { usePrefersReducedMotion } from '../scene/usePrefersReducedMotion.ts'
 import { SPLASH_STILL } from '../splash/recording.ts'
 import { useSplashLoop } from '../splash/useSplashLoop.ts'
@@ -75,7 +76,7 @@ function LoopingCube() {
       transition={{ duration: 0.3, ease: 'easeInOut' }}
       onAnimationComplete={fadeFinished}
     >
-      <CubeView queue={queue} label="The Cube solving itself" className="splash-cube" />
+      <PuzzleView look={LOOK} queue={queue} label="The Cube solving itself" className="splash-cube" />
     </motion.div>
   )
 }
@@ -83,8 +84,9 @@ function LoopingCube() {
 // A picture rather than a 3D view, so it needs no WebGL.
 function StillCube() {
   return (
-    <CubePicture
-      cube={SPLASH_STILL}
+    <PuzzlePicture
+      look={LOOK}
+      state={SPLASH_STILL.state}
       label="The Cube partway through being solved, with its white layer finished"
       className="splash-cube"
     />
