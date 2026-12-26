@@ -33,10 +33,7 @@ func open(t *testing.T, databaseURL string) *store.Store {
 
 func TestSQLiteSnapshotsOutliveTheProcessThatSavedThem(t *testing.T) {
 	url := "sqlite:" + filepath.Join(t.TempDir(), "cubular.db")
-	s, err := snapshot.Parse("R U F", "M' x")
-	if err != nil {
-		t.Fatal(err)
-	}
+	s := storetest.MustParse(t, "R U F", "M' x")
 	first, err := store.Open(t.Context(), url)
 	if err != nil {
 		t.Fatal(err)
@@ -83,10 +80,7 @@ func startTogether(t *testing.T, url string) {
 		t.Cleanup(func() { _ = stores[i].Close() })
 	}
 
-	s, err := snapshot.Parse("D L B", "")
-	if err != nil {
-		t.Fatal(err)
-	}
+	s := storetest.MustParse(t, "D L B", "")
 	id, err := stores[0].Save(t.Context(), s)
 	if err != nil {
 		t.Fatal(err)

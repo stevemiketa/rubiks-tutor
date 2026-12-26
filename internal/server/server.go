@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/stevemiketa/rubiks-tutor/internal/puzzles"
 	"github.com/stevemiketa/rubiks-tutor/internal/snapshot"
 )
 
@@ -89,6 +90,11 @@ func New(cfg Config) http.Handler {
 	entryPage := entryPageHandler(cfg.Frontend, cfg.Logger)
 	mux.Handle("GET /{$}", entryPage)
 	mux.Handle("GET /app", entryPage)
+	// Each Puzzle's tutor, so a hard load of one works. Any other /app/
+	// path keeps the plain 404.
+	for _, id := range puzzles.IDs() {
+		mux.Handle("GET /app/"+id, entryPage)
+	}
 	mux.Handle("GET /s/{id}", entryPage)
 	mux.Handle("GET /assets/{path...}", assetHandler(cfg.Frontend))
 	return logRequests(cfg.Logger, apiErrors(mux))

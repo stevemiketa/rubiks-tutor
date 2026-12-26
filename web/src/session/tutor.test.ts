@@ -1,6 +1,21 @@
 import { describe, expect, it } from 'vitest'
-import { formatMoves, parseMoves, stickerAt, stickerName, type Face } from '../cube/index.ts'
+import { formatMoves, type Move, type State } from '../engine/index.ts'
+import { PUZZLE as CUBE_2X2 } from '../puzzles/2x2/index.ts'
+import { PUZZLE } from '../puzzles/3x3/index.ts'
 import { Session, Tutor, type KeyPress } from './index.ts'
+
+// The 3x3's Moves, in its notation.
+const parseMoves = (notation: string): Move[] => PUZZLE.parseMoves(notation)
+
+// The 3×3's Sticker at a row and column of a face: face*9 + row*3 + col, as
+// laid out in internal/puzzles/cube3x3/doc.go.
+const stickerAt = (face: string, row: number, col: number): number => 'URFDLB'.indexOf(face) * 9 + row * 3 + col
+
+// Names a 3×3 Sticker by its face and its place on the face, such as "R3".
+const stickerName = (s: number): string => `${PUZZLE.definition.stickers[s]?.face ?? '?'}${s % 9}`
+
+// The name of the color of Sticker s in a 3×3 State, such as 'white'.
+const colorAt = (state: State, s: number): string | undefined => PUZZLE.definition.colors[state.colors[s] ?? -1]?.name
 
 const frontCenter = stickerAt('F', 1, 1)
 const frontRightMiddle = stickerAt('F', 1, 2)
@@ -87,7 +102,7 @@ describe('Tutor', () => {
     tutor.press(arrow('ArrowDown'))
 
     expect(queued(tutor)).toBe("M' E M")
-    expect(tutor.queue.target.toString()).toBe(tutor.getState().session.cube.toString())
+    expect(tutor.queue.target.toString()).toBe(tutor.getState().session.state.toString())
   })
 
   it('is solved again after a Turn and its inverse', () => {
@@ -168,7 +183,7 @@ describe('Tutor Cube rotations', () => {
     tutor.rotate('left')
     expect(queued(tutor)).toBe('y')
     expect(tutor.queue.pending[0]?.durationMs).toBeGreaterThan(0)
-    expect(tutor.queue.target.toString()).toBe(tutor.getState().session.cube.toString())
+    expect(tutor.queue.target.toString()).toBe(tutor.getState().session.state.toString())
   })
 
   it('turns the Layers as the Cube is now seen: after y, ↑ on the front’s right column is still R', () => {
@@ -180,9 +195,9 @@ describe('Tutor Cube rotations', () => {
     expect(history(tutor)).toBe('y R')
     // y brings red to the front and blue to the right. R then turns the blue
     // side, which stays blue, and lifts the front's red right column on top.
-    const cube = tutor.getState().session.cube
-    const colors = (face: Face, positions: number[]) =>
-      positions.map((p) => cube.at(stickerAt(face, Math.floor(p / 3), p % 3)))
+    const { state } = tutor.getState().session
+    const colors = (face: string, positions: number[]) =>
+      positions.map((p) => colorAt(state, stickerAt(face, Math.floor(p / 3), p % 3)))
     expect(colors('R', [0, 1, 2, 3, 4, 5, 6, 7, 8])).toEqual(Array(9).fill('blue'))
     expect(colors('U', [2, 5, 8])).toEqual(['red', 'red', 'red'])
     expect(colors('U', [0, 1, 3, 4, 6, 7])).toEqual(Array(6).fill('white'))
@@ -193,7 +208,7 @@ describe('Tutor Cube rotations', () => {
     tutor.recordDrag(parseMoves("y x'"))
     expect(history(tutor)).toBe("y x'")
     expect(tutor.queue.pending.map((q) => q.durationMs)).toEqual([0, 0])
-    expect(tutor.queue.target.toString()).toBe(tutor.getState().session.cube.toString())
+    expect(tutor.queue.target.toString()).toBe(tutor.getState().session.state.toString())
   })
 
   it('records nothing for a drag that ends where it started', () => {
@@ -245,7 +260,7 @@ describe('Tutor undo and redo', () => {
 
     expect(history(tutor)).toBe("M' E")
     expect(queued(tutor)).toBe("M' E E' M M' E")
-    expect(tutor.queue.target.toString()).toBe(tutor.getState().session.cube.toString())
+    expect(tutor.queue.target.toString()).toBe(tutor.getState().session.state.toString())
   })
 
   it('undoes and redoes from the on-screen buttons the same way as from the keys', () => {
@@ -301,7 +316,7 @@ describe('Tutor when nothing can animate', () => {
 
     expect(history(tutor)).toBe("M' y")
     expect(tutor.queue.isIdle).toBe(true)
-    expect(tutor.queue.shown.toString()).toBe(tutor.getState().session.cube.toString())
+    expect(tutor.queue.shown.toString()).toBe(tutor.getState().session.state.toString())
   })
 })
 
@@ -347,5 +362,44 @@ describe('Tutor keyboard selection', () => {
     tutor.press(arrow('D'))
     tutor.press(arrow('D'))
     expect(tutor.getState().selected).toBe(frontRightMiddle)
+  })
+})
+
+// The 2x2's Stickers are its own: the front face's top-left one, for instance,
+// is Sticker 8, where the 3x3 has a Sticker of its top face.
+describe('Tutor on the 2x2', () => {
+  const solved2x2 = () => new Tutor(Session.start([], '2x2'))
+
+  it('selects the front face’s top-left Sticker first, and turns the 2x2’s Layers through it', () => {
+    const tutor = solved2x2()
+    tutor.press(arrow('d'))
+    expect(CUBE_2X2.definition.stickers[tutor.getState().selected ?? -1]?.position).toEqual([-0.5, 0.5, 1])
+
+    for (const key of ['ArrowUp', 'ArrowDown', 'ArrowRight', 'ArrowLeft']) tutor.press(arrow(key))
+
+    expect(history(tutor)).toBe("L' L U' U")
+    expect(tutor.getState().session.history.every((m) => m.puzzle === CUBE_2X2)).toBe(true)
+  })
+
+  it("shows the 2x2 solved after U D', made from the keyboard", () => {
+    const tutor = solved2x2()
+    // The front face's top-left Sticker, then its bottom-left one.
+    tutor.press(arrow('d'))
+    tutor.press(arrow('ArrowLeft'))
+    expect(tutor.getState().session.isSolved()).toBe(false)
+    tutor.press(arrow('s'))
+    tutor.press(arrow('ArrowLeft'))
+
+    expect(history(tutor)).toBe("U D'")
+    expect(tutor.getState().session.isSolved()).toBe(true)
+    for (let item = tutor.queue.current; item !== undefined; item = tutor.queue.current) tutor.queue.finish(item)
+    expect(tutor.queue.shown.isSolved()).toBe(true)
+  })
+
+  it('rotates the whole 2x2 with its own Puzzle rotations', () => {
+    const tutor = solved2x2()
+    tutor.press(arrow('ArrowLeft', { shiftKey: true }))
+    expect(history(tutor)).toBe('y')
+    expect(tutor.getState().session.history[0]?.puzzle).toBe(CUBE_2X2)
   })
 })

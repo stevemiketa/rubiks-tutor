@@ -1,6 +1,6 @@
 # Cubular
 
-Cubular is a 3D tutor that teaches people to solve a 3×3×3 Cube by walking them through the beginner's layer-by-layer Method, one Stage at a time. Vocabulary is defined in [`GLOSSARY.md`](GLOSSARY.md), and decisions are recorded in [`docs/adr/`](docs/adr/).
+Cubular is a 3D tutor that teaches people to solve twisty Puzzles, for now the 3×3 and the 2×2 Cubes, by walking them through each one's beginner's layer-by-layer Method, one Stage at a time. Vocabulary is defined in [`GLOSSARY.md`](GLOSSARY.md), and decisions are recorded in [`docs/adr/`](docs/adr/).
 
 A Go server serves the API and the React frontend, which is built with Vite and embedded in the Go binary.
 
@@ -65,7 +65,7 @@ Logs are structured JSON on stdout, one line per request, plus a few at startup.
 
 | Response | `Cache-Control` | Why |
 |---|---|---|
-| The entry page (`/`, `/app`, `/s/{id}`) | `no-store` | It names the current hashed assets |
+| The entry page (`/`, `/app`, `/app/<id>` for each registered Puzzle, `/s/{id}`) | `no-store` | It names the current hashed assets |
 | `/assets/*` | `public, max-age=31536000, immutable` | Vite puts a content hash in every name |
 | `GET /api/snapshots/{id}`, found | `public, max-age=31536000, immutable` | A Snapshot never changes ([ADR 0003](docs/adr/0003-server-stored-snapshots.md)), so browsers and shared caches may keep it for a year. The spec only sets caching for assets and the entry page; this follows from Snapshots being immutable |
 | `GET /api/snapshots/{id}`, not found or failed | `no-store` | That ID may be shared later |
@@ -81,12 +81,12 @@ The keys follow spec #3's control table and its "Other keys", plus W, A, S and D
 |---|---|
 | ← → ↑ ↓ | Turn the Layers through the selected Sticker |
 | Shift + ← → ↑ ↓ | Rotate the Cube: `y`, `y'`, `x`, `x'` |
-| W A S D | Move the selection up, left, down or right across the front, top and right faces; with nothing selected, select the front face's center. Added so that every action, selecting a Sticker included, can be done from the keyboard (story 69) |
+| W A S D | Move the selection up, left, down or right across the front, top and right faces; with nothing selected, select the Sticker nearest the middle of the front face: its center on the 3×3, and its top-left Sticker on the 2×2, which has no center. Added so that every action, selecting a Sticker included, can be done from the keyboard (story 69) |
 | Esc | Clear the selection |
 | Ctrl/⌘+Z, Shift+Ctrl/⌘+Z | Undo and redo; Step back and Step forward while a Solution is loaded |
 | Space | Play or pause, while a Solution is loaded |
 
-A held key makes one Move: the browser's key repeat is ignored, so holding an arrow doesn't keep turning a Layer. The spec doesn't say either way. The tutor leaves keys alone while a text field or a modal dialog (such as the cheat sheet) has them, and a focused slider keeps its own arrow keys. `commandForKey` in `web/src/session/controls.ts` maps keys to commands, and `web/src/tutor/useTutor.ts` listens for them. The notation cheat sheet (`web/src/tutor/NotationSheet.tsx`) lists the same keys for learners, so change both together.
+A held key makes one Move: the browser's key repeat is ignored, so holding an arrow doesn't keep turning a Layer. The spec doesn't say either way. The tutor leaves keys alone while a text field or a modal dialog (such as the cheat sheet) has them, and a focused slider keeps its own arrow keys. `commandForKey` in `web/src/session/controls.ts` maps keys to commands, and `web/src/tutor/useTutor.ts` listens for them. Every Puzzle's notation cheat sheet (`web/src/puzzles/<id>/Notation.tsx`, shown by `web/src/tutor/NotationSheet.tsx`) ends with the same keys section for learners, `Keys` in `NotationSheet.tsx`, so change them together.
 
 ## Snapshots and the store suite
 
@@ -125,26 +125,37 @@ Cubular ships as one container image, published to GHCR from every push to `mast
 | `internal/server/` | The HTTP router and its tests, which drive it in-process, including the solver's property tests through `POST /api/solve`, share rate limiting, and working out client addresses behind trusted proxies |
 | `internal/snapshot/` | Snapshots: validation, the canonical body and its IDs, and the `Store` interface, with its contract suite in `storetest/` |
 | `internal/store/` | The SQL Snapshot store: SQLite or Postgres, chosen by `DATABASE_URL`, with migrations in `migrations/<database>/` embedded in the binary. `pgtest/` gives tests the Postgres database in `CUBULAR_TEST_POSTGRES_URL` |
-| `internal/cube/` | The Go cube model: Cube state, notation, Moves, relabeling and Pieces. Its package doc defines the Sticker layout both models share |
-| `internal/solver/` | The beginner's-Method solver ([ADR 0001](docs/adr/0001-own-method-based-solver-in-go.md)): a pipeline of Stages, each with its goal, Moves, notes, Algorithms and Pieces |
-| `testdata/cube/` | The shared cube test cases, which both cube models must pass |
+| `internal/engine/` | The shared Puzzle engine ([ADR 0005](docs/adr/0005-puzzles-as-modules-over-a-shared-engine.md)): it checks a Puzzle's definition, works out how each Move reorders the Stickers, and applies, inverts, relabels, parses and prints Moves. `enginetest/` is the suite every Puzzle's module runs |
+| `internal/stage/` | The Stage machinery every Puzzle's Method is built on ([ADR 0001](docs/adr/0001-own-method-based-solver-in-go.md)): a Method runs its Stages as a pipeline, each with its goal, Moves, notes, Algorithms and Pieces, and its Stages find Pieces and Slots on a State through `Pieces`, read from the definition |
+| `internal/puzzles/` | The Puzzle registry by id, `3x3` and `2x2` ([ADR 0005](docs/adr/0005-puzzles-as-modules-over-a-shared-engine.md)): each Puzzle's definition, Method and Scramble rule. `POST /api/solve`, Snapshot validation and the `/app/<id>` routes reach every Puzzle through it |
+| `internal/puzzles/<name>/` | One Puzzle's module, `cube3x3` or `cube2x2`: its definition on the engine, its Method on `internal/stage` and the Moves its Scrambles may hold. `gendefs/` writes each registered Puzzle's definition as JSON for its web module. `pyraminx/` is definition-only, with no view or Method, and isn't registered: it keeps the engine from taking a cube's shape |
+| `testdata/puzzles/<id>/` | One Puzzle's shared test cases. The Go engine runs every Puzzle's, and the TypeScript engine those of every Puzzle with a web module |
+| `testdata/puzzles/3x3/module/` | The 3×3's shared cases that only its modules run, not the engines: its Slots and Piece names |
 | `web/` | The React frontend (Vite, TypeScript) |
 | `web/embed.go` | Embeds the built frontend (`web/dist/site/`) into the binary |
-| `web/src/cube/` | The TypeScript cube model, the same as the Go one |
-| `web/src/session/` | The Session model, with no rendering code: the Session with undo and redo, Scrambles, saving the Session in browser storage, the turning, rotating and selection controls, snapping a drag to Cube rotations, the queue of Moves to animate, Solutions from the solver and Playback through them, what Playback teaches at each position (the Stage, the Algorithm being performed, and each Move's note), sharing and opening Snapshots, and `Tutor`, which the tutor page reads |
-| `web/src/scene/` | The 3D Cube (react-three-fiber), which animates a queue of Moves and can highlight some Pieces and dim the rest, shared by the tutor and the splash page; and a still SVG picture of the Cube from the same angle, which needs no WebGL, for the splash page under reduced motion |
+| `web/src/engine/` | The shared Puzzle engine in TypeScript, the twin of `internal/engine`: it makes a Puzzle from its definition JSON, checks it, and applies, inverts, relabels, parses and prints its Moves. `vec.ts` holds the vector arithmetic the controls, the scene and the Looks share |
+| `web/src/puzzles/` | The Puzzle registry by id, such as `3x3`, the twin of `internal/puzzles` ([ADR 0005](docs/adr/0005-puzzles-as-modules-over-a-shared-engine.md)). `registry.ts` holds what the session needs of each Puzzle (its name, its Puzzle on the engine, its Scramble rules and control overrides) and `views.ts` what the page needs (its Look, notation sheet and Sticker names), kept apart so the session loads no three.js or React. The tutor, the controls, the routes, saved Sessions, the splash picker and the Puzzle switch reach every Puzzle through them |
+| `web/src/puzzles/<id>/` | One Puzzle's web module, `3x3` or `2x2`, which makes the Puzzle on the engine from its definition, and supplies its Look (the shapes the scene draws its Pieces and Stickers with, in 3D and in the still picture), its notation cheat sheet, how it names its Stickers, its Scramble rules and its control overrides. `sharedCases.test.ts` runs each module's definition against its shared test cases |
+| `web/src/puzzles/<id>/definition.json` | A Puzzle's definition, generated from its Go module: don't edit it, run `go generate ./internal/puzzles/gendefs`. `make test-go` fails when one is out of date |
+| `web/src/session/` | The Session model, with no rendering code, on the engine's States and Moves of the Session's Puzzle: the Session with undo and redo, playing Scrambles, saving the Session in browser storage, the turning, rotating and selection controls, snapping a drag to Puzzle rotations, the queue of Moves to animate, Solutions from the solver and Playback through them, what Playback teaches at each position (the Stage, the Algorithm being performed, and each Move's note), sharing and opening Snapshots, and `Tutor`, which the tutor page reads |
+| `web/src/scene/` | The shared scene, which knows no Puzzle: the Puzzle in 3D (react-three-fiber), drawn from its module's Look, which animates a queue of Moves about each Layer's axis from the definition, picks Stickers, and can highlight some Pieces and dim the rest, shared by the tutor and the splash page; and a still SVG picture of the Puzzle from the same angle, which needs no WebGL, for the splash page under reduced motion |
 | `web/src/tutor/` | The tutor page's controls and panels |
+| `web/src/controls/` | What the controls do for any Puzzle, worked out by default from its definition and the camera: the Turn an arrow makes, where the selection keys step, the Puzzle rotation each rotation control makes, and where a drag snaps to. A Puzzle's module overrides them only where they feel wrong, as `web/src/puzzles/3x3/controls.ts` and `web/src/puzzles/2x2/controls.ts` do |
 | `web/src/splash/` | The splash page's prerecorded Scramble and Solution, and the loop that plays it |
-| `web/src/routing/` | Client-side routing between the splash page and the tutor |
+| `web/src/routing/` | Client-side routing between the splash page and the tutor: `/app` and `/app/<id>` for each registered Puzzle, and share links at `/s/<id>` |
 | `web/e2e/` | Playwright journeys |
 | `Dockerfile` | The container image: the frontend, then the Go binary with it embedded, on a distroless base |
 | `deploy/` | The kustomize base and the self-hosted cluster's overlay |
 
-## Shared cube test cases
+## Shared test cases
 
-The cube model exists twice, in Go and in TypeScript ([ADR 0002](docs/adr/0002-cube-model-in-go-and-typescript.md)). Each JSON file in `testdata/cube/` holds one kind of case and describes its own fields. `make test-go` and `make test-web` each load every file, so CI fails if either model disagrees with any case. A file of an unknown kind, or a case with a missing or unknown field, fails both suites instead of being skipped.
+The Puzzle engine exists twice, in Go and in TypeScript ([ADR 0002](docs/adr/0002-cube-model-in-go-and-typescript.md), narrowed by [ADR 0005](docs/adr/0005-puzzles-as-modules-over-a-shared-engine.md)). Each JSON file of shared cases holds one kind of case and describes its own fields. `make test-go` and `make test-web` each load every file, so CI fails if either language disagrees with any case. A file of an unknown kind, or a case with a missing or unknown field, fails both suites instead of being skipped.
 
-A change to Moves or notation updates both models and the case files in the same change. Take a new case's expected values from a source other than the models, such as a published pattern or a hand derivation.
+Each Puzzle's cases for the shared engine are in `testdata/puzzles/<id>/`: notation, moves, inverse, equivalences and relabel files. The Go engine runs them on the Puzzle's Go definition (`internal/puzzles/<name>`, through `internal/engine/enginetest`), and the TypeScript engine on the definition JSON its web module imports (`web/src/puzzles/sharedCases.test.ts`), so the two engines can't drift apart. The TypeScript suite fails if a web module has no cases. The 2×2's states are the corners of the 3×3's, which outer Turns and Puzzle rotations move as they move a 2×2's. The Pyraminx has no web module, so only the Go engine runs its cases (`internal/puzzles/pyraminx`), whose states come from a port of the sticker tables in TNoodle, the WCA's scramble program.
+
+The 3×3's Slots and Piece names, which only its modules have, are in `testdata/puzzles/3x3/module/pieces.json`. `internal/puzzles/cube3x3` checks them through the Slots and Pieces its Method finds Pieces with (`internal/stage`), and `web/src/puzzles/3x3/pieces.test.ts` on the definition JSON the web module imports.
+
+A change to Moves or notation updates both engines' Puzzles and the case files in the same change. Take a new case's expected values from a source other than the code under test, such as a published pattern or a hand derivation.
 
 ## Frontend development
 

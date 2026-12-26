@@ -1,7 +1,8 @@
 // Sharing: a Session's Snapshot, the share link, and opening a Snapshot
 // from a link.
 import { describe, expect, it } from 'vitest'
-import { Cube, formatMoves, parseMoves, stickerAt } from '../cube/index.ts'
+import { formatMoves, type Move } from '../engine/index.ts'
+import { PUZZLE } from '../puzzles/3x3/index.ts'
 import {
   Session,
   SessionStore,
@@ -12,6 +13,13 @@ import {
   type StorageLike,
   type TutorOptions,
 } from './index.ts'
+
+// The 3x3's Moves, in its notation.
+const parseMoves = (notation: string): Move[] => PUZZLE.parseMoves(notation)
+
+// The 3×3's Sticker at a row and column of a face: face*9 + row*3 + col, as
+// laid out in internal/puzzles/cube3x3/doc.go.
+const stickerAt = (face: string, row: number, col: number): number => 'URFDLB'.indexOf(face) * 9 + row * 3 + col
 
 function play(session: Session, notation: string): Session {
   return parseMoves(notation).reduce((s, move) => s.move(move), session)
@@ -71,13 +79,13 @@ describe("a Session's Snapshot", () => {
   it('is the Scramble and the Move history, in standard notation', () => {
     const session = play(Session.start(parseMoves("R U' F2")), "M x2 E' z")
 
-    expect(session.toSnapshot()).toEqual({ scramble: "R U' F2", moves: "M x2 E' z" })
+    expect(session.toSnapshot()).toEqual({ scramble: "R U' F2", moves: "M x2 E' z", type: '3x3' })
   })
 
   it('leaves out undone Moves', () => {
     const session = play(Session.start(parseMoves('R U')), "M E S'").undo()
 
-    expect(session.toSnapshot()).toEqual({ scramble: 'R U', moves: 'M E' })
+    expect(session.toSnapshot()).toEqual({ scramble: 'R U', moves: 'M E', type: '3x3' })
   })
 
   it('opens as a new Session with that Scramble, Move history and Cube, and nothing to redo', () => {
@@ -86,12 +94,16 @@ describe("a Session's Snapshot", () => {
     expect(formatMoves(session.scramble)).toBe("R U' F2")
     expect(formatMoves(session.history)).toBe("M x2 E' z")
     expect(session.canRedo).toBe(false)
-    expect(session.cube.toString()).toBe(Cube.solved().apply(parseMoves("R U' F2 M x2 E' z")).toString())
-    expect(session.undo().cube.toString()).toBe(Cube.solved().apply(parseMoves("R U' F2 M x2 E'")).toString())
+    expect(session.state.toString()).toBe(PUZZLE.solved.apply(parseMoves("R U' F2 M x2 E' z")).toString())
+    expect(session.undo().state.toString()).toBe(PUZZLE.solved.apply(parseMoves("R U' F2 M x2 E'")).toString())
   })
 
   it("can't be opened from invalid notation", () => {
     expect(() => Session.fromSnapshot({ scramble: 'R Rw', moves: '' })).toThrow()
+  })
+
+  it("can't be opened for a type that names no Puzzle", () => {
+    expect(() => Session.fromSnapshot({ scramble: 'R', moves: '', type: '4x4' })).toThrow()
   })
 })
 
@@ -160,7 +172,7 @@ describe('Tutor.share', () => {
     await server.settle()
     await sharing
 
-    expect(server.shared).toEqual([{ scramble: 'R U F', moves: "M' E" }])
+    expect(server.shared).toEqual([{ scramble: 'R U F', moves: "M' E", type: '3x3' }])
     expect(tutor.getState().sharing).toEqual({ status: 'shared', id: 'id1', url: 'https://cubular.example/s/id1' })
     expect(tutor.getState().snapshotId).toBe('id1')
   })
@@ -181,7 +193,7 @@ describe('Tutor.share', () => {
     void tutor.share()
     await server.settle()
 
-    expect(server.shared).toEqual([{ scramble: 'R U', moves: "U'" }])
+    expect(server.shared).toEqual([{ scramble: 'R U', moves: "U'", type: '3x3' }])
   })
 
   it('shares once at a time', async () => {
@@ -253,7 +265,7 @@ describe('Tutor.share', () => {
     await server.settle()
 
     // The link is to the Session as it was when Share was pressed.
-    expect(server.shared).toEqual([{ scramble: 'R U F', moves: "M' E" }])
+    expect(server.shared).toEqual([{ scramble: 'R U F', moves: "M' E", type: '3x3' }])
     expect(tutor.getState().sharing).toMatchObject({ status: 'shared', id: 'id1' })
     expect(tutor.getState().snapshotId).toBeUndefined()
   })
@@ -320,8 +332,8 @@ describe('Tutor.open with a share link', () => {
     expect(formatMoves(session.scramble)).toBe("R U' F2")
     expect(formatMoves(session.history)).toBe("M x2 E'")
     expect(tutor.queue.isIdle).toBe(true)
-    expect(tutor.queue.shown.toString()).toBe(session.cube.toString())
-    expect(store.load()?.toSnapshot()).toEqual({ scramble: "R U' F2", moves: "M x2 E'" })
+    expect(tutor.queue.shown.toString()).toBe(session.state.toString())
+    expect(store.load()?.toSnapshot()).toEqual({ scramble: "R U' F2", moves: "M x2 E'", type: '3x3' })
   })
 
   it('restores the saved Session on a reload of the link it was opened from: its Solution and Playback settings', async () => {
@@ -338,7 +350,7 @@ describe('Tutor.open with a share link', () => {
     expect(snapshotId).toBe('abc')
     expect(formatMoves(session.solution?.moves ?? [])).toBe("U' R'")
     expect(session.speed).toBe(2)
-    expect(reloaded.queue.shown.toString()).toBe(session.cube.toString())
+    expect(reloaded.queue.shown.toString()).toBe(session.state.toString())
   })
 
   it('restores the saved Session on a reload of the link it was just shared as: where Playback was in its Solution', async () => {
@@ -357,7 +369,7 @@ describe('Tutor.open with a share link', () => {
     expect(snapshotId).toBe('id1')
     expect(session.position).toBe(1)
     expect(formatMoves(session.solution?.moves ?? [])).toBe("U' R'")
-    expect(session.cube.toString()).toBe(Cube.solved().apply(parseMoves("R U U'")).toString())
+    expect(session.state.toString()).toBe(PUZZLE.solved.apply(parseMoves("R U U'")).toString())
   })
 
   it('restores the redo stack too, on a reload of the link it was shared as', async () => {
@@ -388,7 +400,7 @@ describe('Tutor.open with a share link', () => {
     await server.settle()
 
     expect(formatMoves(reloaded.getState().session.history)).toBe('U')
-    expect(store.load()?.toSnapshot()).toEqual({ scramble: 'R', moves: 'U' })
+    expect(store.load()?.toSnapshot()).toEqual({ scramble: 'R', moves: 'U', type: '3x3' })
   })
 
   it('opens any other link in place of the saved Session, even one that came from a Snapshot', async () => {
@@ -402,7 +414,7 @@ describe('Tutor.open with a share link', () => {
 
     const { session, snapshotId } = other.getState()
     expect(snapshotId).toBe('xyz')
-    expect(session.toSnapshot()).toEqual({ scramble: 'F', moves: 'B' })
+    expect(session.toSnapshot()).toEqual({ scramble: 'F', moves: 'B', type: '3x3' })
     expect(session.solution).toBeUndefined()
     expect(store.load()?.snapshotId).toBe('xyz')
   })
@@ -426,7 +438,7 @@ describe('Tutor.open with a share link', () => {
     tutor.turn('up')
 
     expect(tutor.getState().snapshotId).toBeUndefined()
-    expect(store.load()?.toSnapshot()).toEqual({ scramble: 'R', moves: "U M'" })
+    expect(store.load()?.toSnapshot()).toEqual({ scramble: 'R', moves: "U M'", type: '3x3' })
     expect(server.stored.get('abc')).toEqual({ scramble: 'R', moves: 'U' })
     expect(server.shared).toEqual([])
   })
@@ -461,6 +473,14 @@ describe('Tutor.open with a share link', () => {
     await server.settle()
     expect(tutor.getState().opening).toBeUndefined()
     expect(formatMoves(tutor.getState().session.history)).toBe('U')
+  })
+
+  it('says the Snapshot could not be opened when its type names no Puzzle, and keeps the saved Session', async () => {
+    const { tutor, server, store } = openingTutor({ scramble: 'R', moves: 'U', type: '4x4' })
+    await server.settle()
+
+    expect(tutor.getState().opening).toBe('failed')
+    expect(formatMoves(store.load()?.history ?? [])).toBe('R R R')
   })
 
   it('opens nothing if a new Session was started while the Snapshot loaded', async () => {

@@ -1,8 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { Cube, formatMove, parseMove, parseMoves } from '../cube/index.ts'
+import { type Move } from '../engine/index.ts'
+import { PUZZLE as CUBE_2X2 } from '../puzzles/2x2/index.ts'
+import { PUZZLE } from '../puzzles/3x3/index.ts'
 import { MoveQueue, moveDuration, type QueuedMove } from './index.ts'
 
-const solved = Cube.solved()
+// The 3x3's Moves, in its notation.
+const formatMove = (move: Move): string => move.name
+const parseMove = (token: string): Move => PUZZLE.parseMove(token)
+const parseMoves = (notation: string): Move[] => PUZZLE.parseMoves(notation)
+
+const solved = PUZZLE.solved
 
 // Plays the queue the way the scene does: finish whatever is animating,
 // recording each Move, until nothing is left.
@@ -100,6 +107,24 @@ describe('MoveQueue', () => {
     const queue = new MoveQueue(solved)
     queue.enqueue(parseMove('R'), 80)
     expect(queue.current?.durationMs).toBe(80)
+  })
+
+  it("shows a 2x2's Moves as the 2x2 makes them", () => {
+    const queue = new MoveQueue(CUBE_2X2.solved)
+    for (const move of CUBE_2X2.parseMoves("U D'")) queue.enqueue(move)
+    expect(playAll(queue)).toEqual(['U', "D'"])
+    // Together they turn the whole 2x2 as y does, which leaves it solved.
+    expect(queue.shown.toString()).toBe('WWWW BBBB RRRR YYYY GGGG OOOO')
+    expect(queue.shown.isSolved()).toBe(true)
+  })
+
+  it('jumps to a State of another Puzzle, and shows that Puzzle’s Moves from then on', () => {
+    const queue = new MoveQueue(solved)
+    queue.enqueue(parseMove('R'))
+    queue.jump(CUBE_2X2.solved)
+    queue.enqueue(CUBE_2X2.parseMove('R'))
+    expect(playAll(queue)).toEqual(['R'])
+    expect(queue.shown.toString()).toBe('WGWG RRRR GYGY YBYB OOOO WBWB')
   })
 })
 

@@ -124,6 +124,37 @@ func TestPageRoutesServeTheEntryPageUncached(t *testing.T) {
 	}
 }
 
+func TestEachPuzzleHasItsOwnAppRoute(t *testing.T) {
+	// A hard load of /app/<id> gets the app, as /app does (ADR 0005).
+	for _, path := range []string{"/app/3x3", "/app/2x2"} {
+		t.Run(path, func(t *testing.T) {
+			res := get(t, newTestServer(t), path)
+
+			if res.StatusCode != http.StatusOK {
+				t.Fatalf("GET %s: status %d, want 200", path, res.StatusCode)
+			}
+			if got := res.Header.Get("Cache-Control"); got != "no-store" {
+				t.Errorf("GET %s: Cache-Control %q, want no-store", path, got)
+			}
+			if got := body(t, res); got != entryPage {
+				t.Errorf("GET %s: body %q, want the entry page", path, got)
+			}
+		})
+	}
+}
+
+func TestAnAppRouteForNoRegisteredPuzzleIsNotFound(t *testing.T) {
+	for _, path := range []string{"/app/4x4", "/app/pyraminx", "/app/cube", "/app/pocket", "/app/3x3/extra", "/app/2x2/"} {
+		t.Run(path, func(t *testing.T) {
+			res := get(t, newTestServer(t), path)
+
+			if res.StatusCode != http.StatusNotFound {
+				t.Errorf("GET %s: status %d, want 404", path, res.StatusCode)
+			}
+		})
+	}
+}
+
 func TestHashedAssetsAreServedImmutable(t *testing.T) {
 	res := get(t, newTestServer(t), "/assets/index-B1x2y3z4.js")
 
@@ -210,6 +241,19 @@ func TestTheAPIAnswersUnknownPathsAndMethodsWithAJSONError(t *testing.T) {
 				t.Errorf("error %+v, want code %s and a message", e, tc.code)
 			}
 		})
+	}
+}
+
+func TestTheAPIHasNoListOfPuzzles(t *testing.T) {
+	// The browser ships every Puzzle's module, so it never asks the server
+	// which Puzzles there are (ADR 0005).
+	res := get(t, newTestServer(t), "/api/puzzles")
+
+	if res.StatusCode != http.StatusNotFound {
+		t.Errorf("GET /api/puzzles: status %d, want 404", res.StatusCode)
+	}
+	if e := decode[apiError](t, res); e.Code != "not-found" {
+		t.Errorf("GET /api/puzzles: error %+v, want code not-found", e)
 	}
 }
 

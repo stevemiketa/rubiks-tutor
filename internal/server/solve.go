@@ -3,19 +3,19 @@ package server
 import (
 	"net/http"
 
-	"github.com/stevemiketa/rubiks-tutor/internal/cube"
-	"github.com/stevemiketa/rubiks-tutor/internal/solver"
+	"github.com/stevemiketa/rubiks-tutor/internal/engine"
+	"github.com/stevemiketa/rubiks-tutor/internal/stage"
 )
 
-// handleSolve is POST /api/solve: the Solution for the Cube a Scramble and a
-// Move history produce.
+// handleSolve is POST /api/solve: the Solution, from the Puzzle's own
+// Method, for the State a Scramble and a Move history produce.
 func handleSolve(w http.ResponseWriter, r *http.Request) {
 	req, apiErr := decodeMovesRequest(w, r)
 	if apiErr != nil {
 		writeError(w, apiErr)
 		return
 	}
-	writeJSON(w, http.StatusOK, solveResponseFor(solver.Solve(req.Cube())))
+	writeJSON(w, http.StatusOK, solveResponseFor(req.Puzzle.Method.Solve(req.State())))
 }
 
 // solveResponse is the POST /api/solve response body: {"solved":true}, or
@@ -51,13 +51,13 @@ type algorithmJSON struct {
 	Length   int    `json:"length"`
 }
 
-func solveResponseFor(s solver.Solution) solveResponse {
+func solveResponseFor(s stage.Solution) solveResponse {
 	if s.Solved {
 		return solveResponse{Solved: true}
 	}
 	stages := make([]stageJSON, len(s.Stages))
 	for i, st := range s.Stages {
-		moves := make([]cube.Move, len(st.Moves))
+		moves := make([]engine.Move, len(st.Moves))
 		notes := []noteJSON{}
 		for j, m := range st.Moves {
 			moves[j] = m.Move
@@ -67,13 +67,13 @@ func solveResponseFor(s solver.Solution) solveResponse {
 		}
 		algorithms := make([]algorithmJSON, len(st.Algorithms))
 		for j, a := range st.Algorithms {
-			algorithms[j] = algorithmJSON{Name: a.Name, Notation: cube.FormatMoves(a.Moves), Start: a.Start, Length: len(a.Moves)}
+			algorithms[j] = algorithmJSON{Name: a.Name, Notation: engine.FormatMoves(a.Moves), Start: a.Start, Length: len(a.Moves)}
 		}
 		stages[i] = stageJSON{
 			ID:         st.ID,
 			Name:       st.Name,
 			Goal:       st.Goal,
-			Moves:      cube.FormatMoves(moves),
+			Moves:      engine.FormatMoves(moves),
 			Notes:      notes,
 			Algorithms: algorithms,
 			Pieces:     append([]string{}, st.Pieces...),

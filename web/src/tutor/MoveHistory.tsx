@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { formatMove, type Move } from '../cube/index.ts'
+import type { Move } from '../engine/index.ts'
 
 /**
  * Every Move in the Move history, in standard notation, as a list that
@@ -64,7 +64,7 @@ export function MoveHistory({
         {moves.map((move, i) => (
           // The history only changes at its end, so the index is a stable key.
           <li key={i} className="notation">
-            {formatMove(move)}
+            {move.name}
           </li>
         ))}
       </ol>

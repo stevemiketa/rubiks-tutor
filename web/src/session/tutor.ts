@@ -4,20 +4,18 @@
 // animates. It starts new Sessions, asks the solver for Solutions, plays them
 // back, shares Sessions, opens share links, and saves the Session after every
 // change. React reads it through useSyncExternalStore; nothing here renders.
-import { Cube, formatMove, inverse, isRotation, type Move, type Sticker } from '../cube/index.ts'
+import type { Move } from '../engine/index.ts'
+import { DEFAULT_PUZZLE, puzzleOf, type PuzzleId } from '../puzzles/registry.ts'
 import {
   commandForKey,
-  isSelectable,
-  rotationFor,
-  stepSelection,
-  turnFor,
+  controlsOf,
   type Command,
   type Direction,
   type KeyPress,
   type RotationDirection,
 } from './controls.ts'
 import { MoveQueue, moveDuration } from './moveQueue.ts'
-import { SCRAMBLE_TURN_MS, generateScramble } from './scramble.ts'
+import { SCRAMBLE_MS } from './scramble.ts'
 import { Session, type PlaybackSpeed } from './session.ts'
 import type { SessionStore } from './sessionStore.ts'
 import type { Opening, Sharing, SnapshotClient } from './sharing.ts'
@@ -47,8 +45,11 @@ export type SolveStatus = 'idle' | 'solving' | 'already-solved' | 'failed' | 'to
 /** Everything the tutor's UI shows, as one immutable snapshot. */
 export interface TutorState {
   readonly session: Session
-  /** The selected Sticker: a position on screen, which stays put through Turns and Cube rotations. */
-  readonly selected: Sticker | undefined
+  /**
+   * The selected Sticker, by its index in the Puzzle's definition: a
+   * position on screen, which stays put through Turns and Puzzle rotations.
+   */
+  readonly selected: number | undefined
   readonly hint: Hint | undefined
   /**
    * Whether a new Session's Scramble is still playing. Moves wait until it
@@ -73,6 +74,12 @@ export interface TutorState {
 
 /** Where a Tutor saves its Session and how it starts new ones. Every option has a default. */
 export interface TutorOptions {
+  /**
+   * Which Puzzle a new Session solves, by its id: the 3x3 ('3x3') unless
+   * another is asked for. A Session opened from the store or a share link
+   * keeps its own puzzle; this only decides what newScramble starts.
+   */
+  readonly puzzle?: PuzzleId
   /** Where the Session is saved after every change, and restored from by open. Omit to save nothing. */
   readonly store?: SessionStore
   /** Random numbers in [0, 1) for new Scrambles. Math.random by default. */
@@ -102,7 +109,7 @@ export class Tutor {
 
   /** A Tutor showing a Session as it is, with nothing to animate. */
   constructor(session: Session = Session.start(), options: TutorOptions = {}) {
-    this.queue = new MoveQueue(session.cube)
+    this.queue = new MoveQueue(session.state)
     this.#state = {
       session,
       selected: undefined,
@@ -139,8 +146,14 @@ export class Tutor {
       void tutor.openSnapshot(snapshotId)
       return tutor
     }
-    if (saved !== undefined) return new Tutor(saved, options)
-    const tutor = new Tutor(Session.start(), options)
+    // Restore the saved Session only when the route doesn't ask for a different
+    // Puzzle: a reload of /app or /app/2x2 keeps the work in progress, but
+    // explicitly picking the other Puzzle (such as "Solve the 2x2" over a saved
+    // 3x3) starts a fresh Session of it rather than restoring the old one.
+    if (saved !== undefined && (options.puzzle === undefined || saved.puzzle === options.puzzle)) {
+      return new Tutor(saved, options)
+    }
+    const tutor = new Tutor(Session.start([], options.puzzle ?? DEFAULT_PUZZLE), options)
     tutor.#startNew()
     return tutor
   }
@@ -167,6 +180,17 @@ export class Tutor {
   }
 
   /**
+   * Switches to another Puzzle, starting a fresh Session of it with a new
+   * Scramble. Asking for the Puzzle already being solved is just newScramble,
+   * so it confirms before discarding Moves; a genuine switch is a deliberate
+   * reset and starts at once.
+   */
+  newPuzzle(puzzle: PuzzleId): void {
+    if (puzzle === this.#state.session.puzzle) this.newScramble()
+    else this.#startNew(puzzle)
+  }
+
+  /**
    * Opens the Snapshot a share link names. Once it arrives it replaces the
    * Session, and the one saved in the store, and shows at once. Until then
    * Moves are ignored. Resolves when it has opened or failed: see
@@ -188,8 +212,10 @@ export class Tutor {
       if (stillOpening()) this.#update({ opening: 'failed' })
       return
     }
-    this.queue.jump(session.cube)
-    this.#update({ session, opening: undefined, scrambling: false, hint: undefined })
+    // The Snapshot carries its own puzzle, which may differ from the one the
+    // Tutor opened on, and then the selection goes with the Puzzle it was on.
+    this.queue.jump(session.state)
+    this.#update({ session, selected: this.#selectionFor(session.puzzle), opening: undefined, scrambling: false, hint: undefined })
   }
 
   /**
@@ -228,15 +254,21 @@ export class Tutor {
     if (this.#state.confirming === 'new-scramble') this.#update({ confirming: undefined })
   }
 
-  /** Selects a Sticker on the front, right or top face; ignores any other. */
-  select(sticker: Sticker): void {
-    if (!isSelectable(sticker)) return
+  /**
+   * Selects a Sticker the Session's Puzzle lets the learner select, one facing
+   * the camera, by its index in the Puzzle's definition; ignores any other.
+   */
+  select(sticker: number): void {
+    if (!controlsOf(this.#state.session.puzzle).isSelectable(sticker)) return
     this.#update({ selected: sticker, hint: undefined })
   }
 
-  /** Moves the selection to the next Sticker one way, or selects the front face's center. */
+  /**
+   * Moves the selection to the next Sticker one way, or selects the first one,
+   * as the Session's Puzzle's controls say: see Controls.stepSelection.
+   */
   stepSelection(direction: Direction): void {
-    this.select(stepSelection(this.#state.selected, direction))
+    this.select(controlsOf(this.#state.session.puzzle).stepSelection(this.#state.selected, direction))
   }
 
   clearSelection(): void {
@@ -250,12 +282,12 @@ export class Tutor {
       this.#update({ hint: 'select-sticker' })
       return
     }
-    this.#move(turnFor(selected, direction))
+    this.#move(controlsOf(this.#state.session.puzzle).turnFor(selected, direction))
   }
 
   /** Rotates the whole Cube one way. The selection stays on the same spot on screen. */
   rotate(direction: RotationDirection): void {
-    this.#move(rotationFor(direction))
+    this.#move(controlsOf(this.#state.session.puzzle).rotationFor(direction))
   }
 
   /**
@@ -265,7 +297,7 @@ export class Tutor {
    */
   recordDrag(rotations: readonly Move[]): void {
     for (const rotation of rotations) {
-      if (!isRotation(rotation)) throw new RangeError(`a drag recorded ${formatMove(rotation)}, which is not a Cube rotation`)
+      if (!rotation.isRotation) throw new RangeError(`a drag recorded ${rotation.name}, which is not a Puzzle rotation`)
     }
     for (const rotation of rotations) this.#move(rotation, 0)
   }
@@ -280,7 +312,7 @@ export class Tutor {
     if (session.playable) return this.stepBack()
     const last = session.history.at(-1)
     if (last === undefined || scrambling) return
-    this.#change(session.undo(), inverse(last), { solveStatus: this.#settledSolveStatus() })
+    this.#change(session.undo(), last.inverse, { solveStatus: this.#settledSolveStatus() })
   }
 
   /**
@@ -314,21 +346,21 @@ export class Tutor {
   async solve(): Promise<void> {
     const { session, scrambling, solveStatus, opening } = this.#state
     if (scrambling || solveStatus === 'solving' || opening !== undefined) return
-    const asked = session.cube.toString()
+    const asked = session.state.toString()
     // The Moves played from a loaded Solution are part of how the Cube got here.
     const { scramble, history } = session.closeSolution()
     this.#update({ solveStatus: 'solving', session: session.pause() })
 
     let result
     try {
-      result = await (this.#options.solve ?? requestSolve)(scramble, history)
+      result = await (this.#options.solve ?? requestSolve)(scramble, history, session.puzzle)
     } catch (error) {
       this.#update({ solveStatus: failedSolveStatus(error) })
       return
     }
     // Nothing else ends a Solve that is waiting, but the Cube may have changed.
     const now = this.#state.session
-    if (now.cube.toString() !== asked) this.#update({ solveStatus: 'idle' })
+    if (now.state.toString() !== asked) this.#update({ solveStatus: 'idle' })
     // A stale Solution's Stages have nothing left to show on a solved Cube.
     else if (result.solved) this.#update({ solveStatus: 'already-solved', session: now.stale ? now.closeSolution() : now })
     else this.#update({ solveStatus: 'idle', session: now.loadSolution(result.solution) })
@@ -382,7 +414,7 @@ export class Tutor {
     const { session } = this.#state
     const last = session.previousMove
     if (last === undefined) return
-    this.#playback(session.stepBack(), inverse(last))
+    this.#playback(session.stepBack(), last.inverse)
   }
 
   /**
@@ -470,7 +502,7 @@ export class Tutor {
   #playNext(): void {
     const { session } = this.#state
     const last = session.previousMove
-    const move = session.playing ? session.nextMove : session.reversing && last !== undefined ? inverse(last) : undefined
+    const move = session.playing ? session.nextMove : session.reversing ? last?.inverse : undefined
     if (move === undefined) return
     this.#playback(session.playNext(), move)
   }
@@ -496,7 +528,7 @@ export class Tutor {
   #jump(session: Session): void {
     if (session === this.#state.session) return
     this.#update({ session })
-    this.queue.jump(session.cube)
+    this.queue.jump(session.state)
   }
 
   // Shows one of the Solution's Moves, played forward or taken back, at the
@@ -521,30 +553,44 @@ export class Tutor {
   }
 
   // Queues a Move for the scene to animate, or shows it at once when there is
-  // no scene to play the queue.
+  // no scene to play the queue. Without a scene it jumps to the Session's own
+  // State, so a Move is shown as the Session made it.
   #show(move: Move, durationMs?: number): void {
-    if (this.#options.animates?.() === false) this.queue.jump(this.queue.target.apply([move]))
+    if (this.#options.animates?.() === false) this.queue.jump(this.#state.session.state)
     else this.queue.enqueue(move, durationMs)
   }
 
-  // Starts a new Session with a fresh Scramble, played from a solved Cube.
-  #startNew(): void {
-    const session = Session.start(generateScramble(this.#options.random))
+  // Starts a new Session with a fresh Scramble, played from the solved
+  // Puzzle, for a Puzzle: the one asked for, or else the one being solved
+  // now. The Scramble follows that Puzzle's own rules.
+  #startNew(puzzle: PuzzleId = this.#state.session.puzzle): void {
+    const { puzzle: solving, scramble: scrambleOf } = puzzleOf(puzzle)
+    const scramble = scrambleOf(this.#options.random)
+    const session = Session.start(scramble, puzzle)
     const changes = {
       session,
+      selected: this.#selectionFor(puzzle),
       hint: undefined,
       confirming: undefined,
       solveStatus: this.#settledSolveStatus(),
       opening: undefined,
     }
     if (this.#options.reducedMotion?.()) {
-      this.queue.jump(session.cube)
+      this.queue.jump(session.state)
       this.#update({ ...changes, scrambling: false })
       return
     }
-    this.queue.jump(Cube.solved())
-    for (const move of session.scramble) this.queue.enqueue(move, SCRAMBLE_TURN_MS)
+    this.queue.jump(solving.solved)
+    // However long the Puzzle's Scramble is, it takes SCRAMBLE_MS to play.
+    const turnMs = SCRAMBLE_MS / session.scramble.length
+    for (const move of session.scramble) this.queue.enqueue(move, turnMs)
     this.#update({ ...changes, scrambling: true })
+  }
+
+  // The selection, for a Session of a Puzzle: kept for the same Puzzle, and
+  // dropped for another, whose Stickers are other Stickers.
+  #selectionFor(puzzle: PuzzleId): number | undefined {
+    return puzzle === this.#state.session.puzzle ? this.#state.selected : undefined
   }
 
   #client(): SnapshotClient {

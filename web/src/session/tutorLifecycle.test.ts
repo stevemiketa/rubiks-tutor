@@ -1,8 +1,17 @@
 // The Session lifecycle in the Tutor: a new Session plays its Scramble, "New
 // scramble" starts over, and the Session survives a reload.
 import { describe, expect, it } from 'vitest'
-import { formatMoves, parseMoves, stickerAt } from '../cube/index.ts'
+import { formatMoves, type Move } from '../engine/index.ts'
+import { PUZZLE as CUBE_2X2 } from '../puzzles/2x2/index.ts'
+import { PUZZLE } from '../puzzles/3x3/index.ts'
 import { SessionStore, Tutor, type MoveQueue, type StorageLike } from './index.ts'
+
+// The 3x3's Moves, in its notation.
+const parseMoves = (notation: string): Move[] => PUZZLE.parseMoves(notation)
+
+// The 3×3's Sticker at a row and column of a face: face*9 + row*3 + col, as
+// laid out in internal/puzzles/cube3x3/doc.go.
+const stickerAt = (face: string, row: number, col: number): number => 'URFDLB'.indexOf(face) * 9 + row * 3 + col
 
 // Plays the queue the way the scene does, until nothing is left. Returns how
 // long it took, in ms.
@@ -39,7 +48,24 @@ describe('Tutor.open', () => {
     expect(elapsedMs).toBeGreaterThanOrEqual(1500)
     expect(elapsedMs).toBeLessThanOrEqual(2500)
     expect(tutor.getState().scrambling).toBe(false)
-    expect(tutor.queue.shown.toString()).toBe(session.cube.toString())
+    expect(tutor.queue.shown.toString()).toBe(session.state.toString())
+  })
+
+  it('plays the 2×2’s shorter Scramble in about two seconds too', () => {
+    const tutor = Tutor.open()
+    playAll(tutor.queue)
+    tutor.newPuzzle('2x2')
+    const { session } = tutor.getState()
+
+    expect(session.puzzle).toBe('2x2')
+    expect(session.scramble.length).toBeLessThan(25)
+    expect(tutor.queue.shown.isSolved()).toBe(true)
+
+    const elapsedMs = playAll(tutor.queue)
+
+    expect(elapsedMs).toBeGreaterThanOrEqual(1500)
+    expect(elapsedMs).toBeLessThanOrEqual(2500)
+    expect(tutor.queue.shown.toString()).toBe(session.state.toString())
   })
 
   it('shows the Scramble already applied when the learner prefers reduced motion', () => {
@@ -49,7 +75,7 @@ describe('Tutor.open', () => {
     expect(session.scramble).toHaveLength(25)
     expect(scrambling).toBe(false)
     expect(tutor.queue.isIdle).toBe(true)
-    expect(tutor.queue.shown.toString()).toBe(session.cube.toString())
+    expect(tutor.queue.shown.toString()).toBe(session.state.toString())
     expect(tutor.queue.shown.isSolved()).toBe(false)
   })
 })
@@ -218,7 +244,7 @@ describe('Tutor saving the Session', () => {
     expect(formatMoves(session.history)).toBe("M' E M")
     expect(scrambling).toBe(false)
     expect(tutor.queue.isIdle).toBe(true)
-    expect(tutor.queue.shown.toString()).toBe(saved.cube.toString())
+    expect(tutor.queue.shown.toString()).toBe(saved.state.toString())
   })
 
   it('saves after every Move', () => {
@@ -281,6 +307,71 @@ describe('Tutor saving the Session', () => {
     tutor.select(frontCenter)
     tutor.press({ key: 'ArrowUp' })
     expect(formatMoves(tutor.getState().session.history)).toBe("M'")
+  })
+
+  it('starts a 2x2 Session with a Scramble of the 2x2’s own Moves when the puzzle is the 2x2', () => {
+    const tutor = Tutor.open({ puzzle: '2x2', store: new SessionStore(undefined) })
+    const { session } = tutor.getState()
+
+    expect(session.puzzle).toBe('2x2')
+    expect(session.scramble.length).toBeGreaterThan(0)
+    expect(session.scramble.every((m) => m.puzzle === CUBE_2X2 && !m.isRotation)).toBe(true)
+    expect(session.state.toString()).toBe(CUBE_2X2.solved.apply(session.scramble).toString())
+    // The Scramble plays from a solved 2x2.
+    expect(tutor.queue.shown.toString()).toBe(CUBE_2X2.solved.toString())
+
+    playAll(tutor.queue)
+    // The scene ends up showing the Session's own 2x2.
+    expect(tutor.queue.shown.toString()).toBe(session.state.toString())
+  })
+
+  it('starts a fresh 2x2 Session when the route asks for it over a saved 3x3 Session', () => {
+    const storage = memoryStorage()
+    // A returning visitor left an in-progress 3x3 Session in storage.
+    const saved = Tutor.open({ store: new SessionStore(storage) })
+    expect(saved.getState().session.puzzle).toBe('3x3')
+
+    // They pick "Solve the 2x2" on the splash: the route asks for the 2x2.
+    const tutor = Tutor.open({ puzzle: '2x2', store: new SessionStore(storage) })
+
+    // The sticker selector must show the 2x2 asked for, not the saved 3x3.
+    expect(tutor.getState().session.puzzle).toBe('2x2')
+  })
+
+  it('switches to another Puzzle with newPuzzle, starting a fresh Session of it', () => {
+    const tutor = Tutor.open({ store: new SessionStore(undefined) })
+    playAll(tutor.queue)
+    expect(tutor.getState().session.puzzle).toBe('3x3')
+
+    tutor.newPuzzle('2x2')
+    const { session } = tutor.getState()
+
+    expect(session.puzzle).toBe('2x2')
+    expect(session.history).toEqual([])
+    expect(session.scramble.every((m) => m.puzzle === CUBE_2X2)).toBe(true)
+    playAll(tutor.queue)
+    expect(tutor.queue.shown.toString()).toBe(session.state.toString())
+  })
+
+  it('drops the selection when it switches Puzzle, since the other Puzzle’s Stickers are others', () => {
+    const tutor = Tutor.open({ store: new SessionStore(undefined) })
+    playAll(tutor.queue)
+    tutor.select(frontCenter)
+
+    tutor.newPuzzle('2x2')
+
+    expect(tutor.getState().selected).toBeUndefined()
+  })
+
+  it('treats newPuzzle of the same Puzzle as a new Scramble, confirming first when Moves were made', () => {
+    const tutor = Tutor.open({ store: new SessionStore(undefined) })
+    playAll(tutor.queue)
+    tutor.select(frontCenter)
+    tutor.press({ key: 'ArrowUp' }) // A Move, so a new Scramble needs confirming.
+
+    tutor.newPuzzle('3x3')
+
+    expect(tutor.getState().confirming).toBe('new-scramble')
   })
 })
 

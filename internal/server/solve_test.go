@@ -8,7 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/stevemiketa/rubiks-tutor/internal/cube"
+	"github.com/stevemiketa/rubiks-tutor/internal/engine"
+	"github.com/stevemiketa/rubiks-tutor/internal/puzzles/cube2x2"
 )
 
 // post sends a JSON body to the router and returns the response.
@@ -29,6 +30,197 @@ func solveBody(t *testing.T, scramble, moves string) string {
 		t.Fatal(err)
 	}
 	return string(b)
+}
+
+// solveBodyFor is a POST /api/solve request body with an explicit puzzle type.
+func solveBodyFor(t *testing.T, scramble, moves, puzzleType string) string {
+	t.Helper()
+	b, err := json.Marshal(map[string]string{"scramble": scramble, "moves": moves, "type": puzzleType})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(b)
+}
+
+// solveTyped posts a solve request with a type and decodes the Solution.
+func solveTyped(t *testing.T, h http.Handler, scramble, moves, puzzleType string) solutionBody {
+	t.Helper()
+	res := post(t, h, "/api/solve", solveBodyFor(t, scramble, moves, puzzleType))
+	raw := body(t, res)
+	if res.StatusCode != http.StatusOK {
+		t.Fatalf("solving %q then %q as %q: status %d: %s", scramble, moves, puzzleType, res.StatusCode, raw)
+	}
+	var s solutionBody
+	if err := json.Unmarshal([]byte(raw), &s); err != nil {
+		t.Fatalf("solving %q then %q as %q: body is not a Solution: %v: %s", scramble, moves, puzzleType, err, raw)
+	}
+	return s
+}
+
+func TestSolveRoutesTheTypeToThePuzzle(t *testing.T) {
+	h := newTestServer(t)
+	const scramble = "R U R' F2 R U' R' U R2 F R F'"
+
+	t.Run("a missing type is the 3x3", func(t *testing.T) {
+		withType := solveTyped(t, h, scramble, "", "3x3")
+		withoutType := solve(t, h, scramble, "")
+		if !slices.Equal(stageIDs(withType), stageIDs(withoutType)) {
+			t.Errorf("missing type gave Stages %v, want the 3x3's %v", stageIDs(withoutType), stageIDs(withType))
+		}
+		// The 3x3 Solution for this Scramble runs the full Method, so it has
+		// more than the three corner Stages a 2x2 would.
+		if len(stageIDs(withoutType)) <= 3 {
+			t.Errorf("a 3x3 Solution has only %d Stages: %v", len(stageIDs(withoutType)), stageIDs(withoutType))
+		}
+	})
+
+	t.Run("an already-solved 2x2 reports solved", func(t *testing.T) {
+		s := solveTyped(t, h, "R U R' U'", "U R U' R'", "2x2")
+		if !s.Solved || s.Stages != nil {
+			t.Errorf("got solved=%v with Stages %v, want solved with no Stages", s.Solved, stageIDs(s))
+		}
+	})
+}
+
+func TestSolveRejectsAnUnknownTypeAndSliceOrWideTurnsForA2x2(t *testing.T) {
+	// A 2x2 has no middle Layer, so slice Moves (M E S) and wide Turns are
+	// rejected; Puzzle rotations (x y z) are accepted, as a fixed camera
+	// needs them to see the other sides (ADR 0005).
+	h := newTestServer(t)
+	for _, tc := range []struct {
+		name, body, code, field string
+	}{
+		{"an unknown type", `{"scramble":"R","moves":"","type":"4x4"}`, "invalid-type", "type"},
+		{"a middle-Layer Turn in a 2x2 Scramble", `{"scramble":"R M","moves":"","type":"2x2"}`, "invalid-notation", "scramble"},
+		{"an S slice in a 2x2 history", `{"scramble":"R","moves":"S","type":"2x2"}`, "invalid-notation", "moves"},
+		{"an E slice in a 2x2 history", `{"scramble":"R","moves":"E'","type":"2x2"}`, "invalid-notation", "moves"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			res := post(t, h, "/api/solve", tc.body)
+			if res.StatusCode != http.StatusBadRequest {
+				t.Fatalf("status %d, want 400: %s", res.StatusCode, body(t, res))
+			}
+			if got := decodeError(t, res); got.Code != tc.code || got.Field != tc.field {
+				t.Errorf("error %+v, want code %s, field %s", got, tc.code, tc.field)
+			}
+		})
+	}
+}
+
+func TestSolveRejectsASliceMoveForA2x2AtItsPosition(t *testing.T) {
+	// The 2x2 parses notation with its own Move names, which have no M, E
+	// or S, so a slice Move is bad notation like any other.
+	res := post(t, newTestServer(t), "/api/solve", `{"scramble":"R U","moves":"F E' B","type":"2x2"}`)
+
+	if res.StatusCode != http.StatusBadRequest {
+		t.Fatalf("status %d, want 400", res.StatusCode)
+	}
+	got := decodeError(t, res)
+	if got.Code != "invalid-notation" || got.Field != "moves" || got.Token != "E'" || got.Offset == nil || *got.Offset != 2 {
+		t.Errorf("error %+v, want code invalid-notation, field moves, token \"E'\" at offset 2", got)
+	}
+}
+
+func TestSolveReportsA2x2SolvedWhateverWayItFaces(t *testing.T) {
+	// A 2×2 has no centers, so turning both Layers of an axis against each
+	// other turns the whole of it: it is solved, facing another way (#43).
+	for _, history := range []string{"U D'", "R L'", "F' B", "U D' R L' x"} {
+		t.Run(history, func(t *testing.T) {
+			res := post(t, newTestServer(t), "/api/solve", solveBodyFor(t, "", history, "2x2"))
+
+			if res.StatusCode != http.StatusOK {
+				t.Fatalf("status %d, want 200: %s", res.StatusCode, body(t, res))
+			}
+			if got, want := body(t, res), `{"solved":true}`+"\n"; got != want {
+				t.Errorf("body %q, want %q", got, want)
+			}
+		})
+	}
+}
+
+func TestSolveGivesA2x2TheThreeStagesOfItsMethod(t *testing.T) {
+	h := newTestServer(t)
+	const scramble = "R U R' F2 R U' R' U R2 F R F'"
+	s := solveTyped(t, h, scramble, "", "2x2")
+
+	yellowCorners := []string{"yellow-green-red corner", "yellow-green-orange corner", "yellow-blue-red corner", "yellow-blue-orange corner"}
+	want := []struct {
+		id, name, goal      string
+		pieces              []string
+		algorithm, notation string
+	}{
+		{"white-corners", "White corners", "Fill in the white corners to finish the first layer.", whiteCorners, "Corner trigger", "R' D' R D"},
+		{"yellow-face", "Yellow face", "Twist the top corners until the whole top is yellow.", yellowCorners, "Sune", "R U R' U R U2 R'"},
+		{"yellow-corners", "Yellow corners", "Move the top corners to their correct spots.", yellowCorners, "A-perm", "R' F R' B2 R F' R' B2 R2"},
+	}
+	if s.Solved || len(s.Stages) != len(want) {
+		t.Fatalf("got solved=%v with Stages %v, want all three of the 2×2's", s.Solved, stageIDs(s))
+	}
+	for i, w := range want {
+		st := s.Stages[i]
+		if st.ID != w.id || st.Name != w.name || st.Goal != w.goal {
+			t.Errorf("Stage %d is %q %q %q, want %q %q %q", i+1, st.ID, st.Name, st.Goal, w.id, w.name, w.goal)
+		}
+		if !sameSet(st.Pieces, w.pieces) {
+			t.Errorf("Stage %s Pieces = %v, want %v", st.ID, st.Pieces, w.pieces)
+		}
+		if len(st.Algorithms) == 0 {
+			t.Errorf("Stage %s uses no Algorithm", st.ID)
+		}
+		for _, a := range st.Algorithms {
+			if a.Name != w.algorithm || a.Notation != w.notation {
+				t.Errorf("Stage %s uses %q %q, want only %s %s", st.ID, a.Name, a.Notation, w.algorithm, w.notation)
+			}
+		}
+	}
+	// The white corners leave white on top, so the yellow face turns the
+	// 2×2 over first: its Solutions include Puzzle rotations.
+	if !strings.HasPrefix(s.Stages[1].Moves, "x2 ") {
+		t.Errorf("the yellow face %q doesn't start by turning the 2×2 over", s.Stages[1].Moves)
+	}
+	if end := twoByTwoAfter(t, scramble, "", s); !end.IsSolved() {
+		t.Errorf("the Solution %v left the 2×2 unsolved: %v", stageIDs(s), end)
+	}
+
+	// The same input gives the same Solution, byte for byte.
+	first := body(t, post(t, h, "/api/solve", solveBodyFor(t, scramble, "", "2x2")))
+	if again := body(t, post(t, h, "/api/solve", solveBodyFor(t, scramble, "", "2x2"))); again != first {
+		t.Errorf("solving %q twice gave %s, then %s", scramble, first, again)
+	}
+}
+
+func TestSolveSolvesA2x2TurnedAnyWay(t *testing.T) {
+	// A Move history with Puzzle rotations turns the 2×2 to face another
+	// way; its Solution solves it from there.
+	h := newTestServer(t)
+	const scramble = "R U R' F2 R U' R' U R2 F R F'"
+	for _, history := range []string{"x", "y' z", "x2 R y", "z' U2 x'"} {
+		t.Run(history, func(t *testing.T) {
+			s := solveTyped(t, h, scramble, history, "2x2")
+			if s.Solved {
+				t.Fatalf("a scrambled 2×2 reports solved")
+			}
+			if end := twoByTwoAfter(t, scramble, history, s); !end.IsSolved() {
+				t.Errorf("the Solution %v left the 2×2 unsolved: %v", stageIDs(s), end)
+			}
+		})
+	}
+}
+
+// twoByTwoAfter returns the 2×2 after the Scramble, the Move history and the
+// Solution's Moves, in the 2×2's own notation.
+func twoByTwoAfter(t *testing.T, scramble, history string, s solutionBody) engine.State {
+	t.Helper()
+	p := cube2x2.Puzzle()
+	state := p.Solved().Apply(p.MustParseMoves(scramble + " " + history)...)
+	for _, st := range s.Stages {
+		moves, err := p.ParseMoves(st.Moves)
+		if err != nil {
+			t.Fatalf("Stage %s: Moves %q aren't 2×2 notation: %v", st.ID, st.Moves, err)
+		}
+		state = state.Apply(moves...)
+	}
+	return state
 }
 
 func TestSolveReportsASolvedCube(t *testing.T) {
@@ -84,7 +276,7 @@ func TestSolveMakesTheWhiteCrossAsStage1(t *testing.T) {
 			t.Errorf("note %d is %+v, want a note on Move %d", i, n, i)
 		}
 	}
-	start := cube.Solved().Apply(cube.MustParseMoves(scramble)...)
+	start := stateAfter(scramble)
 	if end := start.Apply(moves...); !whiteCrossOnTop(end) {
 		t.Errorf("after Stage 1's Moves %q the Cube is %s, which has no white cross on top", st.Moves, end)
 	}
@@ -100,16 +292,16 @@ func TestSolveStartsByPuttingTheWhiteCenterOnTop(t *testing.T) {
 				t.Fatalf("got Stages %v, want the white cross first", s.Stages)
 			}
 
-			c := cube.Solved().Apply(cube.MustParseMoves(scramble + " " + history)...)
+			c := stateAfter(scramble + " " + history)
 			moves := s.Stages[0].moves(t)
 			i := 0
 			for ; i < len(moves) && moves[i].IsRotation(); i++ {
 				c = c.Apply(moves[i])
 			}
-			if c[cube.StickerAt(cube.U, 1, 1)] != cube.White {
-				t.Errorf("after the opening Cube rotations %s the white center is not on top", cube.FormatMoves(moves[:i]))
+			if centerOf(c, faceU) != white {
+				t.Errorf("after the opening Cube rotations %s the white center is not on top", engine.FormatMoves(moves[:i]))
 			}
-			if slices.ContainsFunc(moves[i:], cube.Move.IsRotation) {
+			if slices.ContainsFunc(moves[i:], engine.Move.IsRotation) {
 				t.Errorf("Stage 1 %q has Cube rotations after its first Turn", s.Stages[0].Moves)
 			}
 		})
@@ -143,12 +335,12 @@ func TestSolveFillsInTheWhiteCornersAsStage2(t *testing.T) {
 	// the Stage only rotates the Cube about y and turns the bottom Layer.
 	moves, inAlgorithm := st.moves(t), st.inAlgorithm(t)
 	for i, m := range moves {
-		if !inAlgorithm[i] && m.Letter != 'y' && m.Letter != 'D' {
+		if !inAlgorithm[i] && letterOf(m) != "y" && letterOf(m) != "D" {
 			t.Errorf("Stage 2 Move %d is %v, outside the corner trigger; want only y and D", i, m)
 		}
 	}
 
-	start := cube.Solved().Apply(cube.MustParseMoves(scramble + " " + s.Stages[0].Moves)...)
+	start := stateAfter(scramble + " " + s.Stages[0].Moves)
 	if end := start.Apply(moves...); !whiteLayerOnTop(end) {
 		t.Errorf("after Stage 2's Moves %q the Cube is %s, which has no white layer on top", st.Moves, end)
 	}
@@ -170,9 +362,9 @@ func TestSolveRotatesWhiteToTheBottomAndPlacesTheMiddleEdgesAsStage3(t *testing.
 		t.Errorf("Stage 3 Pieces = %v, want the four middle-layer edges", st.Pieces)
 	}
 
-	start := cube.Solved().Apply(cube.MustParseMoves(scramble + " " + s.Stages[0].Moves + " " + s.Stages[1].Moves)...)
+	start := stateAfter(scramble + " " + s.Stages[0].Moves + " " + s.Stages[1].Moves)
 	moves, inAlgorithm := st.moves(t), st.inAlgorithm(t)
-	if len(moves) == 0 || !moves[0].IsRotation() || inAlgorithm[0] || start.Apply(moves[0])[cube.StickerAt(cube.D, 1, 1)] != cube.White {
+	if len(moves) == 0 || !moves[0].IsRotation() || inAlgorithm[0] || centerOf(start.Apply(moves[0]), faceD) != white {
 		t.Fatalf("Stage 3 %q doesn't start with a Cube rotation that turns white to the bottom", st.Moves)
 	}
 	if len(st.Notes) == 0 || st.Notes[0].At != 0 {
@@ -191,7 +383,7 @@ func TestSolveRotatesWhiteToTheBottomAndPlacesTheMiddleEdgesAsStage3(t *testing.
 	// After that rotation, outside the inserts the Stage only rotates the Cube
 	// about y and turns the top Layer.
 	for i, m := range moves[1:] {
-		if !inAlgorithm[i+1] && m.Letter != 'y' && m.Letter != 'U' {
+		if !inAlgorithm[i+1] && letterOf(m) != "y" && letterOf(m) != "U" {
 			t.Errorf("Stage 3 Move %d is %v, outside the inserts; want only y and U", i+1, m)
 		}
 	}
@@ -258,7 +450,7 @@ func TestSolveNotesEachTurnOfTheTopInTheYellowStages(t *testing.T) {
 				}
 				inAlgorithm := st.inAlgorithm(t)
 				for i, m := range st.moves(t) {
-					if m.Letter != 'U' || inAlgorithm[i] {
+					if letterOf(m) != "U" || inAlgorithm[i] {
 						continue
 					}
 					turns++

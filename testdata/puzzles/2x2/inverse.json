@@ -1,0 +1,18 @@
+{
+  "kind": "inverse",
+  "description": "Inverting Moves. Each case's moves must invert to inverse (printed as notation), and applying moves then inverse to start (a solved 2x2 when start is absent) must return to start. States are the corner Stickers of the 3x3's reference states in testdata/puzzles/3x3, which outer Turns and Puzzle rotations move exactly as they move a 2x2's Stickers, so they come from neither engine under test.",
+  "cases": [
+    {"name": "no Moves", "moves": "", "inverse": ""},
+    {"name": "a clockwise Turn", "moves": "R", "inverse": "R'"},
+    {"name": "a counterclockwise Turn", "moves": "R'", "inverse": "R"},
+    {"name": "a half Turn is its own inverse", "moves": "R2", "inverse": "R2"},
+    {"name": "a Puzzle rotation", "moves": "x", "inverse": "x'"},
+    {"name": "a counterclockwise Puzzle rotation", "moves": "y'", "inverse": "y"},
+    {"name": "a Puzzle rotation half turn", "moves": "z2", "inverse": "z2"},
+    {"name": "a sequence reverses its order", "start": "YOGR BWRB OYOW GGRW BWGY BORY", "moves": "R U R' U'", "inverse": "U R U' R'"},
+    {"name": "every Move type in one sequence", "start": "YOGR BWRB OYOW GGRW BWGY BORY", "moves": "R U2 x y'", "inverse": "y x' U2 R'"},
+    {"name": "every Move", "start": "YOGR BWRB OYOW GGRW BWGY BORY", "moves": "R R' R2 L L' L2 U U' U2 D D' D2 F F' F2 B B' B2 x x' x2 y y' y2 z z' z2", "inverse": "z2 z z' y2 y y' x2 x x' B2 B B' F2 F F' D2 D D' U2 U U' L2 L L' R2 R R'"},
+    {"name": "the kociemba README Solution", "start": "YOGR BWRB OYOW GGRW BWGY BORY", "moves": "D2 R' D' F2 B D R2 D2 R' F2 D' F2 U' B2 L2 U2 D R2 U", "inverse": "U' R2 D' U2 L2 B2 U F2 D F2 R D2 R2 D' B' F2 D R D2"},
+    {"name": "the superflip Algorithm", "moves": "U R2 F B R B2 R U2 L B2 R U' D' R2 F R' L B2 U2 F2", "inverse": "F2 U2 B2 L' R F' R2 D U R' B2 L' U2 R' B2 R' B' F' R2 U'"}
+  ]
+}

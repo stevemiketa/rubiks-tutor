@@ -1,4 +1,5 @@
-import { rotationFor, type RotationDirection } from '../session/index.ts'
+import type { PuzzleId } from '../puzzles/registry.ts'
+import { controlsOf, type RotationDirection } from '../session/index.ts'
 import { MoveButton } from './MoveButton.tsx'
 
 // Each button's name, what it shows, and the key that does the same.
@@ -13,9 +14,12 @@ const BUTTONS: readonly { direction: RotationDirection; name: string; glyph: str
 
 /** On-screen buttons for all six Cube rotations, each labeled with its Move. */
 export function RotateControls({
+  puzzle,
   disabled = false,
   onRotate,
 }: {
+  /** The Puzzle being solved, whose controls say which Move each button makes. */
+  puzzle: PuzzleId
   /** Whether Cube rotations must wait, as they do while the Scramble plays. */
   disabled?: boolean
   onRotate: (direction: RotationDirection) => void
@@ -28,7 +32,7 @@ export function RotateControls({
         {BUTTONS.map(({ direction, name, glyph, key }) => (
           <MoveButton
             key={direction}
-            move={rotationFor(direction)}
+            move={controlsOf(puzzle).rotationFor(direction)}
             name={name}
             glyph={glyph}
             className={`rotate-${direction}`}

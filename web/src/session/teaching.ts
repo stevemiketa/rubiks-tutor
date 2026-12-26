@@ -2,7 +2,7 @@
 // the Move it has reached with that Move's note, and the Algorithm being
 // performed. Worked out from the position alone, so it follows whatever
 // moves the position: Play, Reverse, a step, the scrubber or a Stage jump.
-import type { Move } from '../cube/index.ts'
+import type { Move } from '../engine/index.ts'
 import { stageStarts, type Solution, type SolutionMove, type Stage } from './solution.ts'
 
 /** What Playback teaches at one position in a Solution. */

@@ -6,8 +6,11 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"strconv"
+	"strings"
 
-	"github.com/stevemiketa/rubiks-tutor/internal/cube"
+	"github.com/stevemiketa/rubiks-tutor/internal/engine"
+	"github.com/stevemiketa/rubiks-tutor/internal/puzzles"
 	"github.com/stevemiketa/rubiks-tutor/internal/snapshot"
 )
 
@@ -38,26 +41,31 @@ func writeError(w http.ResponseWriter, e *apiError) {
 	writeJSON(w, e.status, e)
 }
 
-// movesRequest is a request body that carries a Session's Moves: a Scramble
-// and a Move history, each in space-separated notation.
+// movesRequest is a request body that carries a Session's Moves: the Puzzle
+// the Session is for, and a Scramble and a Move history in that Puzzle's
+// notation.
 type movesRequest struct {
-	Scramble []cube.Move
-	Moves    []cube.Move
+	Puzzle   puzzles.Puzzle
+	Scramble []engine.Move
+	Moves    []engine.Move
 }
 
-// Cube returns the Cube the request describes: a solved Cube, then the
+// State returns the State the request describes: the solved Puzzle, then the
 // Scramble, then the Move history.
-func (r movesRequest) Cube() cube.Cube {
-	return cube.Solved().Apply(r.Scramble...).Apply(r.Moves...)
+func (r movesRequest) State() engine.State {
+	return r.Puzzle.Solved().Apply(r.Scramble...).Apply(r.Moves...)
 }
 
 // decodeMovesRequest reads and checks a movesRequest body: one JSON object
-// with both fields, valid notation, and no more than maxMoves Moves in a
-// body of at most maxBodyBytes.
+// with the scramble and moves fields, an optional "type" that names a
+// registered Puzzle (a missing type is the 3×3), notation in that Puzzle's
+// own Move names, and no more than maxMoves Moves in a body of at most
+// maxBodyBytes.
 func decodeMovesRequest(w http.ResponseWriter, r *http.Request) (movesRequest, *apiError) {
 	var body struct {
 		Scramble *string `json:"scramble"`
 		Moves    *string `json:"moves"`
+		Type     *string `json:"type"`
 	}
 	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBodyBytes))
 	err := dec.Decode(&body)
@@ -82,14 +90,27 @@ func decodeMovesRequest(w http.ResponseWriter, r *http.Request) (movesRequest, *
 		}
 	}
 
-	var req movesRequest
+	var id string // a missing type is the empty id, which is the 3×3
+	if body.Type != nil {
+		id = *body.Type
+	}
+	puzzle, ok := puzzles.Lookup(id)
+	if !ok {
+		return movesRequest{}, &apiError{
+			status:  http.StatusBadRequest,
+			Code:    "invalid-type",
+			Message: fmt.Sprintf("%q is not a Puzzle type; want %s", id, oneOf(puzzles.IDs())),
+			Field:   "type",
+		}
+	}
+	req := movesRequest{Puzzle: puzzle}
 	for _, f := range []struct {
 		name     string
 		notation string
-		moves    *[]cube.Move
+		moves    *[]engine.Move
 	}{{"scramble", *body.Scramble, &req.Scramble}, {"moves", *body.Moves, &req.Moves}} {
-		moves, err := cube.ParseMoves(f.notation)
-		if perr := (*cube.ParseError)(nil); errors.As(err, &perr) {
+		moves, err := req.Puzzle.ParseMoves(f.notation)
+		if perr := (*engine.ParseError)(nil); errors.As(err, &perr) {
 			return movesRequest{}, &apiError{
 				status:  http.StatusBadRequest,
 				Code:    "invalid-notation",
@@ -109,4 +130,16 @@ func decodeMovesRequest(w http.ResponseWriter, r *http.Request) (movesRequest, *
 		}
 	}
 	return req, nil
+}
+
+// oneOf lists ids for a person, each quoted, as in `"3x3" or "2x2"`.
+func oneOf(ids []string) string {
+	quoted := make([]string, len(ids))
+	for i, id := range ids {
+		quoted[i] = strconv.Quote(id)
+	}
+	if len(quoted) < 2 {
+		return strings.Join(quoted, "")
+	}
+	return strings.Join(quoted[:len(quoted)-1], ", ") + " or " + quoted[len(quoted)-1]
 }

@@ -2,8 +2,11 @@
 // the Move it has reached with that Move's note, and the Algorithm being
 // performed.
 import { describe, expect, it } from 'vitest'
-import { formatMove, formatMoves } from '../cube/index.ts'
+import { formatMoves, type Move } from '../engine/index.ts'
 import { Session, algorithmsOf, parseSolveResponse, type Solution } from './index.ts'
+
+// The 3x3's Moves, in its notation.
+const formatMove = (move: Move): string => move.name
 
 function solutionOf(data: unknown): Solution {
   const result = parseSolveResponse(data)

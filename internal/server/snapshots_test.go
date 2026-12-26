@@ -58,6 +58,7 @@ type shared struct {
 
 type loaded struct {
 	ID        string `json:"id"`
+	Type      string `json:"type"`
 	Scramble  string `json:"scramble"`
 	Moves     string `json:"moves"`
 	CreatedAt string `json:"createdAt"`
@@ -88,16 +89,16 @@ func TestASharedSnapshotLoadsBackByItsID(t *testing.T) {
 	got := mustShare(t, h, `{"scramble": "R U R' U'", "moves": "M E x"}`)
 
 	// The ID is the first 10 characters of the URL-safe base64 SHA-256 of
-	// {"version":1,"scramble":"R U R' U'","moves":"M E x"}, worked out
-	// with openssl.
-	if got.ID != "ZG6IiOeAXz" {
-		t.Errorf("id %q, want ZG6IiOeAXz", got.ID)
+	// {"version":2,"type":"3x3","scramble":"R U R' U'","moves":"M E x"}:
+	// the request has no type, so the Snapshot is the Cube (ADR 0005).
+	if got.ID != "ylB675OCSe" {
+		t.Errorf("id %q, want ylB675OCSe", got.ID)
 	}
-	if want := "http://example.com/s/ZG6IiOeAXz"; got.URL != want {
+	if want := "http://example.com/s/ylB675OCSe"; got.URL != want {
 		t.Errorf("url %q, want %q", got.URL, want)
 	}
 
-	res := get(t, h, "/api/snapshots/ZG6IiOeAXz")
+	res := get(t, h, "/api/snapshots/ylB675OCSe")
 	if res.StatusCode != http.StatusOK {
 		t.Fatalf("GET: status %d, want 200", res.StatusCode)
 	}
@@ -105,7 +106,7 @@ func TestASharedSnapshotLoadsBackByItsID(t *testing.T) {
 		t.Errorf("Cache-Control %q, want %q", got, want)
 	}
 	snap := decode[loaded](t, res)
-	if snap.ID != "ZG6IiOeAXz" || snap.Scramble != "R U R' U'" || snap.Moves != "M E x" {
+	if snap.ID != "ylB675OCSe" || snap.Type != "3x3" || snap.Scramble != "R U R' U'" || snap.Moves != "M E x" {
 		t.Errorf("loaded %+v, want the shared Snapshot", snap)
 	}
 	createdAt, err := time.Parse(time.RFC3339Nano, snap.CreatedAt)
@@ -114,6 +115,25 @@ func TestASharedSnapshotLoadsBackByItsID(t *testing.T) {
 	}
 	if createdAt.Before(before.Add(-time.Second)) || createdAt.After(time.Now()) {
 		t.Errorf("createdAt %v, want about %v", createdAt, before)
+	}
+}
+
+func TestA2x2SnapshotRoundTripsItsType(t *testing.T) {
+	h := newTestServer(t)
+
+	// A 2×2 Snapshot carries type "2x2".
+	got := mustShare(t, h, `{"scramble": "R U R' U'", "moves": "R", "type": "2x2"}`)
+
+	// The type is part of the hashed body, so a 2×2 Snapshot can't share an
+	// ID with the otherwise-identical 3×3 one.
+	cube3x3 := mustShare(t, h, `{"scramble": "R U R' U'", "moves": "R"}`)
+	if got.ID == cube3x3.ID {
+		t.Errorf("the 2×2 and 3×3 Snapshots got the same ID %q", got.ID)
+	}
+
+	snap := decode[loaded](t, get(t, h, "/api/snapshots/"+got.ID))
+	if snap.Type != "2x2" || snap.Scramble != "R U R' U'" || snap.Moves != "R" {
+		t.Errorf("loaded %+v, want a 2x2 Snapshot", snap)
 	}
 }
 
@@ -221,7 +241,7 @@ func TestAnUnknownSnapshotIsNotFound(t *testing.T) {
 	h := newTestServer(t)
 	mustShare(t, h, `{"scramble": "R U R' U'", "moves": "M E x"}`)
 
-	for _, id := range []string{"Ab3_x-9QzK", "ZG6IiOeAX", "ZG6IiOeAXzz", "nope"} {
+	for _, id := range []string{"Ab3_x-9QzK", "ylB675OCS", "ylB675OCSez", "nope"} {
 		t.Run(id, func(t *testing.T) {
 			res := get(t, h, "/api/snapshots/"+id)
 
@@ -276,6 +296,26 @@ func TestInvalidSnapshotsAreRejected(t *testing.T) {
 				if e.Field != tc.field || e.Offset == nil || *e.Offset != tc.offset {
 					t.Errorf("error %+v, want field %s at offset %d", e, tc.field, tc.offset)
 				}
+			}
+		})
+	}
+}
+
+func TestA2x2SnapshotIsCheckedWithItsOwnMovesAndScrambleRules(t *testing.T) {
+	for _, tc := range []struct {
+		name, body, code, field string
+	}{
+		{"a Puzzle rotation in the Scramble", `{"scramble": "R x U", "moves": "", "type": "2x2"}`, "invalid-scramble", ""},
+		{"a middle Layer in the Move history", `{"scramble": "R U", "moves": "F M", "type": "2x2"}`, "invalid-notation", "moves"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			res := postSnapshot(t, newTestServer(t), tc.body)
+
+			if res.StatusCode != http.StatusBadRequest {
+				t.Errorf("status %d, want 400", res.StatusCode)
+			}
+			if e := decode[apiError](t, res); e.Code != tc.code || e.Field != tc.field {
+				t.Errorf("error %+v, want code %s, field %q", e, tc.code, tc.field)
 			}
 		})
 	}

@@ -2,7 +2,8 @@
 // Turns make it stale, Cube rotations go into it, undo and redo step through
 // it, closing it keeps the Cube, and it is saved and shared with the Session.
 import { describe, expect, it } from 'vitest'
-import { formatMoves, parseMoves, stickerAt, type Move } from '../cube/index.ts'
+import { formatMoves, type Move } from '../engine/index.ts'
+import { PUZZLE } from '../puzzles/3x3/index.ts'
 import {
   Session,
   SessionStore,
@@ -14,10 +15,17 @@ import {
   type TutorOptions,
 } from './index.ts'
 
+// The 3x3's Moves, in its notation.
+const parseMoves = (notation: string): Move[] => PUZZLE.parseMoves(notation)
+
+// The 3×3's Sticker at a row and column of a face: face*9 + row*3 + col, as
+// laid out in internal/puzzles/cube3x3/doc.go.
+const stickerAt = (face: string, row: number, col: number): number => 'URFDLB'.indexOf(face) * 9 + row * 3 + col
+
 const move = (notation: string): Move => parseMoves(notation)[0]!
 
 /** The Cube a Scramble and Moves make from solved. */
-const cubeOf = (notation: string): string => Session.start(parseMoves(notation)).cube.toString()
+const cubeOf = (notation: string): string => Session.start(parseMoves(notation)).state.toString()
 
 function solutionOf(response: unknown): Solution {
   const result = parseSolveResponse(response)
@@ -127,7 +135,7 @@ describe('a manual Turn while a Solution is loaded', () => {
     const turned = played.move(move('F'))
 
     expect(formatMoves(turned.history)).toBe("M U R2 F' F")
-    expect(turned.cube.toString()).toBe(cubeOf(`${recordedScramble} M U R2 F' F`))
+    expect(turned.state.toString()).toBe(cubeOf(`${recordedScramble} M U R2 F' F`))
     expect(turned.stale).toBe(true)
     expect(turned.solution).toBe(recorded)
     expect(turned.playable).toBe(false)
@@ -151,7 +159,7 @@ describe('a manual Turn while a Solution is loaded', () => {
 
     expect([stale.playing, stale.position, stale.nextMove, stale.previousMove]).toEqual([false, 0, undefined, undefined])
     for (const s of [stale.play(), stale.reverse(), stale.stepForward(), stale.stepBack(), stale.playNext()]) {
-      expect(s.cube.toString()).toBe(stale.cube.toString())
+      expect(s.state.toString()).toBe(stale.state.toString())
       expect(s.playing || s.reversing).toBe(false)
     }
     expect(stale.seek(3)).toBe(stale)
@@ -174,7 +182,7 @@ describe('a manual Turn while a Solution is loaded', () => {
 
     const undone = rotated.undo().undo()
     expect(formatMoves(undone.history)).toBe('U R2')
-    expect(undone.cube.toString()).toBe(cubeOf(`${recordedScramble} U R2`))
+    expect(undone.state.toString()).toBe(cubeOf(`${recordedScramble} U R2`))
     expect(undone.stale).toBe(true)
     expect(formatMoves(undone.redo().history)).toBe('U R2 F')
   })
@@ -195,7 +203,7 @@ describe('a manual Turn while a Solution is loaded', () => {
     expect(closed.solution).toBeUndefined()
     expect(closed.stale).toBe(false)
     expect(formatMoves(closed.history)).toBe('U R2 F')
-    expect(closed.cube.toString()).toBe(stale.cube.toString())
+    expect(closed.state.toString()).toBe(stale.state.toString())
   })
 })
 
@@ -215,12 +223,12 @@ describe('undo and redo while a Solution is loaded', () => {
     const undone = played.undo()
     expect(undone.position).toBe(2)
     expect(undone.playing).toBe(false)
-    expect(undone.cube.toString()).toBe(cubeOf(`${recordedScramble} M U R2`))
+    expect(undone.state.toString()).toBe(cubeOf(`${recordedScramble} M U R2`))
     expect(formatMoves(undone.history)).toBe('M')
 
     const redone = undone.redo().redo()
     expect(redone.position).toBe(4)
-    expect(redone.cube.toString()).toBe(cubeOf(`${recordedScramble} M U R2 F' R2`))
+    expect(redone.state.toString()).toBe(cubeOf(`${recordedScramble} M U R2 F' R2`))
     expect(formatMoves(redone.history)).toBe('M')
   })
 
@@ -279,7 +287,7 @@ describe('a Cube rotation while a Solution is loaded', () => {
     expect(rotated.position).toBe(5)
     expect(rotated.history).toEqual([])
     expect(rotated.stale).toBe(false)
-    expect(rotated.cube.toString()).toBe(cubeOf(`${recordedScramble} U R2 F' R2 y`))
+    expect(rotated.state.toString()).toBe(cubeOf(`${recordedScramble} U R2 F' R2 y`))
     expect(rotated.solution?.moves).toHaveLength(21)
   })
 
@@ -332,10 +340,10 @@ describe('a Cube rotation while a Solution is loaded', () => {
 
     const back = rotated.stepBack()
     expect(back.position).toBe(7)
-    expect(back.cube.toString()).toBe(before.cube.toString())
+    expect(back.state.toString()).toBe(before.state.toString())
     expect(back.nextMove).toEqual(move('z'))
 
-    expect(back.stepForward().cube.toString()).toBe(rotated.cube.toString())
+    expect(back.stepForward().state.toString()).toBe(rotated.state.toString())
   })
 
   it('keeps Playback playing forward, which goes on with the relabeled Moves', () => {
@@ -403,10 +411,10 @@ describe('closing a Solution', () => {
 
     expect(closed.solution).toBeUndefined()
     expect(formatMoves(closed.history)).toBe('M U R2 y')
-    expect(closed.cube.toString()).toBe(played.cube.toString())
+    expect(closed.state.toString()).toBe(played.state.toString())
     const undone = closed.undo().undo().undo().undo()
     expect(undone.history).toEqual([])
-    expect(undone.cube.toString()).toBe(cubeOf(recordedScramble))
+    expect(undone.state.toString()).toBe(cubeOf(recordedScramble))
     expect(undone.undo()).toBe(undone)
   })
 })
@@ -438,7 +446,7 @@ describe('saving a loaded Solution in browser storage', () => {
     expect(restored?.playing).toBe(false)
     expect(restored?.stale).toBe(false)
     expect(formatMoves(restored?.history ?? [])).toBe("M M'")
-    expect(restored?.cube.toString()).toBe(session.cube.toString())
+    expect(restored?.state.toString()).toBe(session.state.toString())
     expect(restored && steps(restored, 13).isSolved()).toBe(true)
   })
 
@@ -466,7 +474,7 @@ describe('saving a loaded Solution in browser storage', () => {
     expect(restored?.stale).toBe(true)
     expect(restored?.solution).toEqual(recorded)
     expect(formatMoves(restored?.history ?? [])).toBe("U R2 F' F")
-    expect(restored?.cube.toString()).toBe(session.cube.toString())
+    expect(restored?.state.toString()).toBe(session.state.toString())
   })
 
   it('saves the Solution as POST /api/solve gives it, with where Playback is', () => {
@@ -484,7 +492,8 @@ describe('saving a loaded Solution in browser storage', () => {
     new SessionStore(storage).save(Session.start(parseMoves('R U')).loadSolution(solution).stepForward().setSpeed(4))
 
     expect(JSON.parse([...storage.items.values()][0] ?? '')).toEqual({
-      version: 4,
+      version: 6,
+      puzzle: '3x3',
       scramble: 'R U',
       history: '',
       undone: '',
@@ -494,7 +503,7 @@ describe('saving a loaded Solution in browser storage', () => {
   })
 
   const saved = (solution: unknown): string =>
-    JSON.stringify({ version: 4, scramble: 'R U', history: '', undone: '', solution, snapshotId: null })
+    JSON.stringify({ version: 6, puzzle: '3x3', scramble: 'R U', history: '', undone: '', solution, snapshotId: null })
   const stage = { id: 'white-cross', name: 'W', goal: 'g', moves: "U' R'", notes: [], algorithms: [], pieces: [] }
   const good = { stages: [stage], position: 1, speed: 1, autoPause: true, stale: false }
 
@@ -502,6 +511,18 @@ describe('saving a loaded Solution in browser storage', () => {
     const storage = memoryStorage()
     storage.setItem('cubular.session', saved(good))
     expect(new SessionStore(storage).load()?.position).toBe(1)
+  })
+
+  it('restores a Solution saved in version 4, from before a Session knew its puzzle, as the 3×3’s', () => {
+    const storage = memoryStorage()
+    storage.setItem(
+      'cubular.session',
+      JSON.stringify({ version: 4, scramble: 'R U', history: '', undone: '', solution: good, snapshotId: null }),
+    )
+    const restored = new SessionStore(storage).load()
+    expect(restored?.position).toBe(1)
+    expect(formatMoves(restored?.solution?.moves ?? [])).toBe("U' R'")
+    expect(restored?.state.toString()).toBe(PUZZLE.solved.apply(parseMoves("R U U'")).toString())
   })
 
   it.each([
@@ -530,7 +551,7 @@ describe('sharing while a Solution is loaded', () => {
   it('makes a Snapshot whose Move history includes the Solution Moves played so far, rotations too', () => {
     const session = steps(steps(loaded('M'), 2).move(move('y')), 2)
 
-    expect(session.toSnapshot()).toEqual({ scramble: recordedScramble, moves: "M U R2 y L' F2" })
+    expect(session.toSnapshot()).toEqual({ scramble: recordedScramble, moves: "M U R2 y L' F2", type: '3x3' })
   })
 
   it('never includes the Solution: the Snapshot opens with the same Cube and none loaded', () => {
@@ -539,14 +560,14 @@ describe('sharing while a Solution is loaded', () => {
     const opened = Session.fromSnapshot(session.toSnapshot())
 
     expect(opened.solution).toBeUndefined()
-    expect(opened.cube.toString()).toBe(session.cube.toString())
+    expect(opened.state.toString()).toBe(session.state.toString())
     expect(formatMoves(opened.history)).toBe("U R2 F' R2 y")
   })
 
   it('shares a stale Solution’s Moves played once, from the Move history', () => {
     const stale = steps(loaded(), 2).move(move('F'))
 
-    expect(stale.toSnapshot()).toEqual({ scramble: recordedScramble, moves: 'U R2 F' })
+    expect(stale.toSnapshot()).toEqual({ scramble: recordedScramble, moves: 'U R2 F', type: '3x3' })
   })
 })
 
@@ -583,7 +604,7 @@ describe('Tutor while a Solution is loaded', () => {
     expect(tutor.getState().session.position).toBe(3)
     expect(queued(tutor.queue)).toBe("R2 R2 F'")
     playAll(tutor.queue)
-    expect(tutor.queue.shown.toString()).toBe(tutor.getState().session.cube.toString())
+    expect(tutor.queue.shown.toString()).toBe(tutor.getState().session.state.toString())
     expect(formatMoves(tutor.getState().session.history)).toBe("M M'")
   })
 
@@ -691,6 +712,6 @@ describe('Tutor while a Solution is loaded', () => {
     expect(session.position).toBe(6)
     expect(session.speed).toBe(4)
     expect(session.playing).toBe(false)
-    expect(reloaded.queue.shown.toString()).toBe(tutor.getState().session.cube.toString())
+    expect(reloaded.queue.shown.toString()).toBe(tutor.getState().session.state.toString())
   })
 })

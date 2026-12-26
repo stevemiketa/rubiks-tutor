@@ -1,9 +1,12 @@
 import { MotionConfig, motion } from 'motion/react'
+import { PUZZLE_IDS, puzzleOf } from '../puzzles/registry.ts'
+import { viewOf } from '../puzzles/views.ts'
 import { Link } from '../routing/Link.tsx'
-import { CubePicture } from '../scene/CubePicture.tsx'
-import { CubeView } from '../scene/CubeView.tsx'
+import { pathOf } from '../routing/route.ts'
+import { PuzzlePicture } from '../scene/PuzzlePicture.tsx'
+import { PuzzleView } from '../scene/PuzzleView.tsx'
 import { usePrefersReducedMotion } from '../scene/usePrefersReducedMotion.ts'
-import { SPLASH_STILL } from '../splash/recording.ts'
+import { SPLASH_PUZZLE, SPLASH_STILL } from '../splash/recording.ts'
 import { useSplashLoop } from '../splash/useSplashLoop.ts'
 
 const rise = (from: number, delay = 0) => ({
@@ -11,6 +14,16 @@ const rise = (from: number, delay = 0) => ({
   animate: { opacity: 1, y: 0 },
   transition: { duration: 0.7, delay, ease: 'easeOut' },
 } as const)
+
+// How the splash page draws its Puzzle, in 3D and in the still picture.
+const { look } = viewOf(SPLASH_PUZZLE)
+
+// The Puzzles the splash picker offers, each a way into the tutor at that
+// Puzzle's address: every registered Puzzle, in the registry's order.
+const PICKS: readonly { to: string; label: string }[] = PUZZLE_IDS.map((id) => ({
+  to: pathOf(id),
+  label: `Solve the ${puzzleOf(id).name}`,
+}))
 
 // The splash page: the name, the Cube solving itself over a slowly moving
 // gradient, and the way into the tutor. It makes no server calls; the Cube
@@ -35,15 +48,19 @@ export function SplashPage() {
           <h1>Cubular</h1>
           <p>Learn to solve the Cube one Stage at a time.</p>
         </motion.header>
-        <motion.div
-          className="splash-start"
-          {...rise(24, 0.35)}
-          whileHover={{ scale: 1.05, transition: { duration: 0.15 } }}
-          whileTap={{ scale: 0.97, transition: { duration: 0.1 } }}
-        >
-          <Link className="button" to="/app">
-            Start solving
-          </Link>
+        {/* A Puzzle picker: each CTA starts the tutor on its Puzzle. */}
+        <motion.div className="splash-start" {...rise(24, 0.35)} role="group" aria-label="Pick a Puzzle to solve">
+          {PICKS.map(({ to, label }) => (
+            <motion.span
+              key={to}
+              whileHover={{ scale: 1.05, transition: { duration: 0.15 } }}
+              whileTap={{ scale: 0.97, transition: { duration: 0.1 } }}
+            >
+              <Link className="button" to={to}>
+                {label}
+              </Link>
+            </motion.span>
+          ))}
         </motion.div>
       </motion.main>
     </MotionConfig>
@@ -64,7 +81,7 @@ function LoopingCube() {
       transition={{ duration: 0.3, ease: 'easeInOut' }}
       onAnimationComplete={fadeFinished}
     >
-      <CubeView queue={queue} label="The Cube solving itself" className="splash-cube" />
+      <PuzzleView look={look} queue={queue} label="The Cube solving itself" className="splash-cube" />
     </motion.div>
   )
 }
@@ -72,8 +89,9 @@ function LoopingCube() {
 // A picture rather than a 3D view, so it needs no WebGL.
 function StillCube() {
   return (
-    <CubePicture
-      cube={SPLASH_STILL}
+    <PuzzlePicture
+      look={look}
+      state={SPLASH_STILL}
       label="The Cube partway through being solved, with its white layer finished"
       className="splash-cube"
     />

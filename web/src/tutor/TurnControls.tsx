@@ -1,36 +1,23 @@
-import { stickerCol, stickerFace, stickerRow, type Sticker } from '../cube/index.ts'
-import { DIRECTIONS, turnFor, type Direction } from '../session/index.ts'
+import type { PuzzleId } from '../puzzles/registry.ts'
+import { DIRECTIONS, controlsOf, type Direction } from '../session/index.ts'
 import { MoveButton } from './MoveButton.tsx'
 
 const ARROWS: Readonly<Record<Direction, string>> = { up: '↑', left: '←', right: '→', down: '↓' }
 
-const FACE_NAMES: Readonly<Record<string, string>> = { U: 'top', R: 'right', F: 'front' }
-
-// Positions on a face as laid out in internal/cube/doc.go. The top face is
-// laid out with the back at its top edge.
-const ROWS: Readonly<Record<string, readonly string[]>> = {
-  U: ['back', '', 'front'],
-  R: ['top', '', 'bottom'],
-  F: ['top', '', 'bottom'],
-}
-const COLUMNS = ['left', '', 'right']
-
-/** Names a Sticker's position for people, such as "front face, top-right". */
-function describeSticker(sticker: Sticker): string {
-  const face = stickerFace(sticker)
-  const row = ROWS[face]?.[stickerRow(sticker)] ?? ''
-  const col = COLUMNS[stickerCol(sticker)] ?? ''
-  const where = [row, col].filter(Boolean).join('-') || 'center'
-  return `${FACE_NAMES[face] ?? face} face, ${where}`
-}
-
 /** The on-screen arrows for the selected Sticker, each labeled with its Move. */
 export function TurnControls({
+  puzzle,
+  describeSticker,
   selected,
   disabled = false,
   onTurn,
 }: {
-  selected: Sticker | undefined
+  /** The Puzzle being solved, whose controls say which Move each arrow makes. */
+  puzzle: PuzzleId
+  /** Names a Sticker of the Puzzle for people, such as "front face, top-right", as its module does. */
+  describeSticker: (sticker: number) => string
+  /** The selected Sticker, by its index in the Puzzle's definition. */
+  selected: number | undefined
   /** Whether Turns must wait, as they do while the Scramble plays. */
   disabled?: boolean
   onTurn: (direction: Direction) => void
@@ -52,7 +39,7 @@ export function TurnControls({
           {DIRECTIONS.map((direction) => (
             <MoveButton
               key={direction}
-              move={turnFor(selected, direction)}
+              move={controlsOf(puzzle).turnFor(selected, direction)}
               name={`Turn ${direction}`}
               glyph={ARROWS[direction]}
               className={`turn-${direction}`}
