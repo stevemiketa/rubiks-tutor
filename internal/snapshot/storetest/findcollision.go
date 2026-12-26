@@ -26,6 +26,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/stevemiketa/rubiks-tutor/internal/puzzles"
 	"github.com/stevemiketa/rubiks-tutor/internal/snapshot"
 )
 
@@ -49,9 +50,12 @@ func scramble(x uint64) string {
 	return strings.Join(parts, " ")
 }
 
+// the3x3 is the Puzzle the Scrambles are for, as in the store suite.
+var the3x3, _ = puzzles.Lookup("3x3")
+
 // body is the Snapshot body of a Scramble with no Moves after it.
 func body(x uint64) []byte {
-	s, err := snapshot.Parse(scramble(x), "")
+	s, err := snapshot.ParseFor(scramble(x), "", the3x3)
 	if err != nil {
 		panic(err)
 	}

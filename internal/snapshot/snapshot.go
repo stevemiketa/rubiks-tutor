@@ -30,8 +30,8 @@ const MaxMoves = 10_000
 // same way.
 const IDLength = 10
 
-// The ways a Snapshot can be invalid. [New] and [Parse] return errors that
-// wrap one of these.
+// The ways a Snapshot can be invalid. [NewFor] and [ParseFor] return errors
+// that wrap one of these.
 var (
 	ErrInvalidNotation = errors.New("invalid notation")
 	ErrInvalidScramble = errors.New("a Scramble may contain only the Turns its Puzzle is scrambled with")
@@ -43,19 +43,13 @@ var (
 var ErrNotFound = errors.New("snapshot not found")
 
 // Snapshot is a Scramble, the Move history made after it, and the Puzzle it is
-// for, one of the registered Puzzles (internal/puzzles). Use [New], [NewFor],
-// [Parse] or [ParseFor] to make one; the zero Snapshot is valid and empty, and
-// for the 3×3.
+// for, one of the registered Puzzles (internal/puzzles). Use [NewFor] or
+// [ParseFor] to make one; the zero Snapshot is valid and empty, and for the
+// registry's default Puzzle, which a Snapshot with no type is for.
 type Snapshot struct {
-	puzzle   string // the Puzzle's id; the empty id is the 3×3
+	puzzle   puzzles.Puzzle // the zero Puzzle stands for the default
 	scramble []engine.Move
 	moves    []engine.Move
-}
-
-// New returns the Snapshot of a Scramble and a Move history for the Puzzle a
-// Snapshot with no type is for, the 3×3, validated as [NewFor] does.
-func New(scramble, moves []engine.Move) (Snapshot, error) {
-	return NewFor(scramble, moves, the3x3())
 }
 
 // NewFor returns the Snapshot of a Scramble and a Move history, which are
@@ -70,13 +64,7 @@ func NewFor(scramble, moves []engine.Move, p puzzles.Puzzle) (Snapshot, error) {
 	if n := len(scramble) + len(moves); n > MaxMoves {
 		return Snapshot{}, fmt.Errorf("%w: %d Moves, more than the %d a Snapshot can hold", ErrTooManyMoves, n, MaxMoves)
 	}
-	return Snapshot{puzzle: p.ID(), scramble: scramble, moves: moves}, nil
-}
-
-// Parse returns the 3×3 Snapshot of a Scramble and a Move history written in
-// its notation, validated as [ParseFor] does.
-func Parse(scramble, moves string) (Snapshot, error) {
-	return ParseFor(scramble, moves, the3x3())
+	return Snapshot{puzzle: p, scramble: scramble, moves: moves}, nil
 }
 
 // ParseFor returns the Snapshot of a Scramble and a Move history written in
@@ -95,12 +83,6 @@ func ParseFor(scramble, moves string, p puzzles.Puzzle) (Snapshot, error) {
 	return NewFor(s, m, p)
 }
 
-// the3x3 is the Puzzle a Snapshot with no type is for.
-func the3x3() puzzles.Puzzle {
-	p, _ := puzzles.Lookup("")
-	return p
-}
-
 // Scramble returns the Turns that start the Snapshot's Session.
 func (s Snapshot) Scramble() []engine.Move { return s.scramble }
 
@@ -109,8 +91,10 @@ func (s Snapshot) Moves() []engine.Move { return s.moves }
 
 // Puzzle returns the Puzzle the Snapshot is for.
 func (s Snapshot) Puzzle() puzzles.Puzzle {
-	p, _ := puzzles.Lookup(s.puzzle)
-	return p
+	if s.puzzle.Puzzle == nil {
+		return puzzles.Default()
+	}
+	return s.puzzle
 }
 
 // bodyVersion is the version of the body format. A body never changes once

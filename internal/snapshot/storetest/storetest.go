@@ -12,7 +12,7 @@ import (
 	"time"
 
 	"github.com/stevemiketa/rubiks-tutor/internal/engine"
-	"github.com/stevemiketa/rubiks-tutor/internal/puzzles/cube3x3"
+	"github.com/stevemiketa/rubiks-tutor/internal/puzzles"
 	"github.com/stevemiketa/rubiks-tutor/internal/snapshot"
 )
 
@@ -69,7 +69,7 @@ func Run(t *testing.T, newStore func(t *testing.T) snapshot.Store) {
 		first := load(t, store, id)
 
 		// The same Snapshot, written with different spacing.
-		again, err := snapshot.Parse(" "+engine.FormatMoves(s.Scramble())+" ", strings.ReplaceAll(engine.FormatMoves(s.Moves()), " ", "\t "))
+		again, err := snapshot.ParseFor(" "+engine.FormatMoves(s.Scramble())+" ", strings.ReplaceAll(engine.FormatMoves(s.Moves()), " ", "\t "), the3x3)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -96,7 +96,7 @@ func Run(t *testing.T, newStore func(t *testing.T) snapshot.Store) {
 
 	t.Run("an ID taken by a different Snapshot is lengthened until it is unique", func(t *testing.T) {
 		store := newStore(t)
-		a, b := mustParse(t, collidingA, ""), mustParse(t, collidingB, "")
+		a, b := MustParse(t, collidingA, ""), MustParse(t, collidingB, "")
 		if first(snapshot.IDs(a.Body())) != first(snapshot.IDs(b.Body())) {
 			t.Fatal("collidingA and collidingB no longer share an ID; rerun findcollision.go")
 		}
@@ -141,11 +141,11 @@ func Run(t *testing.T, newStore func(t *testing.T) snapshot.Store) {
 		store := newStore(t)
 		moves := make([]engine.Move, snapshot.MaxMoves-25)
 		rng := rand.New(rand.NewPCG(rand.Uint64(), 0))
-		all := cube3x3.Puzzle().MustParseMoves("R L U D F B M E S x y z R' L' U' D' F' B' M' E' S' x' y' z' R2 L2 U2 D2 F2 B2 M2 E2 S2 x2 y2 z2")
+		all := the3x3.MustParseMoves("R L U D F B M E S x y z R' L' U' D' F' B' M' E' S' x' y' z' R2 L2 U2 D2 F2 B2 M2 E2 S2 x2 y2 z2")
 		for i := range moves {
 			moves[i] = all[rng.IntN(len(all))]
 		}
-		s, err := snapshot.New(cube3x3.Puzzle().MustParseMoves(strings.Repeat("R U ", 12)+"F"), moves)
+		s, err := snapshot.NewFor(the3x3.MustParseMoves(strings.Repeat("R U ", 12)+"F"), moves, the3x3)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -188,12 +188,25 @@ func unique(t *testing.T, moves string) snapshot.Snapshot {
 	for i := range scramble {
 		scramble[i] = turns[rand.IntN(len(turns))]
 	}
-	return mustParse(t, strings.Join(scramble, " "), moves)
+	return MustParse(t, strings.Join(scramble, " "), moves)
 }
 
-func mustParse(t *testing.T, scramble, moves string) snapshot.Snapshot {
+// the3x3 is the Puzzle the suite's Snapshots are for. A store keeps every
+// Puzzle's alike, and the 3×3's Moves include every kind: outer and middle
+// Layers, and Puzzle rotations.
+var the3x3 = func() puzzles.Puzzle {
+	p, ok := puzzles.Lookup("3x3")
+	if !ok {
+		panic("storetest: the 3x3 isn't registered")
+	}
+	return p
+}()
+
+// MustParse returns the 3×3 Snapshot of a Scramble and a Move history in its
+// notation, for a store's own tests, and fails the test if it is invalid.
+func MustParse(t *testing.T, scramble, moves string) snapshot.Snapshot {
 	t.Helper()
-	s, err := snapshot.Parse(scramble, moves)
+	s, err := snapshot.ParseFor(scramble, moves, the3x3)
 	if err != nil {
 		t.Fatal(err)
 	}
