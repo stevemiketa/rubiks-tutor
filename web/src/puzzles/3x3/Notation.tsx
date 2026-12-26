@@ -1,7 +1,5 @@
 // The 3×3's notation cheat sheet (ADR 0005): its Moves, Puzzle rotations and
-// suffixes, and the keys, as the tutor's NotationSheet shows them. The
-// corners-only 2×2, the registry's 2x2 until #62, shows it too, until #63
-// removes it.
+// suffixes, and the keys, as the tutor's NotationSheet shows them.
 import { Key, N, Terms } from '../../tutor/NotationSheet.tsx'
 
 /** What the 3×3's notation cheat sheet says. */

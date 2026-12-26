@@ -1,5 +1,5 @@
 // Asking the server for a Solution: POST /api/solve.
-import { formatMoves, type Move } from '../cube/index.ts'
+import { formatMoves, type Move } from '../engine/index.ts'
 import { DEFAULT_PUZZLE, type PuzzleId } from '../puzzles/registry.ts'
 import { parseSolveResponse, type SolveResult } from './solution.ts'
 
@@ -46,5 +46,5 @@ export const requestSolve: Solver = async (scramble, moves, puzzle = DEFAULT_PUZ
     throw new SolveRefused(response.status)
   }
   if (!response.ok) throw new Error(`POST /api/solve answered ${response.status}`)
-  return parseSolveResponse(await response.json())
+  return parseSolveResponse(await response.json(), puzzle)
 }

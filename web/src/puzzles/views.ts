@@ -1,13 +1,16 @@
 // The view half of each registered Puzzle's module (ADR 0005, "Views"): how
-// the tutor draws it and its notation sheet. It is kept apart from
+// the tutor draws it, its notation sheet, and how it names its Stickers. It is kept apart from
 // registry.ts, which the session imports, because a Look loads three.js and a
 // notation sheet loads React. Every id in the registry has a view here, which
 // the type of VIEWS checks.
 import type { ComponentType } from 'react'
 import type { Look } from '../scene/look.ts'
+import { describeSticker as describe2x2Sticker } from './2x2/describe.ts'
+import { LOOK as CUBE_2X2_LOOK } from './2x2/look.ts'
+import { Notation as Cube2x2Notation } from './2x2/Notation.tsx'
+import { describeSticker as describe3x3Sticker } from './3x3/describe.ts'
 import { LOOK as CUBE_3X3_LOOK } from './3x3/look.ts'
 import { Notation as Cube3x3Notation } from './3x3/Notation.tsx'
-import { POCKET_LOOK } from './3x3/pocketLook.ts'
 import type { PuzzleId } from './registry.ts'
 
 /** What a Puzzle's module registers for the page. */
@@ -16,13 +19,13 @@ export interface View {
   readonly look: Look
   /** What its notation cheat sheet says, inside the tutor's NotationSheet. */
   readonly Notation: ComponentType
+  /** Names one of its Stickers, by its index in the definition, for people, such as "front face, top-right". */
+  readonly describeSticker: (sticker: number) => string
 }
 
-// Until #62, the 2x2 is the corners-only 2×2, which shows the 3×3's notation
-// sheet, as it always has.
 const VIEWS: { readonly [Id in PuzzleId]: View } = {
-  '3x3': { look: CUBE_3X3_LOOK, Notation: Cube3x3Notation },
-  '2x2': { look: POCKET_LOOK, Notation: Cube3x3Notation },
+  '3x3': { look: CUBE_3X3_LOOK, Notation: Cube3x3Notation, describeSticker: describe3x3Sticker },
+  '2x2': { look: CUBE_2X2_LOOK, Notation: Cube2x2Notation, describeSticker: describe2x2Sticker },
 }
 
 /** The view a registered Puzzle registers. */

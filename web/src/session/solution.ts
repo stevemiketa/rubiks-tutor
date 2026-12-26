@@ -1,6 +1,7 @@
 // A Solution from the Go solver (POST /api/solve): the Stages of the
 // beginner's Method that take the Cube to solved, as the tutor reads them.
-import { formatMoves, parseMoves, relabel, type Move } from '../cube/index.ts'
+import { formatMoves, type Move, type Puzzle } from '../engine/index.ts'
+import { DEFAULT_PUZZLE, puzzleOf, type PuzzleId } from '../puzzles/registry.ts'
 
 /** One of a Stage's Moves, with its short note if it isn't part of an Algorithm. */
 export interface SolutionMove {
@@ -65,7 +66,7 @@ export function insertRotation(solution: Solution, position: number, rotation: M
   // The last Stage that starts before position holds the last Move played.
   const into = position === 0 ? 0 : starts.findLastIndex((start) => start < position)
   if (into === -1 || solution.stages[into] === undefined) return undefined
-  const after = (move: Move): Move => relabel(move, rotation)
+  const after = (move: Move): Move => move.relabel(rotation)
 
   const stages = solution.stages.map((stage, i): Stage => {
     if (i < into) return stage
@@ -96,15 +97,16 @@ export function insertRotation(solution: Solution, position: number, rotation: M
 export type SolveResult = { readonly solved: true } | { readonly solved: false; readonly solution: Solution }
 
 /**
- * Reads a POST /api/solve response body. Throws a TypeError on anything that
- * isn't one, including Algorithms that don't match the Moves where they say
- * they are.
+ * Reads a POST /api/solve response body for a Puzzle, the 3x3 unless another
+ * is asked for, whose notation its Moves are in. Throws a TypeError on
+ * anything that isn't one, including Algorithms that don't match the Moves
+ * where they say they are, and a ParseError on a Move the Puzzle doesn't have.
  */
-export function parseSolveResponse(data: unknown): SolveResult {
+export function parseSolveResponse(data: unknown, puzzle: PuzzleId = DEFAULT_PUZZLE): SolveResult {
   const body = record(data, 'the response')
   if (body.solved === true) return { solved: true }
   if (!Array.isArray(body.stages)) throw new TypeError('the response has no Stages')
-  return { solved: false, solution: readSolution(body.stages) }
+  return { solved: false, solution: readSolution(body.stages, puzzleOf(puzzle).puzzle) }
 }
 
 /**
@@ -130,17 +132,17 @@ export function writeSolution(solution: Solution): unknown[] {
 
 /**
  * The Solution a list of Stages describes, in the format POST /api/solve
- * answers with. Throws a TypeError on anything else, as parseSolveResponse does.
+ * answers with, in a Puzzle's notation. Throws as parseSolveResponse does.
  */
-export function readSolution(data: unknown): Solution {
-  const stages = list(data, 'the Stages').map(parseStage)
+export function readSolution(data: unknown, puzzle: Puzzle): Solution {
+  const stages = list(data, 'the Stages').map((stage) => parseStage(stage, puzzle))
   return { stages, moves: stages.flatMap((s) => s.moves.map((m) => m.move)) }
 }
 
-function parseStage(data: unknown): Stage {
+function parseStage(data: unknown, puzzle: Puzzle): Stage {
   const stage = record(data, 'a Stage')
   const id = text(stage.id, 'a Stage ID')
-  const moves = parseMoves(text(stage.moves, `Stage ${id}'s Moves`))
+  const moves = puzzle.parseMoves(text(stage.moves, `Stage ${id}'s Moves`))
 
   const notes = new Map<number, string>()
   for (const item of list(stage.notes, `Stage ${id}'s notes`)) {
@@ -152,7 +154,7 @@ function parseStage(data: unknown): Stage {
   const algorithms = list(stage.algorithms, `Stage ${id}'s Algorithms`).map((item): AlgorithmUse => {
     const use = record(item, 'an Algorithm')
     const name = text(use.name, 'an Algorithm name')
-    const algorithm = parseMoves(text(use.notation, `Algorithm ${name}`))
+    const algorithm = puzzle.parseMoves(text(use.notation, `Algorithm ${name}`))
     const start = index(use.start, moves.length, `Algorithm ${name}`)
     if (use.length !== algorithm.length || formatMoves(moves.slice(start, start + algorithm.length)) !== formatMoves(algorithm)) {
       throw new TypeError(`Algorithm ${name} isn't at ${start} in Stage ${id}'s Moves`)

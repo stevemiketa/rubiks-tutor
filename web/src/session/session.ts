@@ -2,7 +2,7 @@
 // any, with the position Playback has reached in it. It is the state that is
 // saved and shared; what is on screen right now (the selection, a hint, the
 // animation in progress) lives in Tutor.
-import { Cube, formatMoves, inverse, invert, isRotation, parseMoves, type Move } from '../cube/index.ts'
+import { formatMoves, invert, type Move, type Puzzle, type State } from '../engine/index.ts'
 import { DEFAULT_PUZZLE, isPuzzleId, puzzleOf, puzzleOfType, type PuzzleId } from '../puzzles/registry.ts'
 import { insertRotation, readSolution, stageStarts, writeSolution, type Solution } from './solution.ts'
 import { teachingAt, type Teaching } from './teaching.ts'
@@ -14,11 +14,10 @@ import { teachingAt, type Teaching } from './teaching.ts'
 interface Fields {
   /**
    * Which Puzzle the Session solves, by its id in the registry, such as
-   * '3x3'. Its Moves change the Cube the way the registry says, which for the
-   * corners-only 2x2 is corner-only, so its Phantom Stickers stay solved.
+   * '3x3'. Every Move the Session holds is one of that Puzzle's Moves.
    */
   readonly puzzle: PuzzleId
-  /** The Turns applied to a solved Cube to start the Session. */
+  /** The Turns applied to the solved Puzzle to start the Session. */
   readonly scramble: readonly Move[]
   /** Every Move made since the Scramble, oldest first. It is the undo stack: undo takes its last Move off. */
   readonly history: readonly Move[]
@@ -92,29 +91,36 @@ export interface Snapshot {
   readonly type?: string
 }
 
-/** How one field is saved as plain data, and read back. read throws on data it can't read. */
+/**
+ * How one field is saved as plain data, and read back. read is given the
+ * Puzzle the Session solves, whose notation its Moves are saved in, and
+ * throws on data it can't read.
+ */
 interface Codec<T> {
   write(value: T): unknown
-  read(data: unknown): T
+  read(data: unknown, puzzle: Puzzle): T
 }
 
-/** Moves are saved in standard notation, like everything else that stores them. */
+/** Moves are saved in their Puzzle's notation, like everything else that stores them. */
 const moves: Codec<readonly Move[]> = {
   write: (value) => formatMoves(value),
-  read: (data) => {
+  read: (data, puzzle) => {
     if (typeof data !== 'string') throw new TypeError('Moves are saved as notation')
-    return parseMoves(data)
+    return puzzle.parseMoves(data)
   },
 }
 
-/** The Puzzle is saved as its id in the registry, such as '3x3'. */
-const puzzle: Codec<PuzzleId> = {
-  write: (value) => value,
-  read: (data) => {
+/**
+ * The Puzzle is saved as its id in the registry, such as '3x3'. It is read
+ * first, since it says which Puzzle's notation the other fields are in.
+ */
+const puzzleId = {
+  write: (value: PuzzleId) => value,
+  read: (data: unknown): PuzzleId => {
     if (!isPuzzleId(data)) throw new TypeError('the Puzzle is saved as the id of a registered Puzzle')
     return data
   },
-}
+} satisfies Codec<PuzzleId>
 
 /**
  * The loaded Solution is saved with its Stages as POST /api/solve gives them,
@@ -132,11 +138,11 @@ const loadedSolution: Codec<Fields['solution']> = {
           autoPause: loaded.autoPause,
           stale: loaded.stale,
         },
-  read: (data) => {
+  read: (data, puzzle) => {
     if (data === null) return undefined
     if (typeof data !== 'object') throw new TypeError('a loaded Solution is saved as an object')
     const saved = data as Partial<Record<string, unknown>>
-    const solution = readSolution(saved.stages)
+    const solution = readSolution(saved.stages, puzzle)
     const { position, speed, autoPause, stale } = saved
     if (typeof position !== 'number' || !Number.isInteger(position) || position < 0 || position > solution.moves.length) {
       throw new TypeError('the position Playback is at is not in the Solution')
@@ -162,7 +168,7 @@ const snapshotId: Codec<Fields['snapshotId']> = {
 // One codec per field. The type requires every field to have one, so a new
 // field can't be left out of what is saved.
 const CODECS: { readonly [K in keyof Fields]: Codec<Fields[K]> } = {
-  puzzle,
+  puzzle: puzzleId,
   scramble: moves,
   history: moves,
   undone: moves,
@@ -173,29 +179,29 @@ const FIELD_NAMES = Object.keys(CODECS) as (keyof Fields)[]
 
 /**
  * A Session, as an immutable value: every change returns a new Session.
- * The Cube on screen is a solved Cube, then the Scramble, then the Move
- * history, then the loaded Solution's Moves up to the position Playback has
- * reached.
+ * The Puzzle on screen is the solved Puzzle, then the Scramble, then the
+ * Move history, then the loaded Solution's Moves up to the position Playback
+ * has reached.
  */
 export class Session {
   readonly #fields: Fields
-  /** The Cube on screen, as the class comment describes. */
-  readonly cube: Cube
+  /** The State of the Puzzle on screen, as the class comment describes. */
+  readonly state: State
 
-  private constructor(fields: Fields, cube: Cube) {
+  private constructor(fields: Fields, state: State) {
     this.#fields = fields
-    this.cube = cube
+    this.state = state
   }
 
   /**
-   * A new Session that starts by applying a Scramble to a solved Cube. The
-   * Puzzle is the 3x3 unless another is asked for, and the Scramble and every
-   * Move after it change the Cube the way that Puzzle's Moves do.
+   * A new Session that starts by applying a Scramble to the solved Puzzle:
+   * the 3x3 unless another is asked for. The Scramble and every Move after it
+   * must be Moves of that Puzzle: a Move of another throws a RangeError.
    */
   static start(scramble: readonly Move[] = [], puzzle: PuzzleId = DEFAULT_PUZZLE): Session {
     return new Session(
       { puzzle, scramble, history: [], undone: [], solution: undefined, snapshotId: undefined },
-      applyFor(puzzle, Cube.solved(), scramble),
+      puzzleOf(puzzle).puzzle.solved.apply(scramble),
     )
   }
 
@@ -208,29 +214,31 @@ export class Session {
     const saved = data as Partial<Record<string, unknown>>
     if (saved.version !== SAVED_VERSION) return undefined
     const fields: Partial<Record<keyof Fields, unknown>> = {}
+    let puzzle: Puzzle
     try {
-      for (const name of FIELD_NAMES) fields[name] = CODECS[name].read(saved[name])
+      puzzle = puzzleOf(puzzleId.read(saved.puzzle)).puzzle
+      for (const name of FIELD_NAMES) fields[name] = CODECS[name].read(saved[name], puzzle)
     } catch {
       return undefined
     }
     const restored = fields as Fields
-    // The Cube on screen, worked out from the fields as the class comment
-    // describes, with the puzzle's own Moves.
+    // The Puzzle on screen, worked out from the fields as the class comment describes.
     const played = restored.solution?.solution.moves.slice(0, restored.solution.position) ?? []
-    const cube = applyFor(restored.puzzle, Cube.solved(), [...restored.scramble, ...restored.history, ...played])
-    return new Session(restored, cube)
+    return new Session(restored, puzzle.solved.apply([...restored.scramble, ...restored.history, ...played]))
   }
 
   /**
    * A new Session that starts from a Snapshot: its Scramble, with its Moves
    * as the Move history, so undo can take them back. Given the Snapshot's
    * ID, the Session remembers it is a copy of that Snapshot: see snapshotId.
-   * Throws a ParseError if the notation is invalid.
+   * Throws a ParseError if the notation isn't the Puzzle's.
    */
   static fromSnapshot(snapshot: Snapshot, id?: string): Session {
-    const start = Session.start(parseMoves(snapshot.scramble), puzzleOfType(snapshot.type))
-    const history = parseMoves(snapshot.moves)
-    return start.#with({ history, snapshotId: id }, start.#apply(start.cube, history))
+    const puzzle = puzzleOfType(snapshot.type)
+    const parse = (notation: string) => puzzleOf(puzzle).puzzle.parseMoves(notation)
+    const start = Session.start(parse(snapshot.scramble), puzzle)
+    const history = parse(snapshot.moves)
+    return start.#with({ history, snapshotId: id }, start.state.apply(history))
   }
 
   /**
@@ -377,9 +385,9 @@ export class Session {
     return loaded && teachingAt(loaded.solution, loaded.position)
   }
 
-  /** Whether the Cube is solved: every face a single color, in any orientation. */
+  /** Whether the Puzzle is solved: every face a single color, in any orientation. */
   isSolved(): boolean {
-    return this.cube.isSolved()
+    return this.state.isSolved()
   }
 
   /**
@@ -395,19 +403,19 @@ export class Session {
    */
   move(move: Move): Session {
     const loaded = this.#fresh
-    const cube = this.#apply(this.cube, [move])
-    if (loaded !== undefined && !isRotation(move)) {
+    const state = this.state.apply([move])
+    if (loaded !== undefined && !move.isRotation) {
       const s = this.closeSolution()
       const stale = { ...loaded, position: 0, direction: undefined, stale: true }
-      return s.#with({ history: [...s.history, move], undone: [], solution: stale }, cube)
+      return s.#with({ history: [...s.history, move], undone: [], solution: stale }, state)
     }
     // A Solution with no Stages has nowhere to put a rotation, and nothing to relabel.
     const solution = loaded && insertRotation(loaded.solution, loaded.position, move)
     if (loaded !== undefined && solution !== undefined) {
       const direction = loaded.direction === 'backward' ? undefined : loaded.direction
-      return this.#with({ solution: { ...loaded, solution, position: loaded.position + 1, direction } }, cube)
+      return this.#with({ solution: { ...loaded, solution, position: loaded.position + 1, direction } }, state)
     }
-    return this.#with({ history: [...this.history, move], undone: [] }, cube)
+    return this.#with({ history: [...this.history, move], undone: [] }, state)
   }
 
   /**
@@ -420,7 +428,7 @@ export class Session {
     if (last === undefined) return this
     return this.#with(
       { history: this.history.slice(0, -1), undone: [...this.undone, last] },
-      this.#apply(this.cube, [inverse(last)]),
+      this.state.apply([last.inverse]),
     )
   }
 
@@ -435,7 +443,7 @@ export class Session {
     if (next === undefined) return this
     return this.#with(
       { history: [...this.history, next], undone: this.undone.slice(0, -1) },
-      this.#apply(this.cube, [next]),
+      this.state.apply([next]),
     )
   }
 
@@ -569,20 +577,15 @@ export class Session {
   }
 
   // The Session with Playback at another position in the loaded Solution,
-  // going the given way. The Cube plays or takes back the Moves in between.
+  // going the given way. The Puzzle plays or takes back the Moves in between.
   #at(loaded: LoadedSolution, position: number, direction: PlaybackDirection | undefined): Session {
     if (position === loaded.position && direction === loaded.direction) return this
     const { moves } = loaded.solution
-    const cube =
+    const state =
       position >= loaded.position
-        ? this.#apply(this.cube, moves.slice(loaded.position, position))
-        : this.#apply(this.cube, invert(moves.slice(position, loaded.position)))
-    return this.#with({ solution: { ...loaded, position, direction } }, cube)
-  }
-
-  // Applies Moves to a Cube the way this Session's Puzzle does.
-  #apply(cube: Cube, moves: readonly Move[]): Cube {
-    return applyFor(this.#fields.puzzle, cube, moves)
+        ? this.state.apply(moves.slice(loaded.position, position))
+        : this.state.apply(invert(moves.slice(position, loaded.position)))
+    return this.#with({ solution: { ...loaded, position, direction } }, state)
   }
 
   // The loaded Solution, if Playback can play it: it isn't stale.
@@ -594,12 +597,12 @@ export class Session {
   // Every change makes a new Session here. A Session is a copy of a
   // Snapshot only until what it would share changes, unless the change
   // says which Snapshot it is a copy of.
-  #with(changes: Partial<Fields>, cube: Cube = this.cube): Session {
+  #with(changes: Partial<Fields>, state: State = this.state): Session {
     const fields = { ...this.#fields, ...changes }
     if (fields.snapshotId !== undefined && !('snapshotId' in changes) && !sameSnapshot(this.#fields, fields)) {
-      return new Session({ ...fields, snapshotId: undefined }, cube)
+      return new Session({ ...fields, snapshotId: undefined }, state)
     }
-    return new Session(fields, cube)
+    return new Session(fields, state)
   }
 }
 
@@ -617,16 +620,6 @@ function snapshotOf(fields: Fields): Snapshot {
 function sameSnapshot(a: Fields, b: Fields): boolean {
   const [x, y] = [snapshotOf(a), snapshotOf(b)]
   return x.scramble === y.scramble && x.moves === y.moves && x.type === y.type
-}
-
-/**
- * Applies Moves to a Cube the way a Puzzle does: as its registry entry says,
- * or else with Cube.apply. The MoveQueue applies them the same way, so the
- * scene shows the Cube the Session has.
- */
-export function applyFor(puzzle: PuzzleId, cube: Cube, moves: readonly Move[]): Cube {
-  const { apply } = puzzleOf(puzzle)
-  return apply === undefined ? cube.apply(moves) : apply(cube, moves)
 }
 
 function write<K extends keyof Fields>(name: K, fields: Fields): unknown {

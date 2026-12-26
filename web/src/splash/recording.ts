@@ -2,8 +2,11 @@
 // Solution for it by the beginner's layer-by-layer Method. The splash page
 // starts on that scrambled Cube and plays only the Solution, so it never
 // animates the Scramble. Recorded once, so the splash page needs no server;
-// recording.test.ts checks it with the cube model.
-import { Cube, parseMoves, type Move } from '../cube/index.ts'
+// recording.test.ts checks it. The splash page is always the 3×3 (ADR 0005).
+import type { Move, State } from '../engine/index.ts'
+import { PUZZLE } from '../puzzles/3x3/index.ts'
+
+const parseMoves = (notation: string): Move[] => PUZZLE.parseMoves(notation)
 
 /** 25 outer-layer Turns, following the tutor's Scramble rules. */
 export const SPLASH_SCRAMBLE: readonly Move[] = parseMoves(
@@ -30,10 +33,10 @@ const movesThrough = (stage: string): Move[] =>
   )
 
 /** The Cube every pass of the loop starts from: the one SPLASH_SCRAMBLE leaves. */
-export const SPLASH_START: Cube = Cube.solved().apply(SPLASH_SCRAMBLE)
+export const SPLASH_START: State = PUZZLE.solved.apply(SPLASH_SCRAMBLE)
 
 /** The Solution for SPLASH_START. */
 export const SPLASH_SOLUTION: readonly Move[] = movesThrough('yellow-edges')
 
 /** The still Cube shown under reduced motion: partway through the Solution, its white layer finished on top. */
-export const SPLASH_STILL: Cube = SPLASH_START.apply(movesThrough('white-corners'))
+export const SPLASH_STILL: State = SPLASH_START.apply(movesThrough('white-corners'))

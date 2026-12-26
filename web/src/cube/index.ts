@@ -40,4 +40,3 @@ export {
 } from './geometry.ts'
 export { PIECE_NAMES, SLOTS, type Location, type Slot } from './pieces.ts'
 export { Cube } from './cube.ts'
-export { toEngine } from './engine.ts'

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatMoves } from '../cube/index.ts'
+import { formatMoves } from '../engine/index.ts'
 import { DEFAULT_PUZZLE, PUZZLE_IDS, isPuzzleId, puzzleOf, puzzleOfType } from './registry.ts'
 
 // mulberry32: a small seeded generator, so a failing Scramble can be replayed.
@@ -28,6 +28,17 @@ describe('the Puzzle registry', () => {
 
   it('gives the 3×3 the 3×3’s definition', () => {
     expect(puzzleOf('3x3').puzzle.id).toBe('3x3')
+  })
+
+  it('gives the 2×2 its own definition: eight Pieces and 24 Stickers', () => {
+    const { puzzle } = puzzleOf('2x2')
+    expect(puzzle.id).toBe('2x2')
+    expect(puzzle.definition.pieces).toHaveLength(8)
+    expect(puzzle.definition.stickers).toHaveLength(24)
+  })
+
+  it.each(PUZZLE_IDS)('registers the %s under its definition’s id', (id) => {
+    expect(puzzleOf(id).puzzle.id).toBe(id)
   })
 
   it.each(['3x3', '2x2'])('knows %s as a Puzzle id', (id) => {

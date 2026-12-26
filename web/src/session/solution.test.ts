@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatMoves } from '../cube/index.ts'
+import { formatMoves } from '../engine/index.ts'
 import { parseSolveResponse } from './index.ts'
 
 // A POST /api/solve body as the Go solver returns it.

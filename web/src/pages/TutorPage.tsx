@@ -27,7 +27,7 @@ import { useTutor } from '../tutor/useTutor.ts'
 export function TutorPage({ snapshotId, puzzle }: { snapshotId?: string; puzzle?: PuzzleId }) {
   const { tutor, state } = useTutor(snapshotId, puzzle)
   const { session, opening } = state
-  const { look, Notation } = viewOf(session.puzzle)
+  const { look, Notation, describeSticker } = viewOf(session.puzzle)
   // The address bar shows the Puzzle's own address, so the in-tutor switch
   // keeps it honest (the page stays mounted, so this doesn't reload it).
   useSnapshotAddress(state.snapshotId, pathOf(session.puzzle))
@@ -75,7 +75,8 @@ export function TutorPage({ snapshotId, puzzle }: { snapshotId?: string; puzzle?
           <div className="tutor-stage">
             <PuzzleView
               // A fresh PuzzleView per Puzzle, so its model is built from the
-              // Puzzle's own Look.
+              // Puzzle's own Look: the queue holds that Puzzle's States, which
+              // another Puzzle's model refuses to draw.
               key={session.puzzle}
               look={look}
               queue={tutor.queue}
@@ -120,6 +121,7 @@ export function TutorPage({ snapshotId, puzzle }: { snapshotId?: string; puzzle?
             />
             <TurnControls
               puzzle={session.puzzle}
+              describeSticker={describeSticker}
               selected={state.selected}
               disabled={waiting}
               onTurn={(direction) => tutor.turn(direction)}

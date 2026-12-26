@@ -1,7 +1,11 @@
 // A Solution loaded into a Session: Playback is a position in it, not a timer.
 import { describe, expect, it } from 'vitest'
-import { formatMoves, parseMoves } from '../cube/index.ts'
+import { formatMoves, type Move } from '../engine/index.ts'
+import { PUZZLE } from '../puzzles/3x3/index.ts'
 import { PLAYBACK_SPEEDS, Session, parseSolveResponse, type Solution } from './index.ts'
+
+// The 3x3's Moves, in its notation.
+const parseMoves = (notation: string): Move[] => PUZZLE.parseMoves(notation)
 
 // A small hand-written Solution for the Cube "R U" makes: its one Stage undoes it.
 const scramble = parseMoves('R U')
@@ -34,7 +38,7 @@ const twoStages = (() => {
 const loaded = (): Session => Session.start(twoStageScramble).loadSolution(twoStages)
 
 /** The Cube a Session shows, as the Scramble and Moves that make it from solved. */
-const cubeOf = (notation: string): string => Session.start(parseMoves(notation)).cube.toString()
+const cubeOf = (notation: string): string => Session.start(parseMoves(notation)).state.toString()
 
 function steps(session: Session, n: number): Session {
   for (let i = 0; i < n; i++) session = session.stepForward()
@@ -50,7 +54,7 @@ describe('Session with a Solution', () => {
     expect(session.position).toBe(0)
     expect(session.playing).toBe(false)
     expect(session.nextMove).toEqual(parseMoves("U'")[0])
-    expect(session.cube.toString()).toBe(before.cube.toString())
+    expect(session.state.toString()).toBe(before.state.toString())
     expect(session.history).toEqual([])
   })
 
@@ -67,7 +71,7 @@ describe('Session with a Solution', () => {
 
     const once = session.stepForward()
     expect(once.position).toBe(1)
-    expect(once.cube.toString()).toBe(Session.start(parseMoves("R U y y'")).cube.toString())
+    expect(once.state.toString()).toBe(Session.start(parseMoves("R U y y'")).state.toString())
 
     const done = steps(session, 3)
     expect(done.position).toBe(3)
@@ -103,7 +107,7 @@ describe('Session with a Solution', () => {
 
     expect(closed.solution).toBeUndefined()
     expect(formatMoves(closed.history)).toBe("U'")
-    expect(closed.cube.toString()).toBe(played.cube.toString())
+    expect(closed.state.toString()).toBe(played.state.toString())
   })
 
   it('loading a new Solution closes the one before', () => {
@@ -122,12 +126,12 @@ describe('Session Playback controls', () => {
 
     const back = played.stepBack()
     expect(back.position).toBe(2)
-    expect(back.cube.toString()).toBe(cubeOf("F2 L R U U' R'"))
+    expect(back.state.toString()).toBe(cubeOf("F2 L R U U' R'"))
     expect(back.nextMove).toEqual(parseMoves("L'")[0])
 
     const start = back.stepBack().stepBack()
     expect(start.position).toBe(0)
-    expect(start.cube.toString()).toBe(cubeOf('F2 L R U'))
+    expect(start.state.toString()).toBe(cubeOf('F2 L R U'))
     expect(start.stepBack()).toBe(start)
   })
 
@@ -143,7 +147,7 @@ describe('Session Playback controls', () => {
     const start = once.playNext()
     expect(start.position).toBe(0)
     expect(start.reversing).toBe(false)
-    expect(start.cube.toString()).toBe(cubeOf('F2 L R U'))
+    expect(start.state.toString()).toBe(cubeOf('F2 L R U'))
     expect(start.playNext()).toBe(start)
     // At the start there is nothing to reverse.
     expect(start.reverse()).toBe(start)
@@ -178,7 +182,7 @@ describe('Session Playback controls', () => {
     const endOfFirst = session.playNext().playNext()
     expect(endOfFirst.position).toBe(2)
     expect(endOfFirst.playing).toBe(false)
-    expect(endOfFirst.cube.toString()).toBe(cubeOf('F2 L'))
+    expect(endOfFirst.state.toString()).toBe(cubeOf('F2 L'))
 
     const next = endOfFirst.play().playNext()
     expect(next.position).toBe(3)
@@ -209,15 +213,15 @@ describe('Session Playback controls', () => {
     const later = loaded().play().seek(3)
     expect(later.position).toBe(3)
     expect(later.playing).toBe(false)
-    expect(later.cube.toString()).toBe(cubeOf("F2 L R U U' R' L'"))
+    expect(later.state.toString()).toBe(cubeOf("F2 L R U U' R' L'"))
 
     const earlier = later.reverse().seek(1)
     expect(earlier.position).toBe(1)
     expect(earlier.reversing).toBe(false)
-    expect(earlier.cube.toString()).toBe(cubeOf("F2 L R U U'"))
+    expect(earlier.state.toString()).toBe(cubeOf("F2 L R U U'"))
 
     expect(earlier.seek(4).isSolved()).toBe(true)
-    expect(earlier.seek(0).cube.toString()).toBe(cubeOf('F2 L R U'))
+    expect(earlier.seek(0).state.toString()).toBe(cubeOf('F2 L R U'))
   })
 
   it.each([-1, 5, 1.5, Number.NaN])('rejects position %s, which isn’t in the Solution', (position) => {
@@ -228,11 +232,11 @@ describe('Session Playback controls', () => {
     const second = loaded().play().jumpToStage(1)
     expect(second.position).toBe(2)
     expect(second.playing).toBe(false)
-    expect(second.cube.toString()).toBe(cubeOf('F2 L'))
+    expect(second.state.toString()).toBe(cubeOf('F2 L'))
 
     const first = steps(loaded(), 3).jumpToStage(0)
     expect(first.position).toBe(0)
-    expect(first.cube.toString()).toBe(cubeOf('F2 L R U'))
+    expect(first.state.toString()).toBe(cubeOf('F2 L R U'))
 
     expect(() => loaded().jumpToStage(2)).toThrow(RangeError)
   })

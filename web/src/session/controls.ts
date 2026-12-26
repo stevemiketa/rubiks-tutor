@@ -2,11 +2,12 @@
 // Sticker, which Cube rotation each rotation control makes, how keys move
 // the selection, and which Cube rotations a drag of the whole Cube records.
 // Each Puzzle's are worked out from its definition and the tutor's camera,
-// with its module's overrides (web/src/controls, ADR 0005), and given here in
-// the cube model's terms. The selection is a position on screen, not a
-// Piece, so the mapping depends only on where the Sticker is and never on the
-// Cube's colors, and it still holds after a Cube rotation.
-import { parseMove, type Move, type Sticker } from '../cube/index.ts'
+// with its module's overrides (web/src/controls, ADR 0005). A Sticker is its
+// index in the Puzzle's definition, and each Move is one of the Puzzle's own.
+// The selection is a position on screen, not a Piece, so the mapping depends
+// only on where the Sticker is and never on the Cube's colors, and it still
+// holds after a Cube rotation.
+import type { Move } from '../engine/index.ts'
 import {
   controlsFor,
   type Controls,
@@ -45,7 +46,7 @@ function controlsOf(id: PuzzleId): Controls {
  * turns as F does. Shift + an arrow makes the first four.
  */
 export function rotationFor(direction: RotationDirection, puzzle: PuzzleId = DEFAULT_PUZZLE): Move {
-  return parseMove(controlsOf(puzzle).rotationFor(direction).name)
+  return controlsOf(puzzle).rotationFor(direction)
 }
 
 /**
@@ -57,9 +58,7 @@ export function rotationFor(direction: RotationDirection, puzzle: PuzzleId = DEF
  * works out what to record.
  */
 export function snapRotations(orientation: Orientation, puzzle: PuzzleId = DEFAULT_PUZZLE): Move[] {
-  return controlsOf(puzzle)
-    .snapRotations(orientation)
-    .map((m) => parseMove(m.name))
+  return controlsOf(puzzle).snapRotations(orientation)
 }
 
 /** The parts of a keyboard event the controls read. A KeyboardEvent is one. */
@@ -124,11 +123,10 @@ export function commandForKey(press: KeyPress): Command | undefined {
 
 /**
  * Whether a Sticker can be selected on a Puzzle: it faces the camera, which
- * on the 3x3 means it is on the front, right or top face, and its Puzzle
- * doesn't rule it out, as the corners-only 2x2 rules out every Sticker but
- * its corners.
+ * on a Cube means it is on the front, right or top face, unless its Puzzle's
+ * controls rule it out.
  */
-export function isSelectable(sticker: Sticker, puzzle: PuzzleId = DEFAULT_PUZZLE): boolean {
+export function isSelectable(sticker: number, puzzle: PuzzleId = DEFAULT_PUZZLE): boolean {
   return controlsOf(puzzle).isSelectable(sticker)
 }
 
@@ -138,25 +136,23 @@ export function isSelectable(sticker: Sticker, puzzle: PuzzleId = DEFAULT_PUZZLE
  * which gives the control table in spec #3. Throws a RangeError for a
  * Sticker that isn't selectable.
  */
-export function turnFor(sticker: Sticker, direction: Direction, puzzle: PuzzleId = DEFAULT_PUZZLE): Move {
-  return parseMove(controlsOf(puzzle).turnFor(sticker, direction).name)
+export function turnFor(sticker: number, direction: Direction, puzzle: PuzzleId = DEFAULT_PUZZLE): Move {
+  return controlsOf(puzzle).turnFor(sticker, direction)
 }
 
 /**
  * The Sticker next to the selected one in a direction, for choosing a
  * Sticker from the keyboard: the nearest selectable Sticker that way on
- * screen, crossing between faces where they meet (top and front, front and
- * right, but not top and right, which the 3×3 keeps apart) and staying put
- * at the outside edges. On the corners-only 2x2 it skips the Phantom
- * Stickers, so it steps corner to corner. With nothing selected it starts at
- * the front face's center, or its top-left corner on the corners-only 2x2,
- * which has no center. Throws a RangeError for a selected Sticker that isn't
- * selectable.
+ * screen, crossing between faces where they meet (on a Cube, top and front,
+ * front and right, but not top and right, which the 3x3 and 2x2 keep apart)
+ * and staying put at the outside edges. With nothing selected it starts at
+ * the front face's center, or on the 2x2, which has no center, its top-left
+ * Sticker. Throws a RangeError for a selected Sticker that isn't selectable.
  */
 export function stepSelection(
-  selected: Sticker | undefined,
+  selected: number | undefined,
   direction: Direction,
   puzzle: PuzzleId = DEFAULT_PUZZLE,
-): Sticker {
+): number {
   return controlsOf(puzzle).stepSelection(selected, direction)
 }
