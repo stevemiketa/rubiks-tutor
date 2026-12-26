@@ -13,7 +13,6 @@ var allSlots = cube.Slots()
 // The Slots the Stages name. A misspelt name panics when the package loads.
 var (
 	slotUF, slotUR, slotUB, slotUL     = cube.MustSlot("UF"), cube.MustSlot("UR"), cube.MustSlot("UB"), cube.MustSlot("UL")
-	slotFR, slotFL                     = cube.MustSlot("FR"), cube.MustSlot("FL")
 	slotUFR, slotUFL, slotUBR, slotUBL = cube.MustSlot("UFR"), cube.MustSlot("UFL"), cube.MustSlot("UBR"), cube.MustSlot("UBL")
 	slotDFR                            = cube.MustSlot("DFR")
 )
