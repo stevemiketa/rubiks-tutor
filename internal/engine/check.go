@@ -3,6 +3,7 @@ package engine
 import (
 	"fmt"
 	"math"
+	"slices"
 )
 
 // check reports the first way def is not a Puzzle the engine can work with,
@@ -225,7 +226,7 @@ func checkMoves(def Definition) error {
 			return fmt.Errorf("engine: Move %q turns no Layer and makes no Puzzle rotation", m.Name)
 		}
 		target := m.Layer + m.Rotation
-		if !containsInt(angles, m.Angle) {
+		if !slices.Contains(angles, m.Angle) {
 			return fmt.Errorf("engine: Move %q turns %q by %d°, which it does not allow", m.Name, target, m.Angle)
 		}
 		key := turn{m.Layer, m.Rotation, m.Angle}
@@ -273,15 +274,6 @@ func sameAngle(a, b int) bool { return (a-b)%360 == 0 }
 
 func sameStickerPlace(a, b Sticker) bool {
 	return a.Position.near(b.Position) && a.Normal.near(b.Normal)
-}
-
-func containsInt(list []int, x int) bool {
-	for _, y := range list {
-		if y == x {
-			return true
-		}
-	}
-	return false
 }
 
 func indexOfColor(colors []Color, name string) int {

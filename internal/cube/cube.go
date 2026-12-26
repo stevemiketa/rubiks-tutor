@@ -79,7 +79,7 @@ func (c Cube) String() string { return toState(c).String() }
 func ParseCube(state string) (Cube, error) {
 	s, err := puzzle.ParseState(state)
 	if err != nil {
-		return Cube{}, fmt.Errorf("cube: %w", err)
+		return Cube{}, err
 	}
 	return fromState(s), nil
 }

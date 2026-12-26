@@ -84,17 +84,17 @@ func (s State) IsSolved() bool {
 func (p *Puzzle) ParseState(state string) (State, error) {
 	groups := strings.Split(state, " ")
 	if len(groups) != len(p.def.Faces) {
-		return State{}, fmt.Errorf("state %q: want %d space-separated faces", state, len(p.def.Faces))
+		return State{}, fmt.Errorf("engine: state %q: want %d space-separated faces", state, len(p.def.Faces))
 	}
 	colors := make([]byte, 0, len(p.def.Stickers))
 	for f, group := range groups {
 		if want := p.stickersOn[f]; len(group) != want {
-			return State{}, fmt.Errorf("state %q: face %s has %d Stickers, want %d", state, p.def.Faces[f].Name, len(group), want)
+			return State{}, fmt.Errorf("engine: state %q: face %s has %d Stickers, want %d", state, p.def.Faces[f].Name, len(group), want)
 		}
 		for i := range len(group) {
 			c := slices.IndexFunc(p.def.Colors, func(c Color) bool { return c.Letter == group[i:i+1] })
 			if c < 0 {
-				return State{}, fmt.Errorf("state %q: %q is not a color letter", state, group[i])
+				return State{}, fmt.Errorf("engine: state %q: %q is not a color letter", state, group[i])
 			}
 			colors = append(colors, byte(c))
 		}
