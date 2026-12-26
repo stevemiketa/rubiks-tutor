@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { formatMoves, parseMoves } from '../cube/index.ts'
+import { formatMoves, type Move } from '../engine/index.ts'
+import { PUZZLE as CUBE_2X2 } from '../puzzles/2x2/index.ts'
+import { PUZZLE } from '../puzzles/3x3/index.ts'
 import { MemoryStorage } from '../storage/memoryStorage.ts'
 import { Session, SessionStore, type StorageLike } from './index.ts'
+
+// The 3x3's Moves, in its notation.
+const parseMoves = (notation: string): Move[] => PUZZLE.parseMoves(notation)
 
 function play(session: Session, notation: string): Session {
   return parseMoves(notation).reduce((s, move) => s.move(move), session)
@@ -20,7 +25,7 @@ describe('SessionStore', () => {
     expect(restored).toBeDefined()
     expect(formatMoves(restored?.scramble ?? [])).toBe(scramble)
     expect(formatMoves(restored?.history ?? [])).toBe("M' x U2 E")
-    expect(restored?.cube.toString()).toBe(session.cube.toString())
+    expect(restored?.state.toString()).toBe(session.state.toString())
     expect(formatMoves(restored?.redo().redo().history ?? [])).toBe("M' x U2 E y' S")
   })
 
@@ -39,15 +44,18 @@ describe('SessionStore', () => {
     })
   })
 
-  it('saves the puzzle a Pocket Cube Session solves', () => {
+  it('saves the puzzle a 2x2 Session solves, and restores its Moves as the 2x2’s', () => {
     const storage = new MemoryStorage()
-    new SessionStore(storage).save(play(Session.start(parseMoves("R U F'"), '2x2'), 'U').undo())
+    const start = Session.start(CUBE_2X2.parseMoves("R U F'"), '2x2')
+    const session = CUBE_2X2.parseMoves('U x').reduce((s, move) => s.move(move), start).undo()
+    new SessionStore(storage).save(session)
     const saved = JSON.parse(storage.saved ?? '')
-    expect(saved).toMatchObject({ version: 6, puzzle: '2x2' })
+    expect(saved).toMatchObject({ version: 6, puzzle: '2x2', scramble: "R U F'", history: 'U', undone: 'x' })
     const restored = new SessionStore(storage).load()
     expect(restored?.puzzle).toBe('2x2')
-    // Its Cube evolved corner-only, so a 3x3 reading of the same Moves differs.
-    expect(restored?.cube.toString()).toBe(play(Session.start(parseMoves("R U F'"), '2x2'), 'U').undo().cube.toString())
+    expect(restored?.state.toString()).toBe(session.state.toString())
+    const moves = [...(restored?.scramble ?? []), ...(restored?.history ?? []), ...(restored?.undone ?? [])]
+    expect(moves.every((m) => m.puzzle === CUBE_2X2)).toBe(true)
   })
 
   it('saves the ID of the Snapshot the Session is a copy of', () => {
@@ -67,7 +75,7 @@ describe('SessionStore', () => {
 
     expect(formatMoves(restored?.scramble ?? [])).toBe("R U2 F'")
     expect(formatMoves(restored?.history ?? [])).toBe("M' x")
-    expect(restored?.cube.toString()).toBe(play(Session.start(parseMoves("R U2 F'")), "M' x").cube.toString())
+    expect(restored?.state.toString()).toBe(play(Session.start(parseMoves("R U2 F'")), "M' x").state.toString())
     // The most recently undone Move is saved last, so it is redone first.
     expect(formatMoves(restored?.redo().history ?? [])).toBe("M' x E")
     expect(restored?.snapshotId).toBe('Ab3_x-9QzK')

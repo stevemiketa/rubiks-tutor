@@ -1,5 +1,4 @@
 import { useEffect, useRef } from 'react'
-import { formatMove } from '../cube/index.ts'
 import { stageStarts, type Session, type Solution, type SolveStatus, type Teaching } from '../session/index.ts'
 import { PlaybackControls, type Playback } from './PlaybackControls.tsx'
 import { AlgorithmCards, ReachedMove } from './Teaching.tsx'
@@ -166,7 +165,7 @@ function StageList({
                   // Each item is only its Move's notation, so the index is a fine key,
                   // even once a Cube rotation goes into the Stage.
                   <li key={j} aria-current={start + j === position - 1 ? 'step' : undefined}>
-                    {formatMove(move)}
+                    {move.name}
                   </li>
                 ))}
               </ol>

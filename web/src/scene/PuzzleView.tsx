@@ -1,11 +1,11 @@
 // A Puzzle in 3D, from a fixed camera that sees its front, top and right. It
-// shows a MoveQueue: the queue's Cube at rest, and each queued Move animated
+// shows a MoveQueue: the queue's State at rest, and each queued Move animated
 // in turn. The tutor and the splash page both draw with it. The Puzzle's
 // web module says how it looks (a Look); nothing here knows which Puzzle it is.
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
-import { toEngine, type Move, type Sticker } from '../cube/index.ts'
+import type { Move } from '../engine/index.ts'
 import { QUARTER_TURN_MS, type MoveQueue, type Orientation, type QueuedMove } from '../session/index.ts'
 import { useTheme } from '../theme/useTheme.ts'
 import { CAMERA, type Look } from './look.ts'
@@ -18,12 +18,12 @@ export interface PuzzleViewProps {
   readonly look: Look
   /** What to show and animate. */
   readonly queue: MoveQueue
-  /** The selected Sticker's position, marked on the Puzzle. */
-  readonly selected?: Sticker
+  /** The selected Sticker's position, by its index in the Puzzle's definition, marked on the Puzzle. */
+  readonly selected?: number
   /** Called when the learner clicks or taps a Sticker. Omit for a Puzzle that can't be clicked. */
-  readonly onSelect?: (sticker: Sticker) => void
+  readonly onSelect?: (sticker: number) => void
   /** Which Stickers onSelect accepts, for the pointer cursor. All of them if omitted. */
-  readonly selectable?: (sticker: Sticker) => boolean
+  readonly selectable?: (sticker: number) => boolean
   /**
    * Called when a drag of the empty space around the Puzzle ends, with the
    * Puzzle rotations (none, one or two) to the square-on orientation nearest
@@ -113,13 +113,9 @@ const SETTLE_RADIANS_PER_SECOND = Math.PI / 2 / (QUARTER_TURN_MS / 1000)
 const WORLD_UP = new THREE.Vector3(0, 1, 0)
 const SQUARE_ON = new THREE.Quaternion()
 
-// The queue holds the session's Cubes and Moves (web/src/cube), and the model
-// draws the engine's States and Moves, so the view hands it each Cube's State
-// and the engine Move each Move is (toEngine).
-
 /** The turn a Move makes, as three.js sees it: clockwise from the axis's tip is a negative angle. */
 function quaternionOf(move: Move): THREE.Quaternion {
-  const { axis, angle } = turnOf(toEngine(move))
+  const { axis, angle } = turnOf(move)
   return new THREE.Quaternion().setFromAxisAngle(axis, angle)
 }
 
@@ -259,8 +255,8 @@ function AnimatedPuzzle({
       if (active === undefined) {
         const item = queue.current
         if (item === undefined) break
-        model.show(queue.shown.state)
-        model.beginTurn(toEngine(item.move))
+        model.show(queue.shown)
+        model.beginTurn(item.move)
         active = { item, elapsedMs: 0 }
       }
       const remainingMs = active.item.durationMs - active.elapsedMs
@@ -275,7 +271,7 @@ function AnimatedPuzzle({
       active = undefined
     }
     animation.current = active
-    if (active === undefined) model.show(queue.shown.state)
+    if (active === undefined) model.show(queue.shown)
     else invalidate()
 
     // The model now shows the drag's Puzzle rotations (or the queue dropped
@@ -291,7 +287,7 @@ function AnimatedPuzzle({
     }
   })
 
-  const stickerAt = (event: ThreeEvent<PointerEvent | MouseEvent>): Sticker | undefined => {
+  const stickerAt = (event: ThreeEvent<PointerEvent | MouseEvent>): number | undefined => {
     const sticker = PuzzleModel.stickerOf(event.object)
     return sticker !== undefined && (selectable?.(sticker) ?? true) ? sticker : undefined
   }

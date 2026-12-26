@@ -1,10 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { Cube, formatMove } from '../cube/index.ts'
+import { type Move } from '../engine/index.ts'
+import { PUZZLE } from '../puzzles/3x3/index.ts'
 import { MoveQueue, moveDuration, type QueuedMove } from '../session/index.ts'
 import { SPLASH_SCRAMBLE, SPLASH_SOLUTION, SPLASH_START } from './recording.ts'
 import { playSplashLoop } from './useSplashLoop.ts'
 
-const SCRAMBLED = Cube.solved().apply(SPLASH_SCRAMBLE).toString()
+// The 3x3's Moves, in its notation.
+const formatMove = (move: Move): string => move.name
+
+const SCRAMBLED = PUZZLE.solved.apply(SPLASH_SCRAMBLE).toString()
 
 // Animates the queue as the scene does: each Move finishes once its
 // animation's time has passed.

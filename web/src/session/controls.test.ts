@@ -1,7 +1,8 @@
 // The control table in spec #3: which Layer each arrow turns for a Sticker on
 // the front, right or top face.
 import { describe, expect, it } from 'vitest'
-import { FACES, formatMove, stickerAt, stickerName, type Face, type Sticker } from '../cube/index.ts'
+import { FACES, stickerAt, stickerName, type Face, type Sticker } from '../cube/index.ts'
+import { type Move } from '../engine/index.ts'
 import {
   DIRECTIONS,
   ROTATION_DIRECTIONS,
@@ -11,6 +12,9 @@ import {
   turnFor,
   type Direction,
 } from './index.ts'
+
+// The 3x3's Moves, in its notation.
+const formatMove = (move: Move): string => move.name
 
 // Each grid lists the Move for every position on a face, row by row as the
 // face is laid out in internal/cube/doc.go: the front and right faces seen
@@ -65,22 +69,6 @@ describe('isSelectable', () => {
     const hidden = FACES.filter((face) => [0, 1, 2].every((r) => [0, 1, 2].every((c) => !isSelectable(stickerAt(face, r, c)))))
     expect(selectable).toEqual(['U', 'R', 'F'])
     expect(hidden).toEqual(['D', 'L', 'B'])
-  })
-})
-
-// The Pocket Cube shows only its corner Stickers (positions 0, 2, 6, 8 on each
-// face); the edges and center are Phantom Stickers, frozen and never shown, so
-// they can't be selected.
-describe('isSelectable on the Pocket Cube', () => {
-  it('accepts only the four corner Stickers of the front, right and top faces', () => {
-    const corners = [0, 2, 6, 8]
-    for (const face of FACES) {
-      for (let position = 0; position < 9; position++) {
-        const sticker = stickerAt(face, Math.floor(position / 3), position % 3)
-        const live = (['U', 'R', 'F'] as Face[]).includes(face) && corners.includes(position)
-        expect(isSelectable(sticker, '2x2')).toBe(live)
-      }
-    }
   })
 })
 
@@ -144,42 +132,6 @@ describe('stepSelection', () => {
   it('never leaves the faces the camera sees', () => {
     const visible = Array.from({ length: 54 }, (_, s) => s).filter((s) => isSelectable(s))
     for (const s of visible) for (const d of DIRECTIONS) expect(isSelectable(stepSelection(s, d))).toBe(true)
-  })
-})
-
-// On the Pocket Cube the selection hops corner to corner, four per face,
-// skipping the frozen middle, and starts on a corner since there is no center.
-describe('stepSelection on the Pocket Cube', () => {
-  it.each(DIRECTIONS)('selects the front face’s top-left corner first (%s)', (direction) => {
-    expect(stickerName(stepSelection(undefined, direction, '2x2'))).toBe('F0')
-  })
-
-  it.each([
-    // Within a face: corner to corner, skipping the Phantom Stickers between.
-    ['F0', 'right', 'F2'],
-    ['F2', 'left', 'F0'],
-    ['F0', 'down', 'F6'],
-    ['F6', 'up', 'F0'],
-    ['U0', 'right', 'U2'],
-    ['R0', 'down', 'R6'],
-    // Across the edges the faces share on screen.
-    ['F2', 'right', 'R0'],
-    ['F0', 'up', 'U6'],
-    ['U6', 'down', 'F0'],
-    ['R0', 'left', 'F2'],
-    // Stopping at the outside edges.
-    ['F0', 'left', 'F0'],
-    ['U0', 'up', 'U0'],
-    ['R2', 'right', 'R2'],
-  ] as const)('%s, %s: %s', (from, direction, to) => {
-    expect(stickerName(stepSelection(named(from), direction, '2x2'))).toBe(to)
-  })
-
-  it('never leaves the live corner Stickers', () => {
-    const live = Array.from({ length: 54 }, (_, s) => s).filter((s) => isSelectable(s, '2x2'))
-    for (const s of live) for (const d of DIRECTIONS) {
-      expect(isSelectable(stepSelection(s, d, '2x2'), '2x2')).toBe(true)
-    }
   })
 })
 

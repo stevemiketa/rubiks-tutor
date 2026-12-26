@@ -1,4 +1,4 @@
-import { formatMove, type Move } from '../cube/index.ts'
+import type { Move } from '../engine/index.ts'
 
 /**
  * An on-screen button that makes one Move, showing an arrow glyph and the
@@ -24,7 +24,7 @@ export function MoveButton({
   disabled: boolean
   onClick: () => void
 }) {
-  const notation = formatMove(move)
+  const notation = move.name
   return (
     <button
       type="button"

@@ -1,7 +1,10 @@
 // Solve and Playback in the Tutor: asking the solver, loading its Solution,
 // and playing it one Move at a time as the scene finishes each.
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { formatMoves, parseMoves, stickerAt, type Move } from '../cube/index.ts'
+import { Cube, stickerAt } from '../cube/index.ts'
+import { formatMoves, type Move } from '../engine/index.ts'
+import { PUZZLE as CUBE_2X2 } from '../puzzles/2x2/index.ts'
+import { PUZZLE } from '../puzzles/3x3/index.ts'
 import {
   Session,
   SolveRefused,
@@ -11,6 +14,9 @@ import {
   type SolveResult,
   type TutorOptions,
 } from './index.ts'
+
+// The 3x3's Moves, in its notation.
+const parseMoves = (notation: string): Move[] => PUZZLE.parseMoves(notation)
 
 // Recorded from the Go solver (POST /api/solve) for this Scramble and Move history.
 const scramble = "D2 F' R U2 B L' D R2 F U' L2 B' D' R F2 U L D2 B2 R' U2 F L' B D'"
@@ -104,7 +110,7 @@ describe('Tutor.solve', () => {
     expect(session.solution?.stages.map((s) => s.name)).toEqual(['White cross'])
     expect(session.position).toBe(0)
     expect(session.playing).toBe(false)
-    expect(session.cube.toString()).toBe(scrambled().cube.toString())
+    expect(session.state.toString()).toBe(scrambled().state.toString())
     expect(tutor.queue.isIdle).toBe(true)
   })
 
@@ -250,10 +256,10 @@ describe('Tutor Playback', () => {
     const { session } = tutor.getState()
     expect(session.position).toBe(9)
     expect(session.playing).toBe(false)
-    expect(tutor.queue.shown.toString()).toBe(session.cube.toString())
+    expect(tutor.queue.shown.toString()).toBe(session.state.toString())
     // The recorded Stage leaves a white cross on top.
     const top = [stickerAt('U', 0, 1), stickerAt('U', 1, 0), stickerAt('U', 1, 1), stickerAt('U', 1, 2), stickerAt('U', 2, 1)]
-    expect(top.map((s) => session.cube.at(s))).toEqual(['white', 'white', 'white', 'white', 'white'])
+    expect(top.map((s) => Cube.parse(session.state.toString()).at(s))).toEqual(['white', 'white', 'white', 'white', 'white'])
   })
 
   it('pauses on the current Move: it finishes, and nothing more is queued until Play', async () => {
@@ -300,9 +306,9 @@ describe('Tutor Playback', () => {
     // y brings the right Layer to the front, the back to the right and the left to the back.
     expect(formatMoves(session.solution?.moves ?? [])).toBe("U B2 y F' D' R2 U R U' B")
     expect(session.position).toBe(10)
-    expect(tutor.queue.shown.toString()).toBe(session.cube.toString())
+    expect(tutor.queue.shown.toString()).toBe(session.state.toString())
     const top = [stickerAt('U', 0, 1), stickerAt('U', 1, 0), stickerAt('U', 1, 1), stickerAt('U', 1, 2), stickerAt('U', 2, 1)]
-    expect(top.map((s) => session.cube.at(s))).toEqual(['white', 'white', 'white', 'white', 'white'])
+    expect(top.map((s) => Cube.parse(session.state.toString()).at(s))).toEqual(['white', 'white', 'white', 'white', 'white'])
   })
 
   it('stops Playback when the learner turns a Layer, which makes the Solution stale', async () => {
@@ -320,7 +326,7 @@ describe('Tutor Playback', () => {
     expect(session.playing).toBe(false)
     expect(formatMoves(session.history)).toBe("M x U B2 M'")
     expect(tutor.queue.isIdle).toBe(true)
-    expect(tutor.queue.shown.toString()).toBe(session.cube.toString())
+    expect(tutor.queue.shown.toString()).toBe(session.state.toString())
   })
 
   it('shows every Move at once when there is no scene to animate them', async () => {
@@ -332,7 +338,7 @@ describe('Tutor Playback', () => {
     expect(session.position).toBe(9)
     expect(session.playing).toBe(false)
     expect(tutor.queue.isIdle).toBe(true)
-    expect(tutor.queue.shown.toString()).toBe(session.cube.toString())
+    expect(tutor.queue.shown.toString()).toBe(session.state.toString())
   })
 
   it('steps forward and back one Move at a time, animating each, and stops back at the Cube from before Solve', async () => {
@@ -347,14 +353,14 @@ describe('Tutor Playback', () => {
     expect(queued(tutor.queue)).toBe('U B2 B2')
     playAll(tutor.queue)
     expect(tutor.getState().session.position).toBe(1)
-    expect(tutor.queue.shown.toString()).toBe(tutor.getState().session.cube.toString())
+    expect(tutor.queue.shown.toString()).toBe(tutor.getState().session.state.toString())
 
     tutor.stepBack()
     tutor.stepBack()
     expect(queued(tutor.queue)).toBe("U'")
     playAll(tutor.queue)
     expect(tutor.getState().session.position).toBe(0)
-    expect(tutor.queue.shown.toString()).toBe(scrambled().cube.toString())
+    expect(tutor.queue.shown.toString()).toBe(scrambled().state.toString())
   })
 
   it('pauses Playback to step: the step plays after the Move animating now, and nothing after it', async () => {
@@ -366,7 +372,7 @@ describe('Tutor Playback', () => {
 
     expect(tutor.getState().session.playing).toBe(false)
     expect(tutor.getState().session.position).toBe(2)
-    expect(tutor.queue.shown.toString()).toBe(tutor.getState().session.cube.toString())
+    expect(tutor.queue.shown.toString()).toBe(tutor.getState().session.state.toString())
   })
 
   it('animates a half Turn in the Solution as one 180° Move', async () => {
@@ -377,7 +383,7 @@ describe('Tutor Playback', () => {
     tutor.stepForward()
 
     expect(tutor.queue.pending).toHaveLength(1)
-    expect(tutor.queue.current?.move).toEqual({ letter: 'B', amount: 2 })
+    expect(tutor.queue.current?.move.name).toBe('B2')
   })
 
   it('reverses one Move at a time as the scene finishes each, and stops at the Cube from before Solve', async () => {
@@ -395,7 +401,7 @@ describe('Tutor Playback', () => {
     const { session } = tutor.getState()
     expect(session.position).toBe(0)
     expect(session.reversing).toBe(false)
-    expect(tutor.queue.shown.toString()).toBe(scrambled().cube.toString())
+    expect(tutor.queue.shown.toString()).toBe(scrambled().state.toString())
   })
 
   it('animates the Solution’s Moves at the speed the learner picks', async () => {
@@ -424,10 +430,10 @@ describe('Tutor Playback', () => {
     expect(session.position).toBe(5)
     expect(session.playing).toBe(false)
     expect(tutor.queue.isIdle).toBe(true)
-    expect(tutor.queue.shown.toString()).toBe(play(scrambled(), "U B2 R' D' B2").cube.toString())
+    expect(tutor.queue.shown.toString()).toBe(play(scrambled(), "U B2 R' D' B2").state.toString())
 
     tutor.seek(1)
-    expect(tutor.queue.shown.toString()).toBe(play(scrambled(), 'U').cube.toString())
+    expect(tutor.queue.shown.toString()).toBe(play(scrambled(), 'U').state.toString())
   })
 
   it('jumps to a Stage’s first Move at once', async () => {
@@ -440,7 +446,7 @@ describe('Tutor Playback', () => {
     expect(session.position).toBe(5)
     expect(session.playing).toBe(false)
     expect(tutor.queue.isIdle).toBe(true)
-    expect(tutor.queue.shown.toString()).toBe(play(scrambled(), "U B2 R' D' B2").cube.toString())
+    expect(tutor.queue.shown.toString()).toBe(play(scrambled(), "U B2 R' D' B2").state.toString())
   })
 
   it('pauses at the end of each Stage, until the learner turns auto-pause off', async () => {
@@ -476,5 +482,123 @@ describe('Tutor Playback', () => {
 
     const withModifiers = [{ shiftKey: true }, { ctrlKey: true }, { metaKey: true }, { altKey: true }]
     expect(withModifiers.map((m) => tutor.press({ key: ' ', ...m }))).toEqual([false, false, false, false])
+  })
+})
+
+// Recorded from the Go solver (POST /api/solve, type 2x2) for this 2x2 Scramble.
+const scramble2x2 = "R U' F2 R2 U F' R U2 F R' U"
+const YELLOW_CORNERS = [
+  'yellow-green-red corner',
+  'yellow-green-orange corner',
+  'yellow-blue-red corner',
+  'yellow-blue-orange corner',
+]
+const recorded2x2 = {
+  solved: false,
+  stages: [
+    {
+      id: 'white-corners',
+      name: 'White corners',
+      goal: 'Fill in the white corners to finish the first layer.',
+      moves: "x' y D R' D' R D y2 D' R' D' R D R' D' R D R' D' R D y' D' R' D' R D R' D' R D R' D' R D",
+      notes: [
+        { at: 0, text: 'rotate the Cube so the white-green-orange corner has white on top' },
+        { at: 1, text: "rotate so the white-green-red corner's place is at front-right" },
+        { at: 2, text: 'turn the bottom so the white-green-red corner is below its place' },
+        { at: 7, text: "rotate so the white-blue-orange corner's place is at front-right" },
+        { at: 8, text: 'turn the bottom so the white-blue-orange corner is below its place' },
+        { at: 21, text: "rotate so the white-blue-red corner's place is at front-right" },
+        { at: 22, text: 'turn the bottom so the white-blue-red corner is below its place' },
+      ],
+      algorithms: [3, 9, 13, 17, 23, 27, 31].map((start) => ({
+        name: 'Corner trigger',
+        notation: "R' D' R D",
+        start,
+        length: 4,
+      })),
+      pieces: ['white-green-red corner', 'white-green-orange corner', 'white-blue-red corner', 'white-blue-orange corner'],
+    },
+    {
+      id: 'yellow-face',
+      name: 'Yellow face',
+      goal: 'Twist the top corners until the whole top is yellow.',
+      moves: "x2 U' R U R' U R U2 R' U R U R' U R U2 R'",
+      notes: [
+        { at: 0, text: 'turn the Cube over so the white face is on the bottom' },
+        { at: 1, text: 'turn the top so the front-left corner has yellow facing left' },
+        { at: 9, text: 'turn the top so the one corner with yellow on top is at front-left' },
+      ],
+      algorithms: [2, 10].map((start) => ({ name: 'Sune', notation: "R U R' U R U2 R'", start, length: 7 })),
+      pieces: YELLOW_CORNERS,
+    },
+    {
+      id: 'yellow-corners',
+      name: 'Yellow corners',
+      goal: 'Move the top corners to their correct spots.',
+      moves: "U' y2 R' F R' B2 R F' R' B2 R2",
+      notes: [
+        { at: 0, text: 'turn the top so the yellow-blue-red corner is in place' },
+        { at: 1, text: 'rotate so the yellow-blue-red corner, which is in place, is at front-left' },
+      ],
+      algorithms: [{ name: 'A-perm', notation: "R' F R' B2 R F' R' B2 R2", start: 2, length: 9 }],
+      pieces: YELLOW_CORNERS,
+    },
+  ],
+}
+
+describe('Tutor on the 2x2', () => {
+  const scrambled2x2 = (): Session => Session.start(CUBE_2X2.parseMoves(scramble2x2), '2x2')
+  const recorded2x2Solver = () => Promise.resolve(parseSolveResponse(recorded2x2, '2x2'))
+
+  it('asks the solver to solve the 2x2, and reads its Solution in the 2x2’s Moves', async () => {
+    const asked: unknown[] = []
+    const tutor = tutorWith(scrambled2x2(), {
+      solve: (s, m, puzzle) => {
+        asked.push([formatMoves(s), formatMoves(m), puzzle])
+        return Promise.resolve(parseSolveResponse(recorded2x2, puzzle))
+      },
+    })
+
+    await tutor.solve()
+
+    expect(asked).toEqual([[scramble2x2, '', '2x2']])
+    const { solution } = tutor.getState().session
+    expect(solution?.stages.map((s) => s.name)).toEqual(['White corners', 'Yellow face', 'Yellow corners'])
+    expect(solution?.moves.every((m) => m.puzzle === CUBE_2X2)).toBe(true)
+  })
+
+  it('plays the 2x2’s Solution to the end, Cube rotations and all, and the 2x2 is then solved', async () => {
+    const tutor = tutorWith(scrambled2x2(), { solve: recorded2x2Solver })
+    await tutor.solve()
+    tutor.setAutoPause(false)
+    expect(tutor.getState().session.isSolved()).toBe(false)
+
+    tutor.play()
+    playAll(tutor.queue)
+
+    const { session } = tutor.getState()
+    expect(session.position).toBe(session.solution?.moves.length)
+    expect(session.playing).toBe(false)
+    expect(session.isSolved()).toBe(true)
+    expect(tutor.queue.shown.toString()).toBe(session.state.toString())
+    // The Solution ends with white on the bottom, so the 2x2 is solved facing
+    // another way than it started: there are no centers to say which way is
+    // the right one.
+    expect(session.state.toString()).not.toBe(CUBE_2X2.solved.toString())
+  })
+
+  it('pauses at the end of each Stage, with each Stage’s Pieces highlighted', async () => {
+    const tutor = tutorWith(scrambled2x2(), { solve: recorded2x2Solver })
+    await tutor.solve()
+    const highlighted = () => tutor.getState().session.teaching?.stage.pieces
+
+    expect(highlighted()).toEqual(recorded2x2.stages[0]?.pieces)
+    tutor.play()
+    playAll(tutor.queue)
+    expect(tutor.getState().session.position).toBe(35)
+    expect(tutor.getState().session.isSolved()).toBe(false)
+    tutor.stepForward()
+    expect(highlighted()).toEqual(YELLOW_CORNERS)
+    expect(tutor.getState().session.teaching?.stage.id).toBe('yellow-face')
   })
 })

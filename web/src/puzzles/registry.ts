@@ -8,11 +8,18 @@
 // with no rendering code. Its view, the Look and the notation sheet, is in
 // views.ts, so the session never loads three.js or React.
 import type { ControlOverrides } from '../controls/index.ts'
-import type { Cube, Move } from '../cube/index.ts'
 import type { Puzzle } from '../engine/index.ts'
 import type { ScrambleRules } from '../session/scramble.ts'
-import { CONTROL_OVERRIDES, PUZZLE as CUBE_3X3, generateScramble } from './3x3/index.ts'
-import { POCKET_CONTROL_OVERRIDES, applyCornersOnly, generatePocketScramble } from './3x3/pocket.ts'
+import {
+  CONTROL_OVERRIDES as CONTROLS_2X2,
+  PUZZLE as CUBE_2X2,
+  generateScramble as scramble2x2,
+} from './2x2/index.ts'
+import {
+  CONTROL_OVERRIDES as CONTROLS_3X3,
+  PUZZLE as CUBE_3X3,
+  generateScramble as scramble3x3,
+} from './3x3/index.ts'
 
 /** What a Puzzle's module registers for the session. */
 export interface PuzzleModule {
@@ -20,34 +27,26 @@ export interface PuzzleModule {
   readonly name: string
   /** The Puzzle on the shared engine, from its definition. Its controls are worked out from it. */
   readonly puzzle: Puzzle
-  /** How a new Session of it is scrambled. */
+  /** How a new Session of it is scrambled, with Moves of puzzle. */
   readonly scramble: ScrambleRules
   /** Where its controls differ from the default worked out from its definition and the camera, if anywhere. */
   readonly controlOverrides?: ControlOverrides
-  /**
-   * How its Moves change the Cube the session holds, if not as Cube.apply
-   * makes them. Only the corners-only 2×2 has one, and #63 removes it.
-   */
-  readonly apply?: (cube: Cube, moves: readonly Move[]) => Cube
 }
 
 // The registered Puzzles, in the order the tutor lists them. A Puzzle's id is
-// its key here, which for a module of its own is its definition's id.
-// Until #62, the 2x2 is the corners-only 2×2, a mode of the 3×3, so its
-// definition is the 3×3's.
+// its key here, which is its definition's id.
 const MODULES = {
   '3x3': {
     name: '3×3',
     puzzle: CUBE_3X3,
-    scramble: generateScramble,
-    controlOverrides: CONTROL_OVERRIDES,
+    scramble: scramble3x3,
+    controlOverrides: CONTROLS_3X3,
   },
   '2x2': {
     name: '2×2',
-    puzzle: CUBE_3X3,
-    scramble: generatePocketScramble,
-    controlOverrides: POCKET_CONTROL_OVERRIDES,
-    apply: applyCornersOnly,
+    puzzle: CUBE_2X2,
+    scramble: scramble2x2,
+    controlOverrides: CONTROLS_2X2,
   },
 } as const satisfies Readonly<Record<string, PuzzleModule>>
 

@@ -1,5 +1,5 @@
 import { useRef, type KeyboardEvent } from 'react'
-import { formatMoves, type Move } from '../cube/index.ts'
+import { formatMoves, type Move } from '../engine/index.ts'
 
 /**
  * The Session's Scramble in standard notation, so the learner can copy it

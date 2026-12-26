@@ -1,7 +1,9 @@
 // Sharing: a Session's Snapshot, the share link, and opening a Snapshot
 // from a link.
 import { describe, expect, it } from 'vitest'
-import { Cube, formatMoves, parseMoves, stickerAt } from '../cube/index.ts'
+import { stickerAt } from '../cube/index.ts'
+import { formatMoves, type Move } from '../engine/index.ts'
+import { PUZZLE } from '../puzzles/3x3/index.ts'
 import {
   Session,
   SessionStore,
@@ -12,6 +14,9 @@ import {
   type StorageLike,
   type TutorOptions,
 } from './index.ts'
+
+// The 3x3's Moves, in its notation.
+const parseMoves = (notation: string): Move[] => PUZZLE.parseMoves(notation)
 
 function play(session: Session, notation: string): Session {
   return parseMoves(notation).reduce((s, move) => s.move(move), session)
@@ -86,8 +91,8 @@ describe("a Session's Snapshot", () => {
     expect(formatMoves(session.scramble)).toBe("R U' F2")
     expect(formatMoves(session.history)).toBe("M x2 E' z")
     expect(session.canRedo).toBe(false)
-    expect(session.cube.toString()).toBe(Cube.solved().apply(parseMoves("R U' F2 M x2 E' z")).toString())
-    expect(session.undo().cube.toString()).toBe(Cube.solved().apply(parseMoves("R U' F2 M x2 E'")).toString())
+    expect(session.state.toString()).toBe(PUZZLE.solved.apply(parseMoves("R U' F2 M x2 E' z")).toString())
+    expect(session.undo().state.toString()).toBe(PUZZLE.solved.apply(parseMoves("R U' F2 M x2 E'")).toString())
   })
 
   it("can't be opened from invalid notation", () => {
@@ -320,7 +325,7 @@ describe('Tutor.open with a share link', () => {
     expect(formatMoves(session.scramble)).toBe("R U' F2")
     expect(formatMoves(session.history)).toBe("M x2 E'")
     expect(tutor.queue.isIdle).toBe(true)
-    expect(tutor.queue.shown.toString()).toBe(session.cube.toString())
+    expect(tutor.queue.shown.toString()).toBe(session.state.toString())
     expect(store.load()?.toSnapshot()).toEqual({ scramble: "R U' F2", moves: "M x2 E'", type: '3x3' })
   })
 
@@ -338,7 +343,7 @@ describe('Tutor.open with a share link', () => {
     expect(snapshotId).toBe('abc')
     expect(formatMoves(session.solution?.moves ?? [])).toBe("U' R'")
     expect(session.speed).toBe(2)
-    expect(reloaded.queue.shown.toString()).toBe(session.cube.toString())
+    expect(reloaded.queue.shown.toString()).toBe(session.state.toString())
   })
 
   it('restores the saved Session on a reload of the link it was just shared as: where Playback was in its Solution', async () => {
@@ -357,7 +362,7 @@ describe('Tutor.open with a share link', () => {
     expect(snapshotId).toBe('id1')
     expect(session.position).toBe(1)
     expect(formatMoves(session.solution?.moves ?? [])).toBe("U' R'")
-    expect(session.cube.toString()).toBe(Cube.solved().apply(parseMoves("R U U'")).toString())
+    expect(session.state.toString()).toBe(PUZZLE.solved.apply(parseMoves("R U U'")).toString())
   })
 
   it('restores the redo stack too, on a reload of the link it was shared as', async () => {

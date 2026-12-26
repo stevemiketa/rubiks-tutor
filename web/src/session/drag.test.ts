@@ -1,7 +1,9 @@
 // Snapping a drag: the 3D scene hands over the orientation a drag left the
 // Cube in, as a quaternion, and gets back the Cube rotations to record.
 import { describe, expect, it } from 'vitest'
-import { Cube, formatMoves, type Color, type Vec } from '../cube/index.ts'
+import { Cube, type Color, type Vec } from '../cube/index.ts'
+import { formatMoves } from '../engine/index.ts'
+import { PUZZLE } from '../puzzles/3x3/index.ts'
 import { snapRotations, type Orientation } from './index.ts'
 
 // Space as in the cube model: x toward R, y toward U, z toward F, so a
@@ -32,7 +34,7 @@ const IDENTITY: Orientation = { x: 0, y: 0, z: 0, w: 1 }
 
 /** The colors of the top, front and right centers once the rotations are made on a solved Cube. */
 function centers(orientation: Orientation): { U: Color; F: Color; R: Color } {
-  const cube = Cube.solved().apply(snapRotations(orientation))
+  const cube = Cube.parse(PUZZLE.solved.apply(snapRotations(orientation)).toString())
   return { U: cube.at(4), F: cube.at(22), R: cube.at(13) }
 }
 
@@ -105,7 +107,7 @@ describe('snapRotations', () => {
       const drag = then(then(about(UP, a), about(RIGHT, b)), about(TOWARD_VIEWER, c))
       const rotations = snapRotations(drag)
       expect(rotations.length).toBeLessThanOrEqual(2)
-      seen.add(Cube.solved().apply(rotations).toString())
+      seen.add(PUZZLE.solved.apply(rotations).toString())
     }
     expect(seen.size).toBe(24)
   })

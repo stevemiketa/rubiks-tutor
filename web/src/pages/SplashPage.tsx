@@ -88,7 +88,7 @@ function StillCube() {
   return (
     <PuzzlePicture
       look={LOOK}
-      state={SPLASH_STILL.state}
+      state={SPLASH_STILL}
       label="The Cube partway through being solved, with its white layer finished"
       className="splash-cube"
     />

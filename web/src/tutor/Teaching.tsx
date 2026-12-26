@@ -2,7 +2,6 @@
 // cards, and the Move Playback has reached with its note. Both read the
 // Session's Teaching, so they follow whatever moved the position.
 import { Fragment } from 'react'
-import { formatMove } from '../cube/index.ts'
 import { algorithmsOf, type Stage, type Teaching } from '../session/index.ts'
 
 /**
@@ -31,7 +30,7 @@ export function AlgorithmCards({ stage, teaching }: { stage: Stage; teaching: Te
                 // Each item is only a Move's notation, so the index is a fine key.
                 <Fragment key={i}>
                   {i > 0 && ' '}
-                  <span className={current && performing.moveIndex === i ? 'performing' : undefined}>{formatMove(move)}</span>
+                  <span className={current && performing.moveIndex === i ? 'performing' : undefined}>{move.name}</span>
                 </Fragment>
               ))}
             </span>
@@ -54,7 +53,7 @@ export function ReachedMove({ teaching }: { teaching: Teaching | undefined }) {
     algorithm !== undefined ? `${algorithm.name}, Move ${algorithm.moveIndex + 1} of ${algorithm.moves.length}` : move?.note
   return (
     <p className="reached-move" role="status">
-      {move !== undefined && <span className="notation">{formatMove(move.move)}</span>}
+      {move !== undefined && <span className="notation">{move.move.name}</span>}
       {move !== undefined && about !== undefined && `: ${about}`}
     </p>
   )

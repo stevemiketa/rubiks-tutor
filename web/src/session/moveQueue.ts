@@ -2,9 +2,7 @@
 // Turns, a Scramble, Playback, the splash page's loop) enqueues them here,
 // and the 3D scene animates them one at a time, so input that arrives during
 // an animation waits its turn instead of being dropped or jumping ahead.
-import type { Cube, Move } from '../cube/index.ts'
-import { DEFAULT_PUZZLE, type PuzzleId } from '../puzzles/registry.ts'
-import { applyFor } from './session.ts'
+import type { Move, State } from '../engine/index.ts'
 
 /** How long a quarter Turn or Cube rotation takes at normal speed, in ms. */
 export const QUARTER_TURN_MS = 250
@@ -14,7 +12,7 @@ export const QUARTER_TURN_MS = 250
  * fast). A half Turn is one 180° animation, a little longer than a quarter.
  */
 export function moveDuration(move: Move, speed = 1): number {
-  return (move.amount === 2 ? QUARTER_TURN_MS * 1.5 : QUARTER_TURN_MS) / speed
+  return (Math.abs(move.angle) === 180 ? QUARTER_TURN_MS * 1.5 : QUARTER_TURN_MS) / speed
 }
 
 /** A Move waiting to be animated, and how long its animation takes. */
@@ -24,31 +22,22 @@ export interface QueuedMove {
 }
 
 /**
- * A queue of Moves for the scene to animate, and the Cube the scene shows
- * between animations. The scene animates current from shown, then calls
- * finish, which applies that Move to shown and makes the next Move current.
+ * A queue of Moves for the scene to animate, and the State of the Puzzle the
+ * scene shows between animations. The scene animates current from shown,
+ * then calls finish, which applies that Move to shown and makes the next
+ * Move current.
  */
 export class MoveQueue {
-  #shown: Cube
+  #shown: State
   #pending: QueuedMove[] = []
   readonly #listeners = new Set<() => void>()
-  // Which Puzzle's Moves these are: the queue applies them the way that
-  // Puzzle's Session does, so the Cube it shows matches the Session's. A
-  // Snapshot opened in place of the Session can change it, so jump can
-  // switch it.
-  #puzzle: PuzzleId
 
-  constructor(cube: Cube, puzzle: PuzzleId = DEFAULT_PUZZLE) {
-    this.#shown = cube
-    this.#puzzle = puzzle
+  constructor(state: State) {
+    this.#shown = state
   }
 
-  #apply(cube: Cube, moves: readonly Move[]): Cube {
-    return applyFor(this.#puzzle, cube, moves)
-  }
-
-  /** The Cube with every finished Move applied: what the scene shows at rest. */
-  get shown(): Cube {
+  /** The State with every finished Move applied: what the scene shows at rest. */
+  get shown(): State {
     return this.#shown
   }
 
@@ -67,9 +56,9 @@ export class MoveQueue {
     return this.#pending.length === 0
   }
 
-  /** The Cube the scene will show once every queued Move has finished. */
-  get target(): Cube {
-    return this.#apply(this.#shown, this.#pending.map((q) => q.move))
+  /** The State the scene will show once every queued Move has finished. */
+  get target(): State {
+    return this.#shown.apply(this.#pending.map((q) => q.move))
   }
 
   /** Queues a Move to animate after everything already queued. */
@@ -86,20 +75,20 @@ export class MoveQueue {
   finish(item: QueuedMove): void {
     if (item !== this.#pending[0]) return
     this.#pending.shift()
-    this.#shown = this.#apply(this.#shown, [item.move])
+    this.#shown = this.#shown.apply([item.move])
     this.#notify()
   }
 
   /**
-   * Shows a Cube at once, dropping every queued Move: for reduced motion, or
-   * for a Cube that didn't come from Moves, such as a restored Session. Given
-   * a Puzzle, it also switches which one later Moves apply as, for a Snapshot
-   * opened in place of the Session (see Tutor.openSnapshot).
+   * Shows a State at once, dropping every queued Move: for reduced motion,
+   * or for a State that didn't come from Moves, such as a restored Session.
+   * It may be a State of another Puzzle, such as a Snapshot's opened in place
+   * of the Session (see Tutor.openSnapshot): later Moves must then be that
+   * Puzzle's.
    */
-  jump(cube: Cube, puzzle: PuzzleId = this.#puzzle): void {
+  jump(state: State): void {
     this.#pending = []
-    this.#shown = cube
-    this.#puzzle = puzzle
+    this.#shown = state
     this.#notify()
   }
 

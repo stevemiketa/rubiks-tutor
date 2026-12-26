@@ -5,13 +5,8 @@
 // run go generate ./internal/puzzles/gendefs.
 //
 // This file is the module's model half, which web/src/puzzles/registry.ts
-// registers, and no rendering code is reachable from it. Its view, look.ts
-// and Notation.tsx, is registered in web/src/puzzles/views.ts.
-import { Puzzle } from '../../engine/index.ts'
-import definition from './definition.json'
-
-/** The 3×3 on the shared engine. */
-export const PUZZLE: Puzzle = new Puzzle(definition)
-
+// registers, and no rendering code is reachable from it. Its view, look.ts,
+// Notation.tsx and describe.ts, is registered in web/src/puzzles/views.ts.
+export { PUZZLE } from './puzzle.ts'
 export { CONTROL_OVERRIDES } from './controls.ts'
 export { generateScramble } from './scramble.ts'
