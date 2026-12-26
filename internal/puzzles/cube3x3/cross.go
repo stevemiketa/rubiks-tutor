@@ -1,4 +1,4 @@
-package solver
+package cube3x3
 
 import (
 	"fmt"
@@ -6,7 +6,8 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/stevemiketa/rubiks-tutor/internal/cube"
+	"github.com/stevemiketa/rubiks-tutor/internal/engine"
+	"github.com/stevemiketa/rubiks-tutor/internal/stage"
 )
 
 // Stage 1, the white cross. With white on top, it places the four white
@@ -14,23 +15,15 @@ import (
 // sequence of outer-Layer Turns that leaves the edges already placed where
 // they were; they may move out of the way and back in meanwhile. Every Move
 // gets a note saying what it does for the edge going in.
-var whiteCross = stageSpec{
-	id:   "white-cross",
-	name: "White cross",
-	goal: "Make a white cross on top, with each edge matching the center beside it.",
-	pieces: func() []string {
-		var edges []string
-		for _, name := range cube.PieceNames() {
-			if strings.HasPrefix(name, "white-") && strings.HasSuffix(name, " edge") {
-				edges = append(edges, name)
-			}
-		}
-		return edges
-	}(),
-	finished: func(c cube.Cube) bool {
-		return whiteCrossPlaced(crossEdges(c.Apply(whiteUpRotations(c)...))) == allCrossSlots
+var whiteCross = stage.Spec{
+	ID:     "white-cross",
+	Name:   "White cross",
+	Goal:   "Make a white cross on top, with each edge matching the center beside it.",
+	Pieces: pieceNamesWhere(func(p piece) bool { return p.isEdge() && p.has(white) }),
+	Finished: func(st engine.State) bool {
+		return whiteCrossPlaced(crossEdges(st.Apply(whiteUpRotations(st)...))) == allCrossSlots
 	},
-	solve: solveWhiteCross,
+	Solve: solveWhiteCross,
 }
 
 // The cross edges are tracked by the top-layer Slot each belongs in, indexed
@@ -49,9 +42,9 @@ type edgePos int8
 type crossState [4]edgePos
 
 // edgeTables holds what the cross search needs, worked out once from the
-// cube model.
+// definition.
 type edgeTables struct {
-	stickers [24]cube.Sticker // the Sticker at each edge position
+	stickers [24]int // the Sticker at each edge position
 	// home is the edge position of each cross Slot's top Sticker: where the
 	// white Sticker of the edge that belongs there must end up.
 	home [4]edgePos
@@ -67,25 +60,25 @@ type edgeTables struct {
 
 // crossTurns are the Turns the cross is made with: every outer Layer, in the
 // order ties between equally short sequences are broken.
-var crossTurns = cube.MustParseMoves("F F' F2 R R' R2 U U' U2 L L' L2 B B' B2 D D' D2")
+var crossTurns = puzzle.MustParseMoves("F F' F2 R R' R2 U U' U2 L L' L2 B B' B2 D D' D2")
 
 var tables = sync.OnceValue(func() *edgeTables {
 	t := &edgeTables{}
-	var index [54]edgePos
+	index := make([]edgePos, len(faceOf))
 	for i := range index {
 		index[i] = -1
 	}
 	n := 0
-	for _, slot := range cube.Slots() {
-		if len(slot.Stickers) != 2 {
+	for _, edge := range slots {
+		if len(edge.stickers) != 2 {
 			continue
 		}
 		a, b := edgePos(n), edgePos(n+1)
-		t.stickers[a], t.stickers[b] = slot.Stickers[0], slot.Stickers[1]
-		index[slot.Stickers[0]], index[slot.Stickers[1]] = a, b
+		t.stickers[a], t.stickers[b] = edge.stickers[0], edge.stickers[1]
+		index[edge.stickers[0]], index[edge.stickers[1]] = a, b
 		t.partner[a], t.partner[b] = b, a
 		for i, name := range crossSlotNames {
-			if slot.Name == name {
+			if edge.name == name {
 				t.home[i] = a // a Slot's first Sticker is on U
 			}
 		}
@@ -94,8 +87,9 @@ var tables = sync.OnceValue(func() *edgeTables {
 
 	t.after = make([][24]edgePos, len(crossTurns))
 	for ti, m := range crossTurns {
+		perm := m.Perm() // the Sticker at s moves to perm[s]
 		for p, s := range t.stickers {
-			t.after[ti][p] = index[stickerAfter(s, m)]
+			t.after[ti][p] = index[perm[s]]
 		}
 	}
 
@@ -104,20 +98,6 @@ var tables = sync.OnceValue(func() *edgeTables {
 	}
 	return t
 })
-
-// stickerAfter returns where the Sticker at s goes when m is applied, found
-// by marking it with the only yellow Sticker on an otherwise white Cube.
-func stickerAfter(s cube.Sticker, m cube.Move) cube.Sticker {
-	var marked cube.Cube // the zero Cube is all white
-	marked[s] = cube.Yellow
-	moved := marked.Apply(m)
-	for i, color := range moved {
-		if color == cube.Yellow {
-			return cube.Sticker(i)
-		}
-	}
-	panic("solver: a Move lost a Sticker")
-}
 
 // key packs the positions of the edges in set into an index of dist[set]:
 // base 24, the lowest cross Slot first.
@@ -180,26 +160,26 @@ func (t *edgeTables) distance(set int, s crossState) int {
 // crossEdges finds the white edges on a Cube with white on top: for each
 // cross Slot, the position of the white edge whose other color matches the
 // center beside that Slot.
-func crossEdges(c cube.Cube) crossState {
+func crossEdges(st engine.State) crossState {
 	t := tables()
 	var whiteAt [6]edgePos // by the edge's other color
 	for p, s := range t.stickers {
-		if c[s] == cube.White {
-			whiteAt[c[t.stickers[t.partner[p]]]] = edgePos(p)
+		if colorAt(st, s) == white {
+			whiteAt[colorAt(st, t.stickers[t.partner[p]])] = edgePos(p)
 		}
 	}
 	var s crossState
 	for i := range s {
-		s[i] = whiteAt[sideColor(c, i)]
+		s[i] = whiteAt[sideColor(st, i)]
 	}
 	return s
 }
 
 // sideColor is the color of the center beside cross Slot i.
-func sideColor(c cube.Cube, i int) cube.Color {
+func sideColor(st engine.State, i int) color {
 	t := tables()
 	side := t.stickers[t.partner[t.home[i]]]
-	return c[cube.StickerAt(side.Face(), 1, 1)]
+	return center(st, faceOf[side])
 }
 
 // whiteCrossPlaced returns the cross Slots whose edge is home.
@@ -214,10 +194,10 @@ func whiteCrossPlaced(s crossState) int {
 	return set
 }
 
-func solveWhiteCross(b *builder) {
+func solveWhiteCross(b *stage.Builder) {
 	putWhiteOnTop(b)
 	t := tables()
-	s := crossEdges(b.cube)
+	s := crossEdges(b.State())
 	placed := whiteCrossPlaced(s)
 	for placed != allCrossSlots {
 		// The edge that takes the fewest Turns goes in next.
@@ -236,7 +216,7 @@ func solveWhiteCross(b *builder) {
 				if t.distance(set, moved) != d-1 {
 					continue
 				}
-				b.move(crossTurns[ti], crossNote(b.cube, next, placed, s, moved, d == 1))
+				b.Move(crossTurns[ti], crossNote(b.State(), next, placed, s, moved, d == 1))
 				s = moved
 				break
 			}
@@ -248,10 +228,10 @@ func solveWhiteCross(b *builder) {
 // crossNote explains a Turn made while edge i goes into the cross, from
 // where the edges were before it and after it. last says whether it is the
 // Turn that finishes putting the edge in.
-func crossNote(c cube.Cube, i, placed int, before, after crossState, last bool) string {
+func crossNote(st engine.State, i, placed int, before, after crossState, last bool) string {
 	t := tables()
-	edge := "the " + crossEdgeName(c, i)
-	center := sideColor(c, i).String()
+	edge := "the " + crossEdgeName(st, i)
+	beside := sideColor(st, i).String()
 	var displaced, restored int
 	for j := range before {
 		if placed&(1<<j) == 0 {
@@ -269,49 +249,49 @@ func crossNote(c cube.Cube, i, placed int, before, after crossState, last bool) 
 
 	switch {
 	case last && restored != 0 && !moved:
-		return fmt.Sprintf("bring back %s, which completes it with %s in place", crossEdgeList(c, restored, placed), edge)
+		return fmt.Sprintf("bring back %s, which completes it with %s in place", crossEdgeList(st, restored, placed), edge)
 	case last && restored != 0:
-		return fmt.Sprintf("put %s in place next to the %s center, and bring back %s", edge, center, crossEdgeList(c, restored, placed))
+		return fmt.Sprintf("put %s in place next to the %s center, and bring back %s", edge, beside, crossEdgeList(st, restored, placed))
 	case last:
-		return fmt.Sprintf("put %s in place, white on top, next to the %s center", edge, center)
+		return fmt.Sprintf("put %s in place, white on top, next to the %s center", edge, beside)
 	case moved && displaced != 0:
-		return fmt.Sprintf("move %s toward its place; this moves %s out of the way for now", edge, crossEdgeList(c, displaced, placed))
+		return fmt.Sprintf("move %s toward its place; this moves %s out of the way for now", edge, crossEdgeList(st, displaced, placed))
 	case moved && restored != 0:
-		return fmt.Sprintf("move %s toward its place, and bring back %s", edge, crossEdgeList(c, restored, placed))
+		return fmt.Sprintf("move %s toward its place, and bring back %s", edge, crossEdgeList(st, restored, placed))
 	case moved:
-		return fmt.Sprintf("move %s toward its place next to the %s center", edge, center)
+		return fmt.Sprintf("move %s toward its place next to the %s center", edge, beside)
 	case displaced != 0:
-		list, back := crossEdgeList(c, displaced, placed), "it comes"
+		list, back := crossEdgeList(st, displaced, placed), "it comes"
 		if !strings.HasPrefix(list, "the cross") && bits.OnesCount(uint(displaced)) > 1 {
 			back = "they come"
 		}
 		return fmt.Sprintf("move %s out of the way so %s can go in; %s back in a moment", list, edge, back)
 	case restored != 0:
-		return fmt.Sprintf("bring back %s", crossEdgeList(c, restored, placed))
+		return fmt.Sprintf("bring back %s", crossEdgeList(st, restored, placed))
 	default:
 		return fmt.Sprintf("set up the next Turn for %s", edge)
 	}
 }
 
 // crossEdgeName names the white edge that belongs in cross Slot i.
-func crossEdgeName(c cube.Cube, i int) string {
-	return "white-" + sideColor(c, i).String() + " edge"
+func crossEdgeName(st engine.State, i int) string {
+	return "white-" + sideColor(st, i).String() + " edge"
 }
 
 // crossEdgeList names the edges in set, or calls them the cross when they are
 // all of the placed edges and there are several.
-func crossEdgeList(c cube.Cube, set, placed int) string {
+func crossEdgeList(st engine.State, set, placed int) string {
 	if set == placed && bits.OnesCount(uint(set)) > 1 {
 		return "the cross"
 	}
-	var colors []string
+	var names []string
 	for i := range crossSlotNames {
 		if set&(1<<i) != 0 {
-			colors = append(colors, "white-"+sideColor(c, i).String())
+			names = append(names, "white-"+sideColor(st, i).String())
 		}
 	}
-	if len(colors) == 1 {
-		return "the " + colors[0] + " edge"
+	if len(names) == 1 {
+		return "the " + names[0] + " edge"
 	}
-	return "the " + strings.Join(colors[:len(colors)-1], ", ") + " and " + colors[len(colors)-1] + " edges"
+	return "the " + strings.Join(names[:len(names)-1], ", ") + " and " + names[len(names)-1] + " edges"
 }
