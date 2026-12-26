@@ -69,11 +69,19 @@ interface LoadedSolution {
 /**
  * The version of the saved format. Bump it whenever a field is added to
  * Fields or changes how it is saved: data saved in any other version is
- * outdated, and restoring it starts a new Session instead. Version 6 saves
- * the puzzle by its id, such as '3x3', where version 5 saved 'cube' or
- * 'pocket'.
+ * outdated, and restoring it starts a new Session instead, except for
+ * BEFORE_PUZZLES_VERSION. Version 6 saves the puzzle by its id, such as
+ * '3x3'. Version 5, which saved 'cube' or 'pocket', was never released.
  */
 const SAVED_VERSION = 6
+
+/**
+ * The version saved before a Session knew its puzzle: version 6 without the
+ * puzzle field. Every Session then was a 3×3 Session, so it restores as one
+ * of the Puzzle a Session with no puzzle means, the default, and a learner's
+ * work from before there were other Puzzles isn't lost.
+ */
+const BEFORE_PUZZLES_VERSION = 4
 
 /** A Session as plain data, ready for JSON: the format saved in browser storage. */
 export type SavedSession = { readonly version: number } & { readonly [K in keyof Fields]: unknown }
@@ -207,12 +215,14 @@ export class Session {
 
   /**
    * The Session a saved one describes, or undefined if the data is
-   * unreadable or was saved in another version of the format.
+   * unreadable or was saved in another version of the format. Data saved
+   * in BEFORE_PUZZLES_VERSION is read as the default Puzzle's.
    */
   static restore(data: unknown): Session | undefined {
     if (typeof data !== 'object' || data === null) return undefined
-    const saved = data as Partial<Record<string, unknown>>
-    if (saved.version !== SAVED_VERSION) return undefined
+    let saved = data as Partial<Record<string, unknown>>
+    if (saved.version === BEFORE_PUZZLES_VERSION) saved = { ...saved, puzzle: DEFAULT_PUZZLE }
+    else if (saved.version !== SAVED_VERSION) return undefined
     const fields: Partial<Record<keyof Fields, unknown>> = {}
     let puzzle: Puzzle
     try {

@@ -81,6 +81,37 @@ describe('SessionStore', () => {
     expect(restored?.snapshotId).toBe('Ab3_x-9QzK')
   })
 
+  // Master saved version 4, which had no puzzle field: every Session then
+  // was a 3×3 Session, so it restores as one, and no learner loses their
+  // work when the 2×2 arrives.
+  it('restores a Session saved in version 4 of the format, from before a Session knew its puzzle, as the 3×3', () => {
+    const storage = new MemoryStorage()
+    storage.setItem(
+      'cubular.session',
+      '{"version":4,"scramble":"R U2 F\'","history":"M\' x","undone":"y2 E","solution":null,"snapshotId":"Ab3_x-9QzK"}',
+    )
+
+    const restored = new SessionStore(storage).load()
+
+    expect(restored?.puzzle).toBe('3x3')
+    expect(formatMoves(restored?.scramble ?? [])).toBe("R U2 F'")
+    expect(formatMoves(restored?.history ?? [])).toBe("M' x")
+    expect(restored?.state.toString()).toBe(play(Session.start(parseMoves("R U2 F'")), "M' x").state.toString())
+    // The most recently undone Move is saved last, so it is redone first.
+    expect(formatMoves(restored?.redo().history ?? [])).toBe("M' x E")
+    expect(restored?.snapshotId).toBe('Ab3_x-9QzK')
+  })
+
+  it('saves a Session restored from version 4 in the current version, with its puzzle', () => {
+    const storage = new MemoryStorage()
+    storage.setItem('cubular.session', '{"version":4,"scramble":"R","history":"M","undone":"","solution":null,"snapshotId":null}')
+    const store = new SessionStore(storage)
+
+    store.save(store.load()!)
+
+    expect(JSON.parse(storage.saved ?? '')).toMatchObject({ version: 6, puzzle: '3x3', scramble: 'R', history: 'M' })
+  })
+
   it('replaces the Session saved before', () => {
     const storage = new MemoryStorage()
     const store = new SessionStore(storage)
@@ -112,6 +143,8 @@ describe('SessionStore', () => {
     ['no Snapshot ID field', '{"version":6,"puzzle":"3x3","scramble":"R","history":"","undone":"","solution":null}'],
     ['a Snapshot ID that isn’t text', '{"version":6,"puzzle":"3x3","scramble":"R","history":"","undone":"","solution":null,"snapshotId":7}'],
     ['an empty Snapshot ID', '{"version":6,"puzzle":"3x3","scramble":"R","history":"","undone":"","solution":null,"snapshotId":""}'],
+    ['version 4 notation with a bad Move', '{"version":4,"scramble":"R","history":"U X","undone":"","solution":null,"snapshotId":null}'],
+    ['version 4 with no Scramble', '{"version":4,"history":"R","undone":"","solution":null,"snapshotId":null}'],
   ])('restores nothing from unreadable data: %s', (_, saved) => {
     const storage = new MemoryStorage()
     storage.setItem('cubular.session', saved)
@@ -125,10 +158,6 @@ describe('SessionStore', () => {
     [
       'version 3, from before a Session remembered its Snapshot',
       '{"version":3,"scramble":"R","history":"","undone":"","solution":null}',
-    ],
-    [
-      'version 4, from before a Session knew its puzzle',
-      '{"version":4,"scramble":"R","history":"","undone":"","solution":null,"snapshotId":null}',
     ],
     [
       'version 5, from before one id named each Puzzle',

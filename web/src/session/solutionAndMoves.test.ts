@@ -510,6 +510,18 @@ describe('saving a loaded Solution in browser storage', () => {
     expect(new SessionStore(storage).load()?.position).toBe(1)
   })
 
+  it('restores a Solution saved in version 4, from before a Session knew its puzzle, as the 3×3’s', () => {
+    const storage = memoryStorage()
+    storage.setItem(
+      'cubular.session',
+      JSON.stringify({ version: 4, scramble: 'R U', history: '', undone: '', solution: good, snapshotId: null }),
+    )
+    const restored = new SessionStore(storage).load()
+    expect(restored?.position).toBe(1)
+    expect(formatMoves(restored?.solution?.moves ?? [])).toBe("U' R'")
+    expect(restored?.state.toString()).toBe(PUZZLE.solved.apply(parseMoves("R U U'")).toString())
+  })
+
   it.each([
     ['no Solution field', undefined],
     ['a Solution that isn’t an object', 'U R'],
