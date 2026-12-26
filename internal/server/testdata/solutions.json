@@ -1,0 +1,916 @@
+[
+  {
+    "scramble": "L2 R' F' R' U' U B2 U U' L2 R' B2 D B R2 F2 B' B' U F2 L D2 U' R2 D",
+    "moves": "",
+    "solution": {
+      "solved": false,
+      "stages": [
+        {
+          "id": "white-cross",
+          "name": "White cross",
+          "goal": "Make a white cross on top, with each edge matching the center beside it.",
+          "moves": "D' F2 D B R' U2 F U2",
+          "notes": [
+            {
+              "at": 0,
+              "text": "move the white-green edge toward its place next to the green center"
+            },
+            {
+              "at": 1,
+              "text": "put the white-green edge in place, white on top, next to the green center"
+            },
+            {
+              "at": 2,
+              "text": "move the white-red edge toward its place next to the red center"
+            },
+            {
+              "at": 3,
+              "text": "move the white-red edge toward its place next to the red center"
+            },
+            {
+              "at": 4,
+              "text": "put the white-red edge in place, white on top, next to the red center"
+            },
+            {
+              "at": 5,
+              "text": "move the cross out of the way so the white-blue edge can go in; it comes back in a moment"
+            },
+            {
+              "at": 6,
+              "text": "move the white-blue edge toward its place next to the blue center"
+            },
+            {
+              "at": 7,
+              "text": "put the white-blue edge in place next to the blue center, and bring back the cross"
+            }
+          ],
+          "algorithms": [],
+          "pieces": [
+            "white-green edge",
+            "white-red edge",
+            "white-blue edge",
+            "white-orange edge"
+          ]
+        },
+        {
+          "id": "white-corners",
+          "name": "White corners",
+          "goal": "Fill in the white corners to finish the first layer.",
+          "moves": "R' D' R D y' D2 R' D' R D y' R' D' R D y' D2 R' D' R D R' D' R D R' D' R D",
+          "notes": [
+            {
+              "at": 4,
+              "text": "rotate so the white-green-orange corner's place is at front-right"
+            },
+            {
+              "at": 5,
+              "text": "turn the bottom so the white-green-orange corner is below its place"
+            },
+            {
+              "at": 10,
+              "text": "rotate so the white-blue-orange corner's place is at front-right"
+            },
+            {
+              "at": 15,
+              "text": "rotate so the white-blue-red corner's place is at front-right"
+            },
+            {
+              "at": 16,
+              "text": "turn the bottom so the white-blue-red corner is below its place"
+            }
+          ],
+          "algorithms": [
+            {
+              "name": "Corner trigger",
+              "notation": "R' D' R D",
+              "start": 0,
+              "length": 4
+            },
+            {
+              "name": "Corner trigger",
+              "notation": "R' D' R D",
+              "start": 6,
+              "length": 4
+            },
+            {
+              "name": "Corner trigger",
+              "notation": "R' D' R D",
+              "start": 11,
+              "length": 4
+            },
+            {
+              "name": "Corner trigger",
+              "notation": "R' D' R D",
+              "start": 17,
+              "length": 4
+            },
+            {
+              "name": "Corner trigger",
+              "notation": "R' D' R D",
+              "start": 21,
+              "length": 4
+            },
+            {
+              "name": "Corner trigger",
+              "notation": "R' D' R D",
+              "start": 25,
+              "length": 4
+            }
+          ],
+          "pieces": [
+            "white-green-red corner",
+            "white-green-orange corner",
+            "white-blue-red corner",
+            "white-blue-orange corner"
+          ]
+        },
+        {
+          "id": "middle-edges",
+          "name": "Middle layer",
+          "goal": "Rotate the Cube so white is on the bottom, then place the four middle-layer edges.",
+          "moves": "x2 y' U' L' U L U F U' F' y2 U U R U' R' U' F' U F y' U R U' R' U' F' U F y' U' U R U' R' U' F' U F y U U R U' R' U' F' U F",
+          "notes": [
+            {
+              "at": 0,
+              "text": "turn the Cube over so the white center is on the bottom"
+            },
+            {
+              "at": 1,
+              "text": "rotate so the green center is in front, for the green-red edge"
+            },
+            {
+              "at": 10,
+              "text": "rotate so the blue center is in front, for the blue-red edge"
+            },
+            {
+              "at": 11,
+              "text": "turn the top so the blue-red edge is above the blue center"
+            },
+            {
+              "at": 20,
+              "text": "rotate so the green-orange edge is at front-right, to take it out of the wrong place"
+            },
+            {
+              "at": 29,
+              "text": "rotate so the green center is in front, for the green-orange edge"
+            },
+            {
+              "at": 30,
+              "text": "turn the top so the green-orange edge is above the green center"
+            },
+            {
+              "at": 39,
+              "text": "rotate so the orange center is in front, for the blue-orange edge"
+            },
+            {
+              "at": 40,
+              "text": "turn the top so the blue-orange edge is above the orange center"
+            }
+          ],
+          "algorithms": [
+            {
+              "name": "Left insert",
+              "notation": "U' L' U L U F U' F'",
+              "start": 2,
+              "length": 8
+            },
+            {
+              "name": "Right insert",
+              "notation": "U R U' R' U' F' U F",
+              "start": 12,
+              "length": 8
+            },
+            {
+              "name": "Right insert",
+              "notation": "U R U' R' U' F' U F",
+              "start": 21,
+              "length": 8
+            },
+            {
+              "name": "Right insert",
+              "notation": "U R U' R' U' F' U F",
+              "start": 31,
+              "length": 8
+            },
+            {
+              "name": "Right insert",
+              "notation": "U R U' R' U' F' U F",
+              "start": 41,
+              "length": 8
+            }
+          ],
+          "pieces": [
+            "green-red edge",
+            "green-orange edge",
+            "blue-red edge",
+            "blue-orange edge"
+          ]
+        },
+        {
+          "id": "yellow-cross",
+          "name": "Yellow cross",
+          "goal": "Make a yellow cross on top.",
+          "moves": "",
+          "notes": [],
+          "algorithms": [],
+          "pieces": [
+            "yellow-green edge",
+            "yellow-red edge",
+            "yellow-blue edge",
+            "yellow-orange edge"
+          ]
+        },
+        {
+          "id": "yellow-face",
+          "name": "Yellow face",
+          "goal": "Twist the top corners until the whole top is yellow.",
+          "moves": "R U R' U R U2 R' U R U R' U R U2 R'",
+          "notes": [
+            {
+              "at": 7,
+              "text": "turn the top so the one corner with yellow on top is at front-left"
+            }
+          ],
+          "algorithms": [
+            {
+              "name": "Sune",
+              "notation": "R U R' U R U2 R'",
+              "start": 0,
+              "length": 7
+            },
+            {
+              "name": "Sune",
+              "notation": "R U R' U R U2 R'",
+              "start": 8,
+              "length": 7
+            }
+          ],
+          "pieces": [
+            "yellow-green-red corner",
+            "yellow-green-orange corner",
+            "yellow-blue-red corner",
+            "yellow-blue-orange corner"
+          ]
+        },
+        {
+          "id": "yellow-corners",
+          "name": "Yellow corners",
+          "goal": "Move the top corners to their correct spots.",
+          "moves": "U y2 R' F R' B2 R F' R' B2 R2",
+          "notes": [
+            {
+              "at": 0,
+              "text": "turn the top so the yellow-blue-red corner is in place"
+            },
+            {
+              "at": 1,
+              "text": "rotate so the yellow-blue-red corner, which is in place, is at front-left"
+            }
+          ],
+          "algorithms": [
+            {
+              "name": "A-perm",
+              "notation": "R' F R' B2 R F' R' B2 R2",
+              "start": 2,
+              "length": 9
+            }
+          ],
+          "pieces": [
+            "yellow-green-red corner",
+            "yellow-green-orange corner",
+            "yellow-blue-red corner",
+            "yellow-blue-orange corner"
+          ]
+        },
+        {
+          "id": "yellow-edges",
+          "name": "Yellow edges",
+          "goal": "Move the top edges to their correct spots to finish the Cube.",
+          "moves": "R U' R U R U R U' R' U' R2 y R U' R U R U R U' R' U' R2",
+          "notes": [
+            {
+              "at": 11,
+              "text": "rotate so the yellow-blue edge, which is in place, is at the back"
+            }
+          ],
+          "algorithms": [
+            {
+              "name": "U-perm",
+              "notation": "R U' R U R U R U' R' U' R2",
+              "start": 0,
+              "length": 11
+            },
+            {
+              "name": "U-perm",
+              "notation": "R U' R U R U R U' R' U' R2",
+              "start": 12,
+              "length": 11
+            }
+          ],
+          "pieces": [
+            "yellow-green edge",
+            "yellow-red edge",
+            "yellow-blue edge",
+            "yellow-orange edge"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "scramble": "L2 D' B B2 R2 B' U' L L B L B' U' D2 F' R B' R U R2 U D' R2 L2 F2",
+    "moves": "R R2 D2 z2 y' x' z R2 U y D2 y D' D' x2 F2 x' M U' D2 M2 y F' R E2 S y2 M2 B'",
+    "solution": {
+      "solved": false,
+      "stages": [
+        {
+          "id": "white-cross",
+          "name": "White cross",
+          "goal": "Make a white cross on top, with each edge matching the center beside it.",
+          "moves": "x2 U' B' R' U L' U' U R U' B",
+          "notes": [
+            {
+              "at": 0,
+              "text": "turn the Cube over so the white center is on top"
+            },
+            {
+              "at": 1,
+              "text": "put the white-green edge in place, white on top, next to the green center"
+            },
+            {
+              "at": 2,
+              "text": "move the white-blue edge toward its place next to the blue center"
+            },
+            {
+              "at": 3,
+              "text": "put the white-blue edge in place, white on top, next to the blue center"
+            },
+            {
+              "at": 4,
+              "text": "move the cross out of the way so the white-red edge can go in; it comes back in a moment"
+            },
+            {
+              "at": 5,
+              "text": "move the white-red edge toward its place next to the red center"
+            },
+            {
+              "at": 6,
+              "text": "put the white-red edge in place next to the red center, and bring back the cross"
+            },
+            {
+              "at": 7,
+              "text": "move the white-orange edge toward its place; this moves the cross out of the way for now"
+            },
+            {
+              "at": 8,
+              "text": "move the white-orange edge toward its place next to the orange center"
+            },
+            {
+              "at": 9,
+              "text": "bring back the cross"
+            },
+            {
+              "at": 10,
+              "text": "put the white-orange edge in place, white on top, next to the orange center"
+            }
+          ],
+          "algorithms": [],
+          "pieces": [
+            "white-green edge",
+            "white-red edge",
+            "white-blue edge",
+            "white-orange edge"
+          ]
+        },
+        {
+          "id": "white-corners",
+          "name": "White corners",
+          "goal": "Fill in the white corners to finish the first layer.",
+          "moves": "R' D' R D y D R' D' R D y' D' R' D' R D y2 D' R' D' R D R' D' R D R' D' R D R' D' R D R' D' R D y D R' D' R D",
+          "notes": [
+            {
+              "at": 4,
+              "text": "rotate so the white-blue-orange corner's place is at front-right"
+            },
+            {
+              "at": 5,
+              "text": "turn the bottom so the white-blue-orange corner is below its place"
+            },
+            {
+              "at": 10,
+              "text": "rotate so the white-blue-red corner's place is at front-right"
+            },
+            {
+              "at": 11,
+              "text": "turn the bottom so the white-blue-red corner is below its place"
+            },
+            {
+              "at": 16,
+              "text": "rotate so the white-green-orange corner's place is at front-right"
+            },
+            {
+              "at": 17,
+              "text": "turn the bottom so the white-green-orange corner is below its place"
+            },
+            {
+              "at": 38,
+              "text": "rotate so the white-green-red corner's place is at front-right"
+            },
+            {
+              "at": 39,
+              "text": "turn the bottom so the white-green-red corner is below its place"
+            }
+          ],
+          "algorithms": [
+            {
+              "name": "Corner trigger",
+              "notation": "R' D' R D",
+              "start": 0,
+              "length": 4
+            },
+            {
+              "name": "Corner trigger",
+              "notation": "R' D' R D",
+              "start": 6,
+              "length": 4
+            },
+            {
+              "name": "Corner trigger",
+              "notation": "R' D' R D",
+              "start": 12,
+              "length": 4
+            },
+            {
+              "name": "Corner trigger",
+              "notation": "R' D' R D",
+              "start": 18,
+              "length": 4
+            },
+            {
+              "name": "Corner trigger",
+              "notation": "R' D' R D",
+              "start": 22,
+              "length": 4
+            },
+            {
+              "name": "Corner trigger",
+              "notation": "R' D' R D",
+              "start": 26,
+              "length": 4
+            },
+            {
+              "name": "Corner trigger",
+              "notation": "R' D' R D",
+              "start": 30,
+              "length": 4
+            },
+            {
+              "name": "Corner trigger",
+              "notation": "R' D' R D",
+              "start": 34,
+              "length": 4
+            },
+            {
+              "name": "Corner trigger",
+              "notation": "R' D' R D",
+              "start": 40,
+              "length": 4
+            }
+          ],
+          "pieces": [
+            "white-green-red corner",
+            "white-green-orange corner",
+            "white-blue-red corner",
+            "white-blue-orange corner"
+          ]
+        },
+        {
+          "id": "middle-edges",
+          "name": "Middle layer",
+          "goal": "Rotate the Cube so white is on the bottom, then place the four middle-layer edges.",
+          "moves": "x2 U R U' R' U' F' U F U' U' L' U L U F U' F' y2 U' L' U L U F U' F' y U U' L' U L U F U' F'",
+          "notes": [
+            {
+              "at": 0,
+              "text": "turn the Cube over so the white center is on the bottom"
+            },
+            {
+              "at": 9,
+              "text": "turn the top so the blue-orange edge is above the blue center"
+            },
+            {
+              "at": 18,
+              "text": "rotate so the green center is in front, for the green-red edge"
+            },
+            {
+              "at": 27,
+              "text": "rotate so the orange center is in front, for the green-orange edge"
+            },
+            {
+              "at": 28,
+              "text": "turn the top so the green-orange edge is above the orange center"
+            }
+          ],
+          "algorithms": [
+            {
+              "name": "Right insert",
+              "notation": "U R U' R' U' F' U F",
+              "start": 1,
+              "length": 8
+            },
+            {
+              "name": "Left insert",
+              "notation": "U' L' U L U F U' F'",
+              "start": 10,
+              "length": 8
+            },
+            {
+              "name": "Left insert",
+              "notation": "U' L' U L U F U' F'",
+              "start": 19,
+              "length": 8
+            },
+            {
+              "name": "Left insert",
+              "notation": "U' L' U L U F U' F'",
+              "start": 29,
+              "length": 8
+            }
+          ],
+          "pieces": [
+            "green-red edge",
+            "green-orange edge",
+            "blue-red edge",
+            "blue-orange edge"
+          ]
+        },
+        {
+          "id": "yellow-cross",
+          "name": "Yellow cross",
+          "goal": "Make a yellow cross on top.",
+          "moves": "",
+          "notes": [],
+          "algorithms": [],
+          "pieces": [
+            "yellow-green edge",
+            "yellow-red edge",
+            "yellow-blue edge",
+            "yellow-orange edge"
+          ]
+        },
+        {
+          "id": "yellow-face",
+          "name": "Yellow face",
+          "goal": "Twist the top corners until the whole top is yellow.",
+          "moves": "R U R' U R U2 R' U' R U R' U R U2 R' U2 R U R' U R U2 R'",
+          "notes": [
+            {
+              "at": 7,
+              "text": "turn the top so the one corner with yellow on top is at front-left"
+            },
+            {
+              "at": 15,
+              "text": "turn the top so the one corner with yellow on top is at front-left"
+            }
+          ],
+          "algorithms": [
+            {
+              "name": "Sune",
+              "notation": "R U R' U R U2 R'",
+              "start": 0,
+              "length": 7
+            },
+            {
+              "name": "Sune",
+              "notation": "R U R' U R U2 R'",
+              "start": 8,
+              "length": 7
+            },
+            {
+              "name": "Sune",
+              "notation": "R U R' U R U2 R'",
+              "start": 16,
+              "length": 7
+            }
+          ],
+          "pieces": [
+            "yellow-green-red corner",
+            "yellow-green-orange corner",
+            "yellow-blue-red corner",
+            "yellow-blue-orange corner"
+          ]
+        },
+        {
+          "id": "yellow-corners",
+          "name": "Yellow corners",
+          "goal": "Move the top corners to their correct spots.",
+          "moves": "R' F R' B2 R F' R' B2 R2",
+          "notes": [],
+          "algorithms": [
+            {
+              "name": "A-perm",
+              "notation": "R' F R' B2 R F' R' B2 R2",
+              "start": 0,
+              "length": 9
+            }
+          ],
+          "pieces": [
+            "yellow-green-red corner",
+            "yellow-green-orange corner",
+            "yellow-blue-red corner",
+            "yellow-blue-orange corner"
+          ]
+        },
+        {
+          "id": "yellow-edges",
+          "name": "Yellow edges",
+          "goal": "Move the top edges to their correct spots to finish the Cube.",
+          "moves": "R U' R U R U R U' R' U' R2 y R U' R U R U R U' R' U' R2",
+          "notes": [
+            {
+              "at": 11,
+              "text": "rotate so the yellow-green edge, which is in place, is at the back"
+            }
+          ],
+          "algorithms": [
+            {
+              "name": "U-perm",
+              "notation": "R U' R U R U R U' R' U' R2",
+              "start": 0,
+              "length": 11
+            },
+            {
+              "name": "U-perm",
+              "notation": "R U' R U R U R U' R' U' R2",
+              "start": 12,
+              "length": 11
+            }
+          ],
+          "pieces": [
+            "yellow-green edge",
+            "yellow-red edge",
+            "yellow-blue edge",
+            "yellow-orange edge"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "scramble": "D' F' B' D B B D D' U2 D B F B2 B' B' D2 F' R2 R' B L' D D2 F2 U'",
+    "moves": "S2 E M2 F' U B E' F' D2 B2 U F' U' F' D F L' y2 R' D' R D R' D' R D R' D' R D y D' R' D' R D y D2 R' D' R D R' D' R D R' D' R D y D R' D' R D",
+    "solution": {
+      "solved": false,
+      "stages": [
+        {
+          "id": "middle-edges",
+          "name": "Middle layer",
+          "goal": "Rotate the Cube so white is on the bottom, then place the four middle-layer edges.",
+          "moves": "x2 y' U' U' L' U L U F U' F' y2 U U R U' R' U' F' U F y2 U R U' R' U' F' U F U2 U R U' R' U' F' U F y U R U' R' U' F' U F U2 U R U' R' U' F' U F",
+          "notes": [
+            {
+              "at": 0,
+              "text": "turn the Cube over so the white center is on the bottom"
+            },
+            {
+              "at": 1,
+              "text": "rotate so the green center is in front, for the green-red edge"
+            },
+            {
+              "at": 2,
+              "text": "turn the top so the green-red edge is above the green center"
+            },
+            {
+              "at": 11,
+              "text": "rotate so the blue center is in front, for the blue-red edge"
+            },
+            {
+              "at": 12,
+              "text": "turn the top so the blue-red edge is above the blue center"
+            },
+            {
+              "at": 21,
+              "text": "rotate so the green-orange edge, flipped in its place, is at front-right, to take it out"
+            },
+            {
+              "at": 30,
+              "text": "turn the top so the green-orange edge is above the green center"
+            },
+            {
+              "at": 39,
+              "text": "rotate so the blue-orange edge, flipped in its place, is at front-right, to take it out"
+            },
+            {
+              "at": 48,
+              "text": "turn the top so the blue-orange edge is above the orange center"
+            }
+          ],
+          "algorithms": [
+            {
+              "name": "Left insert",
+              "notation": "U' L' U L U F U' F'",
+              "start": 3,
+              "length": 8
+            },
+            {
+              "name": "Right insert",
+              "notation": "U R U' R' U' F' U F",
+              "start": 13,
+              "length": 8
+            },
+            {
+              "name": "Right insert",
+              "notation": "U R U' R' U' F' U F",
+              "start": 22,
+              "length": 8
+            },
+            {
+              "name": "Right insert",
+              "notation": "U R U' R' U' F' U F",
+              "start": 31,
+              "length": 8
+            },
+            {
+              "name": "Right insert",
+              "notation": "U R U' R' U' F' U F",
+              "start": 40,
+              "length": 8
+            },
+            {
+              "name": "Right insert",
+              "notation": "U R U' R' U' F' U F",
+              "start": 49,
+              "length": 8
+            }
+          ],
+          "pieces": [
+            "green-red edge",
+            "green-orange edge",
+            "blue-red edge",
+            "blue-orange edge"
+          ]
+        },
+        {
+          "id": "yellow-cross",
+          "name": "Yellow cross",
+          "goal": "Make a yellow cross on top.",
+          "moves": "U' F R U R' U' F' F R U R' U' F'",
+          "notes": [
+            {
+              "at": 0,
+              "text": "turn the top so the yellow L is at the back and left"
+            }
+          ],
+          "algorithms": [
+            {
+              "name": "Edge flip",
+              "notation": "F R U R' U' F'",
+              "start": 1,
+              "length": 6
+            },
+            {
+              "name": "Edge flip",
+              "notation": "F R U R' U' F'",
+              "start": 7,
+              "length": 6
+            }
+          ],
+          "pieces": [
+            "yellow-green edge",
+            "yellow-red edge",
+            "yellow-blue edge",
+            "yellow-orange edge"
+          ]
+        },
+        {
+          "id": "yellow-face",
+          "name": "Yellow face",
+          "goal": "Twist the top corners until the whole top is yellow.",
+          "moves": "R U R' U R U2 R' U R U R' U R U2 R'",
+          "notes": [
+            {
+              "at": 7,
+              "text": "turn the top so the one corner with yellow on top is at front-left"
+            }
+          ],
+          "algorithms": [
+            {
+              "name": "Sune",
+              "notation": "R U R' U R U2 R'",
+              "start": 0,
+              "length": 7
+            },
+            {
+              "name": "Sune",
+              "notation": "R U R' U R U2 R'",
+              "start": 8,
+              "length": 7
+            }
+          ],
+          "pieces": [
+            "yellow-green-red corner",
+            "yellow-green-orange corner",
+            "yellow-blue-red corner",
+            "yellow-blue-orange corner"
+          ]
+        },
+        {
+          "id": "yellow-corners",
+          "name": "Yellow corners",
+          "goal": "Move the top corners to their correct spots.",
+          "moves": "y2 R' F R' B2 R F' R' B2 R2",
+          "notes": [
+            {
+              "at": 0,
+              "text": "rotate so the yellow-blue-red corner, which is in place, is at front-left"
+            }
+          ],
+          "algorithms": [
+            {
+              "name": "A-perm",
+              "notation": "R' F R' B2 R F' R' B2 R2",
+              "start": 1,
+              "length": 9
+            }
+          ],
+          "pieces": [
+            "yellow-green-red corner",
+            "yellow-green-orange corner",
+            "yellow-blue-red corner",
+            "yellow-blue-orange corner"
+          ]
+        },
+        {
+          "id": "yellow-edges",
+          "name": "Yellow edges",
+          "goal": "Move the top edges to their correct spots to finish the Cube.",
+          "moves": "",
+          "notes": [],
+          "algorithms": [],
+          "pieces": [
+            "yellow-green edge",
+            "yellow-red edge",
+            "yellow-blue edge",
+            "yellow-orange edge"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "scramble": "D' F' B' D B B D D' U2 D B F B2 B' B' D2 F' R2 R' B L' D D2 F2 U'",
+    "moves": "S2 E M2 F' U B E' F' D2 B2 U F' U' F' D F L' y2 R' D' R D R' D' R D R' D' R D y D' R' D' R D y D2 R' D' R D R' D' R D R' D' R D y D R' D' R D x2 y' U' U' L' U L U F U' F' y2 U U R U' R' U' F' U F y2 U R U' R' U' F' U F U2 U R U' R' U' F' U F y U R U' R' U' F' U F U2 U R U' R' U' F' U F U' F R U R' U' F' F R U R' U' F' R U R' U R U2 R' U R U R' U R U2 R' x z' x'",
+    "solution": {
+      "solved": false,
+      "stages": [
+        {
+          "id": "yellow-corners",
+          "name": "Yellow corners",
+          "goal": "Move the top corners to their correct spots.",
+          "moves": "y R' F R' B2 R F' R' B2 R2",
+          "notes": [
+            {
+              "at": 0,
+              "text": "rotate so the yellow-blue-red corner, which is in place, is at front-left"
+            }
+          ],
+          "algorithms": [
+            {
+              "name": "A-perm",
+              "notation": "R' F R' B2 R F' R' B2 R2",
+              "start": 1,
+              "length": 9
+            }
+          ],
+          "pieces": [
+            "yellow-green-red corner",
+            "yellow-green-orange corner",
+            "yellow-blue-red corner",
+            "yellow-blue-orange corner"
+          ]
+        },
+        {
+          "id": "yellow-edges",
+          "name": "Yellow edges",
+          "goal": "Move the top edges to their correct spots to finish the Cube.",
+          "moves": "",
+          "notes": [],
+          "algorithms": [],
+          "pieces": [
+            "yellow-green edge",
+            "yellow-red edge",
+            "yellow-blue edge",
+            "yellow-orange edge"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "scramble": "D' F' B' D B B D D' U2 D B F B2 B' B' D2 F' R2 R' B L' D D2 F2 U'",
+    "moves": "S2 E M2 F' U B E' F' D2 B2 U F' U' F' D F L' y2 R' D' R D R' D' R D R' D' R D y D' R' D' R D y D2 R' D' R D R' D' R D R' D' R D y D R' D' R D x2 y' U' U' L' U L U F U' F' y2 U U R U' R' U' F' U F y2 U R U' R' U' F' U F U2 U R U' R' U' F' U F y U R U' R' U' F' U F U2 U R U' R' U' F' U F U' F R U R' U' F' F R U R' U' F' R U R' U R U2 R' U R U R' U R U2 R' y2 R' F R' B2 R F' R' B2 R2",
+    "solution": {
+      "solved": true
+    }
+  }
+]

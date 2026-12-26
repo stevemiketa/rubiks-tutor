@@ -1,6 +1,7 @@
 // Package cube3x3 is the 3×3 Puzzle's module (ADR 0005). It defines the 3×3
 // on the shared engine in internal/engine; `go generate` writes that
-// definition as JSON for the 3×3's web module in web/src/puzzles/3x3.
+// definition as JSON for the 3×3's web module in web/src/puzzles/3x3. It also
+// holds the 3×3's Method, on the shared Stage machinery in internal/stage.
 //
 // # Stickers
 //
@@ -44,4 +45,13 @@
 // each turned clockwise (no suffix), counterclockwise (') or by a half Turn
 // (2), as seen looking at the Layer's face. M turns as L does, E as D and S
 // as F; x turns as R does, y as U and z as F. There are no wide Turns.
+//
+// # Method
+//
+// Method is the beginner's layer-by-layer Method (ADR 0001) in seven Stages:
+// the white cross (cross.go), the white corners (corners.go), the middle
+// layer (middle.go), then the yellow cross, face, corners and edges
+// (lastlayer.go). Each Stage works on an engine State and tells where a
+// Piece belongs by the centers (slots.go), so its notes hold whichever way
+// the Cube faces.
 package cube3x3

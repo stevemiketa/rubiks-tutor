@@ -4,32 +4,14 @@ import (
 	"github.com/stevemiketa/rubiks-tutor/internal/cube"
 )
 
-// Stages 4 to 7, the last layer. Each starts with white on the bottom, as
-// Stage 3 leaves it, so the yellow layer is on top. Each repeats one
-// Algorithm, setting it up with Turns of the top or rotations about y, until
-// its goal holds; the Algorithms change only the top layer.
+// The Pocket Cube's last-layer Stages, as the 3×3's Stages 5 and 6 are. Each
+// starts with white on the bottom, so the yellow layer is on top. Each repeats
+// one Algorithm, setting it up with Turns of the top or rotations about y,
+// until its goal holds; the Algorithms change only the top layer. The phantom
+// edges never move, so the middle layer and the yellow cross are always done.
 
-// Stage 4, the yellow cross. It counts the top edges with yellow facing up:
-// none, two side by side (an L), two opposite (a line), or all four. It turns
-// the top so a line goes from left to right, or an L is at the back and left,
-// and does the edge flip, until all four face up: a line takes one, an L two,
-// and none three.
-var yellowCross = stageSpec{
-	id:       "yellow-cross",
-	name:     "Yellow cross",
-	goal:     "Make a yellow cross on top.",
-	pieces:   yellowEdgeNames,
-	finished: lastLayerFinished(yellowCrossOnTop),
-	solve:    solveYellowCross,
-}
-
-var edgeFlip = newAlgorithm("Edge flip", "F R U R' U' F'")
-
-// yellowEdgeNames and yellowCornerNames name the last layer's Pieces.
-var (
-	yellowEdgeNames   = pieceNamesWhere(func(p cube.Piece) bool { return p.IsEdge() && p.Has(cube.Yellow) })
-	yellowCornerNames = pieceNamesWhere(func(p cube.Piece) bool { return p.IsCorner() && p.Has(cube.Yellow) })
-)
+// yellowCornerNames names the last layer's corners.
+var yellowCornerNames = pieceNamesWhere(func(p cube.Piece) bool { return p.IsCorner() && p.Has(cube.Yellow) })
 
 // lastLayerFinished returns a Stage's finished check for a last-layer Stage:
 // with white turned to the bottom, the first two layers are done and done
@@ -39,6 +21,12 @@ func lastLayerFinished(done func(cube.Cube) bool) func(cube.Cube) bool {
 		c = c.Apply(whiteRotations(c, whiteDownFrom)...)
 		return firstTwoLayersOnBottom(c) && done(c)
 	}
+}
+
+// firstTwoLayersOnBottom reports whether every Piece of the bottom and middle
+// layers is in place.
+func firstTwoLayersOnBottom(c cube.Cube) bool {
+	return allInPlace(c, func(s cube.Slot) bool { return s.Position[1] <= 0 })
 }
 
 var (
@@ -61,29 +49,6 @@ func countYellowUp(c cube.Cube, slots []cube.Slot) int {
 }
 
 func yellowCrossOnTop(c cube.Cube) bool { return yellowUp(c, topEdges...) }
-
-func solveYellowCross(b *builder) {
-	putWhiteOnBottom(b)
-	for range 3 {
-		c := b.cube
-		if yellowCrossOnTop(c) {
-			return
-		}
-		if countYellowUp(c, topEdges) == 2 {
-			if yellowUp(c, slotUF, slotUB) || yellowUp(c, slotUL, slotUR) {
-				b.setUp('U', func(c cube.Cube) bool { return yellowUp(c, slotUL, slotUR) },
-					"turn the top so the yellow line goes from left to right")
-			} else {
-				b.setUp('U', func(c cube.Cube) bool { return yellowUp(c, slotUB, slotUL) },
-					"turn the top so the yellow L is at the back and left")
-			}
-		}
-		b.use(edgeFlip)
-	}
-	if !yellowCrossOnTop(b.cube) {
-		panic("solver: the edge flip did not make the yellow cross")
-	}
-}
 
 // Stage 5, the yellow face. It counts the top corners with yellow facing up.
 // With one, it turns the top so that corner is at front-left; with none, so
@@ -219,48 +184,5 @@ func cycleCorners(b *builder, turn []cube.Move) {
 	}
 	if topInPlace(b.cube, topCorners) != 4 {
 		panic("solver: the A-perm did not put the yellow corners in place")
-	}
-}
-
-// Stage 7, the yellow edges. With every corner in place, only the top edges
-// are left. If one edge is in place, it rotates the Cube about y so that edge
-// is at the back, where the U-perm leaves it, and repeats the U-perm, which
-// moves the other three round, until they are in place too. If none is, it
-// does the U-perm first, from where it is, which leaves one in place.
-var yellowEdges = stageSpec{
-	id:       "yellow-edges",
-	name:     "Yellow edges",
-	goal:     "Move the top edges to their correct spots to finish the Cube.",
-	pieces:   yellowEdgeNames,
-	finished: lastLayerFinished(func(c cube.Cube) bool { return c.IsSolved() }),
-	solve:    solveYellowEdges,
-}
-
-var uPerm = newAlgorithm("U-perm", "R U' R U R U R U' R' U' R2")
-
-func solveYellowEdges(b *builder) {
-	putWhiteOnBottom(b)
-	if b.cube.IsSolved() {
-		return
-	}
-	if topInPlace(b.cube, topEdges) == 0 {
-		b.use(uPerm)
-	}
-	var name string
-	for _, s := range topEdges {
-		if b.cube.InPlace(s) {
-			name, _ = b.cube.PieceAt(s.Name)
-		}
-	}
-	b.setUp('y', func(c cube.Cube) bool { p, _ := c.PieceAt(slotUB.Name); return p == name },
-		"rotate so the "+name+", which is in place, is at the back")
-	for range 2 {
-		if b.cube.IsSolved() {
-			return
-		}
-		b.use(uPerm)
-	}
-	if !b.cube.IsSolved() {
-		panic("solver: the U-perm did not put the yellow edges in place")
 	}
 }

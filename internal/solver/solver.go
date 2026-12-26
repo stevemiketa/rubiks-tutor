@@ -1,17 +1,25 @@
-// Package solver finds a Solution that follows the beginner's layer-by-layer
+// Package solver finds the Solution for a Puzzle's Cube that follows its
 // Method (ADR 0001): a list of Stages, each with its goal, its Moves (with
 // short notes), the Algorithms it uses and the Pieces it works on.
 //
-// Solving runs the Method's Stages in order as a pipeline. Each Stage starts
-// from the Cube the earlier ones leave and appends its Moves through a
-// builder. A Stage is skipped only if it and every earlier Stage are already
-// finished. The same Cube always gets the same Solution.
+// The 3×3's Method is in its module, internal/puzzles/cube3x3, on the
+// shared Stage machinery in internal/stage (ADR 0005); Solve gives its
+// Solution in the cube model's terms. The rest of this package is the
+// corners-only Pocket Cube from PR #45, until the 2×2 has a module of its
+// own (#57): the three corner Stages of the 3×3's Method, run over the
+// [54]Color model with the edges and centers frozen. It keeps its own copy
+// of the Stage runner and Move builder, because its Moves need the Pocket
+// Cube's semantics and its Solutions hold no Cube rotation.
 package solver
 
 import (
+	"fmt"
 	"slices"
 
 	"github.com/stevemiketa/rubiks-tutor/internal/cube"
+	"github.com/stevemiketa/rubiks-tutor/internal/engine"
+	"github.com/stevemiketa/rubiks-tutor/internal/puzzles/cube3x3"
+	"github.com/stevemiketa/rubiks-tutor/internal/stage"
 )
 
 // Solution is what Solve returns: either Solved, or the Stages that solve the
@@ -51,8 +59,82 @@ type AlgorithmUse struct {
 	Start int
 }
 
-// stageSpec is one Stage of the Method: what it is, how to tell it is
-// finished, and how to do it.
+// Solve returns the Solution for a Puzzle's Cube: the Cube with the 3×3's
+// whole Method, the Pocket Cube with only its corner Stages. A Pocket Cube
+// evolves under corner-only (2x2) Move semantics so its phantom edges and
+// centers stay frozen, and its Solution holds only corner-only face Turns, with
+// no Cube rotation (see [builder]).
+func Solve(c cube.Cube, puzzle cube.Puzzle) Solution {
+	if puzzle == cube.Pocket {
+		return solvePocket(c)
+	}
+	return fromStage(cube3x3.Method().Solve(stateOf(c)))
+}
+
+// stateOf returns c as a State of the 3×3. The cube model's Colors and
+// Stickers are the 3×3 definition's color and Sticker indexes.
+func stateOf(c cube.Cube) engine.State {
+	colors := make([]int, len(c))
+	for s, color := range c {
+		colors[s] = int(color)
+	}
+	st, err := cube3x3.Puzzle().StateOf(colors)
+	if err != nil {
+		panic(err)
+	}
+	return st
+}
+
+// cubeMoves[m] is the 3×3's Move m in the cube model.
+var cubeMoves = func() map[engine.Move]cube.Move {
+	moves := map[engine.Move]cube.Move{}
+	for _, m := range cube3x3.Puzzle().Moves() {
+		cm, err := cube.ParseMove(m.String())
+		if err != nil {
+			panic(fmt.Sprintf("solver: the cube model has no Move %v", m))
+		}
+		moves[m] = cm
+	}
+	return moves
+}()
+
+func cubeMovesOf(ms []engine.Move) []cube.Move {
+	out := make([]cube.Move, len(ms))
+	for i, m := range ms {
+		out[i] = cubeMoves[m]
+	}
+	return out
+}
+
+// fromStage returns a Solution of the 3×3's Method in the cube model's terms.
+func fromStage(s stage.Solution) Solution {
+	if s.Solved {
+		return Solution{Solved: true}
+	}
+	stages := make([]Stage, len(s.Stages))
+	for i, st := range s.Stages {
+		var moves []SolutionMove
+		for _, m := range st.Moves {
+			moves = append(moves, SolutionMove{Move: cubeMoves[m.Move], Note: m.Note})
+		}
+		algorithms := make([]AlgorithmUse, len(st.Algorithms))
+		for j, a := range st.Algorithms {
+			algorithms[j] = AlgorithmUse{Name: a.Name, Moves: cubeMovesOf(a.Moves), Start: a.Start}
+		}
+		stages[i] = Stage{
+			ID:         st.ID,
+			Name:       st.Name,
+			Goal:       st.Goal,
+			Moves:      moves,
+			Algorithms: algorithms,
+			Pieces:     st.Pieces,
+		}
+	}
+	return Solution{Stages: stages}
+}
+
+// stageSpec is one Stage of the Pocket Cube's Method: what it is, how to tell
+// it is finished, and how to do it.
 type stageSpec struct {
 	id, name, goal string
 	pieces         []string
@@ -65,21 +147,15 @@ type stageSpec struct {
 	solve func(b *builder)
 }
 
-// method lists the Method's Stages in order.
-var method = []stageSpec{whiteCross, whiteCorners, middleEdges, yellowCross, yellowFace, yellowCorners, yellowEdges}
-
 // method2x2 is the Method for the Pocket Cube (ADR 0005): only the three
 // Stages that do corner work. The cross and edge Stages do nothing on a 2x2 —
 // its edges and centers are frozen phantoms — so they are left out rather than
 // run to produce no Moves.
 var method2x2 = []stageSpec{whiteCorners, yellowFace, yellowCorners}
 
-// Solve returns the Solution for a Puzzle's Cube: the Cube with the whole
-// beginner Method, the Pocket Cube with only its corner Stages. A Pocket Cube
-// evolves under corner-only (2x2) Move semantics so its phantom edges and
-// centers stay frozen, and its Solution holds only corner-only face Turns, with
-// no Cube rotation (see [newBuilder]).
-func Solve(c cube.Cube, puzzle cube.Puzzle) Solution {
+// solvePocket returns the Solution for a Pocket Cube. A Stage is skipped
+// only if it and every earlier Stage are already finished.
+func solvePocket(c cube.Cube) Solution {
 	if c.IsSolved() {
 		return Solution{Solved: true}
 	}
@@ -89,12 +165,11 @@ func Solve(c cube.Cube, puzzle cube.Puzzle) Solution {
 	// the rotated working Cube the earlier ones leave, and rewrites its Turns
 	// back through every rotation since the first Stage, not only its own.
 	var frame []cube.Move
-	for _, spec := range methodFor(puzzle) {
+	for _, spec := range method2x2 {
 		if len(stages) == 0 && spec.finished(c) {
 			continue
 		}
-		b := newBuilder(c, puzzle)
-		b.frame = frame
+		b := &builder{cube: c, algorithms: []AlgorithmUse{}, frame: frame}
 		spec.solve(b)
 		stages = append(stages, Stage{
 			ID:         spec.id,
@@ -110,60 +185,40 @@ func Solve(c cube.Cube, puzzle cube.Puzzle) Solution {
 	return Solution{Stages: stages}
 }
 
-// methodFor is the Method a Puzzle solves with.
-func methodFor(puzzle cube.Puzzle) []stageSpec {
-	if puzzle == cube.Pocket {
-		return method2x2
-	}
-	return method
-}
-
-// builder collects one Stage's Moves while tracking the Cube they produce.
+// builder collects one Pocket Cube Stage's Moves while tracking the Cube they
+// produce.
 //
-// On the Pocket Cube the Stages still reach for Cube rotations to position
-// Pieces, but a 2x2 Solution must hold only corner-only face Turns. So a Pocket
-// builder evolves its working Cube with pocket semantics (rotations keep the
-// phantom centers and the corner frame together; face Turns freeze the
-// phantoms), records no rotation, and rewrites every face Turn it records into
-// the fixed frame — the Turn that has the same effect once the rotations so far
-// are undone, via [cube.Move.Relabel]. Replaying the recorded Turns with
+// The Stages still reach for Cube rotations to position Pieces, but a 2x2
+// Solution must hold only corner-only face Turns. So the builder evolves its
+// working Cube with pocket semantics (rotations keep the phantom centers and
+// the corner frame together; face Turns freeze the phantoms), records no
+// rotation, and rewrites every face Turn it records into the fixed frame —
+// the Turn that has the same effect once the rotations so far are undone, via
+// [cube.Move.Relabel]. Replaying the recorded Turns with
 // [cube.Cube.ApplyPocket] from the original Cube then reaches the same solved
 // state, with no rotation and the phantoms frozen throughout.
 type builder struct {
 	cube       cube.Cube
 	moves      []SolutionMove
 	algorithms []AlgorithmUse
-	// pocket is set for a Pocket Cube Solve: it turns on the rewriting above.
-	pocket bool
-	// frame is the Cube rotations made so far, in order, when pocket is set.
-	// A recorded Turn is relabeled back through these, newest first.
+	// frame is the Cube rotations made so far, in order. A recorded Turn is
+	// relabeled back through these, newest first.
 	frame []cube.Move
 }
 
-// newBuilder starts a builder for a Puzzle, from Cube c.
-func newBuilder(c cube.Cube, puzzle cube.Puzzle) *builder {
-	return &builder{cube: c, algorithms: []AlgorithmUse{}, pocket: puzzle == cube.Pocket}
-}
-
-// apply returns the Cube after one Move, under the builder's Puzzle semantics:
-// pocket semantics for the Pocket Cube — a face Turn freezes the phantoms, a
-// rotation turns the whole Cube — and ordinary semantics otherwise.
+// apply returns the Cube after one Move, under pocket semantics: a face Turn
+// freezes the phantoms, and a rotation turns the whole Cube.
 func (b *builder) apply(c cube.Cube, m cube.Move) cube.Cube {
-	if b.pocket && !m.IsRotation() {
+	if !m.IsRotation() {
 		return c.ApplyPocket(m)
 	}
 	return c.Apply(m)
 }
 
-// record appends m with its note, rewritten into the fixed frame for a Pocket
-// Cube: a rotation is swallowed into the frame and recorded nothing; a face
-// Turn is relabeled back through the frame so the recorded sequence holds no
-// rotation. Off the Pocket Cube it records m unchanged.
+// record appends m with its note, rewritten into the fixed frame: a rotation
+// is swallowed into the frame and recorded nothing; a face Turn is relabeled
+// back through the frame so the recorded sequence holds no rotation.
 func (b *builder) record(m cube.Move, note string) {
-	if !b.pocket {
-		b.moves = append(b.moves, SolutionMove{Move: m, Note: note})
-		return
-	}
 	if m.IsRotation() {
 		b.frame = append(b.frame, m)
 		return
@@ -198,9 +253,9 @@ func newAlgorithm(name, notation string) algorithm {
 }
 
 // use appends one use of an Algorithm: its Moves, which get no notes, and a
-// record of where in the Stage's Moves they start. On the Pocket Cube the
-// recorded Moves are the Algorithm's Moves rewritten into the fixed frame, so
-// the Algorithm card matches what the Solution shows.
+// record of where in the Stage's Moves they start. The recorded Moves are the
+// Algorithm's Moves rewritten into the fixed frame, so the Algorithm card
+// matches what the Solution shows.
 func (b *builder) use(a algorithm) {
 	start := len(b.moves)
 	recorded := make([]cube.Move, 0, len(a.moves))
@@ -234,9 +289,9 @@ func (b *builder) setUp(letter cube.Letter, ready func(cube.Cube) bool, note str
 func cheapest[T any](b *builder, items []T, do func(*builder, T)) int {
 	best, bestCost := -1, 0
 	for i, item := range items {
-		// The trial mirrors b's Puzzle semantics and current frame, so a
-		// Pocket Cube trial counts and rewrites Moves the same way b would.
-		trial := &builder{cube: b.cube, pocket: b.pocket, frame: slices.Clone(b.frame)}
+		// The trial starts from b's current frame, so it counts and rewrites
+		// Moves the same way b would.
+		trial := &builder{cube: b.cube, frame: slices.Clone(b.frame)}
 		do(trial, item)
 		if cost := len(trial.moves); best < 0 || cost < bestCost {
 			best, bestCost = i, cost
@@ -246,13 +301,12 @@ func cheapest[T any](b *builder, items []T, do func(*builder, T)) int {
 }
 
 // putWhiteOnTop appends the Cube rotations, if any, that bring the white
-// center to the top. Stages 1 and 2 start with it, so the first of them that
-// isn't skipped turns white to the top.
+// center to the top. Stage 2 starts with it.
 func putWhiteOnTop(b *builder) { putWhite(b, whiteUpFrom, "on top") }
 
 // putWhiteOnBottom appends the Cube rotations, if any, that bring the white
-// center to the bottom. Stage 3 and later start with it: after Stage 2 it is
-// the x2 that turns the Cube over.
+// center to the bottom. The last-layer Stages start with it: after Stage 2
+// it is the x2 that turns the Cube over.
 func putWhiteOnBottom(b *builder) { putWhite(b, whiteDownFrom, "on the bottom") }
 
 func putWhite(b *builder, from [6]string, where string) {
