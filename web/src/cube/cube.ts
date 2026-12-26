@@ -30,6 +30,11 @@ export class Cube {
     return new Cube(PUZZLE.parseState(state))
   }
 
+  /** The Cube as a State of the 3×3 on the shared engine, which the scene draws. */
+  get state(): State {
+    return this.#state
+  }
+
   /** The color of a Sticker. */
   at(sticker: Sticker): Color {
     const color = COLORS[this.#state.colors[sticker] ?? -1]
