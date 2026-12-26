@@ -88,11 +88,11 @@ func edge(v, w string) piece {
 func (p piece) position() engine.Vec {
 	switch p.kind {
 	case "tip":
-		return scale(vertices[p.a], 2.0/3)
+		return vertices[p.a].Scale(2.0 / 3)
 	case "center":
-		return scale(vertices[p.a], 1.0/3)
+		return vertices[p.a].Scale(1.0 / 3)
 	default:
-		return scale(add(vertices[p.a], vertices[p.b]), 1.0/3)
+		return vertices[p.a].Add(vertices[p.b]).Scale(1.0 / 3)
 	}
 }
 
@@ -116,16 +116,14 @@ func Definition() engine.Definition {
 	var pieceOf []piece // pieceOf[s] is the Piece Sticker s is on
 	for _, f := range faces {
 		a, b, c := vertices[f.corners[0]], vertices[f.corners[1]], vertices[f.corners[2]]
-		normal := unit(add(a, b, c)) // away from the fourth vertex
+		normal := unit(a.Add(b).Add(c)) // away from the fourth vertex
 		def.Faces = append(def.Faces, engine.Face{Name: f.name, Normal: normal, Color: f.color})
 		for k := range 3 {
 			corner, next, other := f.corners[k], f.corners[(k+1)%3], f.corners[(k+2)%3]
 			for _, sticker := range stickersByCorner {
-				position := add(
-					scale(vertices[corner], sticker.weights[0]),
-					scale(vertices[next], sticker.weights[1]),
-					scale(vertices[other], sticker.weights[2]),
-				)
+				position := vertices[corner].Scale(sticker.weights[0]).
+					Add(vertices[next].Scale(sticker.weights[1])).
+					Add(vertices[other].Scale(sticker.weights[2]))
 				def.Stickers = append(def.Stickers, engine.Sticker{Face: f.name, Position: position, Normal: normal})
 				pieceOf = append(pieceOf, sticker.piece(corner, next))
 			}
@@ -147,7 +145,7 @@ func Definition() engine.Definition {
 		axis := vertices[l.vertex]
 		layer := engine.Layer{Name: l.name, Axis: axis, Angles: []int{120, -120}}
 		for i, piece := range def.Pieces {
-			if dot(piece.Position, axis) > l.cut {
+			if piece.Position.Dot(axis) > l.cut {
 				layer.Pieces = append(layer.Pieces, i)
 			}
 		}
@@ -185,18 +183,4 @@ var puzzle = func() *engine.Puzzle {
 // Puzzle returns the Pyraminx on the engine.
 func Puzzle() *engine.Puzzle { return puzzle }
 
-func add(vs ...engine.Vec) engine.Vec {
-	var sum engine.Vec
-	for _, v := range vs {
-		for i := range sum {
-			sum[i] += v[i]
-		}
-	}
-	return sum
-}
-
-func scale(v engine.Vec, k float64) engine.Vec { return engine.Vec{v[0] * k, v[1] * k, v[2] * k} }
-
-func dot(a, b engine.Vec) float64 { return a[0]*b[0] + a[1]*b[1] + a[2]*b[2] }
-
-func unit(v engine.Vec) engine.Vec { return scale(v, 1/math.Sqrt(dot(v, v))) }
+func unit(v engine.Vec) engine.Vec { return v.Scale(1 / math.Sqrt(v.Dot(v))) }

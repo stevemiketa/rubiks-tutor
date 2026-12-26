@@ -35,7 +35,7 @@ func TestItHasFourTriangularFaces(t *testing.T) {
 	// whose normals each meet at an angle whose cosine is -1/3.
 	for i, a := range def.Faces {
 		for _, b := range def.Faces[:i] {
-			if got := dot(a.Normal, b.Normal); math.Abs(got+1.0/3) > 1e-9 {
+			if got := a.Normal.Dot(b.Normal); math.Abs(got+1.0/3) > 1e-9 {
 				t.Errorf("faces %s and %s: normals' dot product %v; want -1/3", b.Name, a.Name, got)
 			}
 		}
@@ -56,7 +56,7 @@ func TestItHasFourTriangularFaces(t *testing.T) {
 			if s.Normal != f.Normal {
 				t.Errorf("face %s: Sticker %d faces %v; want the face's normal %v", f.Name, i, s.Normal, f.Normal)
 			}
-			if d, d0 := dot(s.Position, f.Normal), dot(on[0].Position, f.Normal); math.Abs(d-d0) > 1e-9 {
+			if d, d0 := s.Position.Dot(f.Normal), on[0].Position.Dot(f.Normal); math.Abs(d-d0) > 1e-9 {
 				t.Errorf("face %s: Sticker %d is %v out along the normal, but Sticker 0 is %v", f.Name, i, d, d0)
 			}
 		}
@@ -177,5 +177,3 @@ func sameAngles(a, b []int) bool {
 	slices.Sort(b)
 	return slices.Equal(a, b)
 }
-
-func dot(a, b engine.Vec) float64 { return a[0]*b[0] + a[1]*b[1] + a[2]*b[2] }

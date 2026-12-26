@@ -7,9 +7,15 @@ import "math"
 // and z toward F, as three.js does with the camera in front of F.
 type Vec [3]float64
 
-func (a Vec) add(b Vec) Vec       { return Vec{a[0] + b[0], a[1] + b[1], a[2] + b[2]} }
-func (a Vec) scale(k float64) Vec { return Vec{a[0] * k, a[1] * k, a[2] * k} }
-func (a Vec) dot(b Vec) float64   { return a[0]*b[0] + a[1]*b[1] + a[2]*b[2] }
+// Add returns a+b.
+func (a Vec) Add(b Vec) Vec { return Vec{a[0] + b[0], a[1] + b[1], a[2] + b[2]} }
+
+// Scale returns a scaled by k.
+func (a Vec) Scale(k float64) Vec { return Vec{a[0] * k, a[1] * k, a[2] * k} }
+
+// Dot returns the dot product of a and b.
+func (a Vec) Dot(b Vec) float64 { return a[0]*b[0] + a[1]*b[1] + a[2]*b[2] }
+
 func (a Vec) cross(b Vec) Vec {
 	return Vec{a[1]*b[2] - a[2]*b[1], a[2]*b[0] - a[0]*b[2], a[0]*b[1] - a[1]*b[0]}
 }
@@ -28,5 +34,5 @@ func (a Vec) near(b Vec) bool {
 func rotate(v, axis Vec, degrees int) Vec {
 	theta := float64(degrees) * math.Pi / 180
 	cos, sin := math.Cos(theta), math.Sin(theta)
-	return v.scale(cos).add(axis.cross(v).scale(-sin)).add(axis.scale(axis.dot(v) * (1 - cos)))
+	return v.Scale(cos).Add(axis.cross(v).Scale(-sin)).Add(axis.Scale(axis.Dot(v) * (1 - cos)))
 }

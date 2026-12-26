@@ -57,7 +57,7 @@ var faceOf, opposite = func() ([]int, []int) {
 	}
 	opposite := make([]int, len(def.Faces))
 	for f, face := range def.Faces {
-		opposite[f] = slices.IndexFunc(def.Faces, func(g engine.Face) bool { return add(g.Normal, face.Normal) == engine.Vec{} })
+		opposite[f] = slices.IndexFunc(def.Faces, func(g engine.Face) bool { return g.Normal.Add(face.Normal) == engine.Vec{} })
 	}
 	return faceOf, opposite
 }()
