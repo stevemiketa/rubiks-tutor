@@ -95,18 +95,20 @@ export function invert(moves: readonly Move[]): Move[] {
 
 /**
  * A Puzzle's state: the color of each of its Stickers as currently seen.
- * States are values: apply returns a new one. Compare two with equals or
- * toString.
+ * States are values: apply returns a new one. Compare two with toString.
  */
 export class State {
   /** The color of each Sticker, as an index into the definition's colors, by Sticker index. */
   readonly colors: readonly number[]
   readonly #tables: Tables
 
-  /** States come from their Puzzle, or from applying Moves to another State; there's no making one directly. */
-  constructor(tables: Tables, colors: readonly number[]) {
+  /**
+   * States come from their Puzzle, or from applying Moves to another State;
+   * there's no making one directly. The State keeps colors, and freezes it.
+   */
+  constructor(tables: Tables, colors: number[]) {
     this.#tables = tables
-    this.colors = Object.freeze([...colors])
+    this.colors = Object.freeze(colors)
   }
 
   /** The Puzzle the State belongs to. */
@@ -118,15 +120,17 @@ export class State {
   apply(moves: readonly Move[]): State {
     if (moves.length === 0) return this
     let current = this.colors
+    let next: number[] = []
     for (const move of moves) {
       if (move.puzzle !== this.puzzle) throw new RangeError(`engine: applying ${move.name}, a Move of another Puzzle`)
-      const next = new Array<number>(current.length)
-      move.perm.forEach((to, from) => {
-        next[to] = current[from] as number
+      const from = current
+      next = new Array<number>(from.length)
+      move.perm.forEach((to, s) => {
+        next[to] = from[s] as number
       })
       current = next
     }
-    return new State(this.#tables, current)
+    return new State(this.#tables, next)
   }
 
   /** Whether every face is a single color, whichever color that is, so a Puzzle rotation never unsolves a Puzzle. */
@@ -272,7 +276,7 @@ export class Puzzle {
     colors.forEach((c, s) => {
       if (definition.colors[c] === undefined) throw new RangeError(`engine: Sticker ${s} has unknown color ${c}`)
     })
-    return new State(this.#tables, colors)
+    return new State(this.#tables, [...colors])
   }
 
   /**
