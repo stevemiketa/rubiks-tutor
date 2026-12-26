@@ -265,21 +265,6 @@ export class Puzzle {
   }
 
   /**
-   * The State in which each Sticker s has color colors[s], an index into the
-   * definition's colors. Throws unless there is one known color per Sticker.
-   */
-  stateOf(colors: readonly number[]): State {
-    const { definition } = this.#tables
-    if (colors.length !== definition.stickers.length) {
-      throw new RangeError(`engine: ${colors.length} colors for ${definition.stickers.length} Stickers`)
-    }
-    colors.forEach((c, s) => {
-      if (definition.colors[c] === undefined) throw new RangeError(`engine: Sticker ${s} has unknown color ${c}`)
-    })
-    return new State(this.#tables, [...colors])
-  }
-
-  /**
    * Parses a state in the format State.toString prints. It checks the
    * format, not whether Moves can reach the state. Throws an Error.
    */
