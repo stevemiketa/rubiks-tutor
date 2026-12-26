@@ -59,8 +59,6 @@ export interface PieceShape {
   readonly position: Vec
   /** How much it is scaled, with its Stickers and the selection marker on them: 1 draws its shapes as they are. */
   readonly scale: number
-  /** Whether it is drawn. A hidden Piece still turns with its Layers, and its Stickers can still be hit. */
-  readonly visible: boolean
 }
 
 /** How the 3D view draws one Sticker, in its Piece's frame: from the Piece's center, before the Piece's scale. */

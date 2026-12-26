@@ -16,7 +16,6 @@ describe('the 3x3’s Look', () => {
   it('places every Piece on the unit grid at its Slot, unchanged', () => {
     SLOTS.forEach((slot, p) => {
       expect(pieces[p]?.position).toEqual(slot.position)
-      expect(pieces[p]?.visible).toBe(true)
     })
   })
 
@@ -24,6 +23,5 @@ describe('the 3x3’s Look', () => {
     const sizes = new Set(pieces.map(sizeOf))
     expect(pieces).toHaveLength(26)
     expect(sizes.size).toBe(1)
-    expect(pieces.every((p) => p.visible)).toBe(true)
   })
 })
