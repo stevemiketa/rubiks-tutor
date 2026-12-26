@@ -1,15 +1,16 @@
 // Asking the server for a Solution: POST /api/solve.
-import { DEFAULT_PUZZLE, formatMoves, puzzleWireType, type Move, type Puzzle } from '../cube/index.ts'
+import { formatMoves, type Move } from '../cube/index.ts'
+import { DEFAULT_PUZZLE, type PuzzleId } from '../puzzles/registry.ts'
 import { parseSolveResponse, type SolveResult } from './solution.ts'
 
 /**
  * Finds the Solution for the Cube a Scramble and a Move history produce on a
- * Puzzle, defaulting to the 3x3. A Pocket Cube ('pocket') is sent as type
- * '2x2', so the server solves its corners only. Rejects if it can't: with a
+ * Puzzle, defaulting to the 3x3. The Puzzle's id is the request's type, so
+ * the server solves it with that Puzzle's Method. Rejects if it can't: with a
  * SolveRefused when asking again with the same Moves can't help, and with any
  * other error when it might.
  */
-export type Solver = (scramble: readonly Move[], moves: readonly Move[], puzzle?: Puzzle) => Promise<SolveResult>
+export type Solver = (scramble: readonly Move[], moves: readonly Move[], puzzle?: PuzzleId) => Promise<SolveResult>
 
 /**
  * The server refused a Solve, with an HTTP status that asking again with the
@@ -38,7 +39,7 @@ export const requestSolve: Solver = async (scramble, moves, puzzle = DEFAULT_PUZ
     body: JSON.stringify({
       scramble: formatMoves(scramble),
       moves: formatMoves(moves),
-      type: puzzleWireType(puzzle),
+      type: puzzle,
     }),
   })
   if (response.status >= 400 && response.status < 500 && !RETRYABLE.has(response.status)) {

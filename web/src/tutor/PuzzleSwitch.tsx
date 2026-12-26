@@ -1,22 +1,20 @@
 import { useId } from 'react'
-import { isPuzzle, type Puzzle } from '../cube/index.ts'
-
-/** Each Puzzle's name, in the order the switch lists them. */
-const LABELS: Readonly<Record<Puzzle, string>> = { cube: '3×3 Cube', pocket: '2×2 Pocket Cube' }
+import { PUZZLE_IDS, isPuzzleId, puzzleOf, type PuzzleId } from '../puzzles/registry.ts'
 
 /**
- * The in-tutor Puzzle switch: picking another Puzzle starts a fresh Session of
- * it; picking the one being solved starts a new Scramble. It is disabled while
- * the Scramble plays or a share link opens.
+ * The in-tutor Puzzle switch, listing every registered Puzzle by name:
+ * picking another Puzzle starts a fresh Session of it; picking the one being
+ * solved starts a new Scramble. It is disabled while the Scramble plays or a
+ * share link opens.
  */
 export function PuzzleSwitch({
   puzzle,
   disabled,
   onSwitch,
 }: {
-  puzzle: Puzzle
+  puzzle: PuzzleId
   disabled?: boolean
-  onSwitch: (puzzle: Puzzle) => void
+  onSwitch: (puzzle: PuzzleId) => void
 }) {
   const id = useId()
   return (
@@ -28,12 +26,12 @@ export function PuzzleSwitch({
         disabled={disabled}
         onChange={(event) => {
           const chosen = event.currentTarget.value
-          if (isPuzzle(chosen)) onSwitch(chosen)
+          if (isPuzzleId(chosen)) onSwitch(chosen)
         }}
       >
-        {Object.entries(LABELS).map(([value, label]) => (
-          <option key={value} value={value}>
-            {label}
+        {PUZZLE_IDS.map((id) => (
+          <option key={id} value={id}>
+            {puzzleOf(id).name}
           </option>
         ))}
       </select>

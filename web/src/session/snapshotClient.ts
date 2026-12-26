@@ -1,6 +1,6 @@
 // Sharing through the server: POST /api/snapshots saves a Snapshot, and
 // GET /api/snapshots/{id} opens one.
-import { puzzleFromWireType, puzzleWireType } from '../cube/index.ts'
+import { puzzleOfType } from '../puzzles/registry.ts'
 import type { Snapshot } from './session.ts'
 import type { SharedSnapshot, SnapshotClient } from './sharing.ts'
 
@@ -10,11 +10,11 @@ export const snapshotApi: SnapshotClient = {
     const response = await call('/api/snapshots', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      // type is '3x3' or '2x2' on the wire; a missing one is the 3x3 (ADR 0005).
+      // type is the Puzzle's id; a missing one is the 3x3 (ADR 0005).
       body: JSON.stringify({
         scramble: snapshot.scramble,
         moves: snapshot.moves,
-        type: puzzleWireType(puzzleFromWireType(snapshot.type)),
+        type: puzzleOfType(snapshot.type),
       }),
     })
     if (response.status === 429) throw new Error(tooManyShares(response.headers.get('Retry-After')))
@@ -31,7 +31,7 @@ export const snapshotApi: SnapshotClient = {
     const { scramble, moves, type } = (await response.json()) as Partial<Record<string, unknown>>
     if (typeof scramble !== 'string' || typeof moves !== 'string') throw new Error(unexpected)
     // A Snapshot saved before 2x2 support has no type: it reads as the 3x3.
-    return { scramble, moves, type: puzzleWireType(puzzleFromWireType(type)) }
+    return { scramble, moves, type: puzzleOfType(type) }
   },
 }
 

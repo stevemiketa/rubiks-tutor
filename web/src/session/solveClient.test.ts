@@ -19,7 +19,7 @@ describe('requestSolve', () => {
     const { fetch, calls } = recordingFetch()
     vi.stubGlobal('fetch', fetch)
 
-    await requestSolve(parseMoves('R U'), parseMoves("F'"), 'cube')
+    await requestSolve(parseMoves('R U'), parseMoves("F'"), '3x3')
 
     expect(calls).toHaveLength(1)
     expect(calls[0]?.url).toBe('/api/solve')
@@ -30,7 +30,7 @@ describe('requestSolve', () => {
     const { fetch, calls } = recordingFetch()
     vi.stubGlobal('fetch', fetch)
 
-    await requestSolve(parseMoves('R U'), [], 'pocket')
+    await requestSolve(parseMoves('R U'), [], '2x2')
 
     expect(calls[0]?.body).toMatchObject({ type: '2x2' })
   })

@@ -484,8 +484,8 @@ describe('saving a loaded Solution in browser storage', () => {
     new SessionStore(storage).save(Session.start(parseMoves('R U')).loadSolution(solution).stepForward().setSpeed(4))
 
     expect(JSON.parse([...storage.items.values()][0] ?? '')).toEqual({
-      version: 5,
-      puzzle: 'cube',
+      version: 6,
+      puzzle: '3x3',
       scramble: 'R U',
       history: '',
       undone: '',
@@ -495,7 +495,7 @@ describe('saving a loaded Solution in browser storage', () => {
   })
 
   const saved = (solution: unknown): string =>
-    JSON.stringify({ version: 5, puzzle: 'cube', scramble: 'R U', history: '', undone: '', solution, snapshotId: null })
+    JSON.stringify({ version: 6, puzzle: '3x3', scramble: 'R U', history: '', undone: '', solution, snapshotId: null })
   const stage = { id: 'white-cross', name: 'W', goal: 'g', moves: "U' R'", notes: [], algorithms: [], pieces: [] }
   const good = { stages: [stage], position: 1, speed: 1, autoPause: true, stale: false }
 

@@ -1,12 +1,10 @@
-import type { Puzzle } from '../cube/index.ts'
-import { LOOK } from '../puzzles/3x3/look.ts'
-import { Notation } from '../puzzles/3x3/Notation.tsx'
-import { POCKET_LOOK } from '../puzzles/3x3/pocketLook.ts'
+import type { PuzzleId } from '../puzzles/registry.ts'
+import { viewOf } from '../puzzles/views.ts'
 import { navigate } from '../routing/navigation.ts'
 import { Link } from '../routing/Link.tsx'
-import type { Look } from '../scene/look.ts'
+import { pathOf } from '../routing/route.ts'
 import { PuzzleView } from '../scene/PuzzleView.tsx'
-import { isSelectable } from '../session/index.ts'
+import { isSelectable, snapRotations } from '../session/index.ts'
 import { MoveHistory } from '../tutor/MoveHistory.tsx'
 import { NotationSheet } from '../tutor/NotationSheet.tsx'
 import { PuzzleSwitch } from '../tutor/PuzzleSwitch.tsx'
@@ -20,31 +18,28 @@ import { TurnControls } from '../tutor/TurnControls.tsx'
 import { useSnapshotAddress } from '../tutor/useSnapshotAddress.ts'
 import { useTutor } from '../tutor/useTutor.ts'
 
-// The path the address bar shows for a Puzzle, so the in-tutor switch keeps the
-// URL honest (the page stays mounted, so this doesn't reload it).
-const PATH_FOR: Readonly<Record<Puzzle, string>> = { cube: '/app', pocket: '/app/2x2' }
-
-// How each Puzzle looks, from its web module.
-const LOOK_OF: Readonly<Record<Puzzle, Look>> = { cube: LOOK, pocket: POCKET_LOOK }
-
 // snapshotId is set when the tutor was opened from a share link, which
 // opens that Snapshot. puzzle is the Puzzle the route asks a new Session to
-// solve (the 3x3 by default, the Pocket Cube at /app/2x2). The page stays
-// mounted when the address switches between /app and a share link, so both
-// are read only once.
-export function TutorPage({ snapshotId, puzzle }: { snapshotId?: string; puzzle?: Puzzle }) {
+// solve (the 3x3 at /app, and each Puzzle at /app/<id>). The page stays
+// mounted when the address switches between a Puzzle's address and a share
+// link, so both are read only once. Everything that differs between Puzzles
+// comes from the Session's Puzzle's registry entries.
+export function TutorPage({ snapshotId, puzzle }: { snapshotId?: string; puzzle?: PuzzleId }) {
   const { tutor, state } = useTutor(snapshotId, puzzle)
   const { session, opening } = state
-  useSnapshotAddress(state.snapshotId, PATH_FOR[session.puzzle])
+  const { look, Notation } = viewOf(session.puzzle)
+  // The address bar shows the Puzzle's own address, so the in-tutor switch
+  // keeps it honest (the page stays mounted, so this doesn't reload it).
+  useSnapshotAddress(state.snapshotId, pathOf(session.puzzle))
   const solved = session.isSolved()
   // Moves, Solve and Share wait for the Scramble and for a share link's Snapshot.
   const waiting = state.scrambling || opening !== undefined
 
   // Switching Puzzle starts a fresh Session of it and points the address bar at
   // its route; staying on the same Puzzle is just a new Scramble.
-  function switchPuzzle(next: Puzzle) {
+  function switchPuzzle(next: PuzzleId) {
     tutor.newPuzzle(next)
-    if (next !== session.puzzle) navigate(PATH_FOR[next])
+    if (next !== session.puzzle) navigate(pathOf(next))
   }
 
   return (
@@ -62,7 +57,6 @@ export function TutorPage({ snapshotId, puzzle }: { snapshotId?: string; puzzle?
             onShare={() => void tutor.share()}
             onClose={() => tutor.closeShare()}
           />
-          {/* The corners-only 2×2 shows the 3×3's sheet too, until #63 removes it. */}
           <NotationSheet>
             <Notation />
           </NotationSheet>
@@ -81,13 +75,14 @@ export function TutorPage({ snapshotId, puzzle }: { snapshotId?: string; puzzle?
           <div className="tutor-stage">
             <PuzzleView
               // A fresh PuzzleView per Puzzle, so its model is built from the
-              // right Look (the 3x3 grid or the true 2x2x2).
+              // Puzzle's own Look.
               key={session.puzzle}
-              look={LOOK_OF[session.puzzle]}
+              look={look}
               queue={tutor.queue}
               selected={state.selected}
               onSelect={(sticker) => tutor.select(sticker)}
               selectable={(sticker) => isSelectable(sticker, session.puzzle)}
+              snapRotations={(orientation) => snapRotations(orientation, session.puzzle)}
               onRotate={(rotations) => tutor.recordDrag(rotations)}
               // The Pieces of the Stage Playback is in, until the Cube is solved.
               highlighted={solved ? undefined : session.teaching?.stage.pieces}
@@ -123,8 +118,13 @@ export function TutorPage({ snapshotId, puzzle }: { snapshotId?: string; puzzle?
               onClose={() => tutor.closeSolution()}
               playback={tutor}
             />
-            <TurnControls selected={state.selected} disabled={waiting} onTurn={(direction) => tutor.turn(direction)} />
-            <RotateControls disabled={waiting} onRotate={(direction) => tutor.rotate(direction)} />
+            <TurnControls
+              puzzle={session.puzzle}
+              selected={state.selected}
+              disabled={waiting}
+              onTurn={(direction) => tutor.turn(direction)}
+            />
+            <RotateControls puzzle={session.puzzle} disabled={waiting} onRotate={(direction) => tutor.rotate(direction)} />
             <MoveHistory
               moves={session.history}
               canUndo={session.canUndo && !waiting}

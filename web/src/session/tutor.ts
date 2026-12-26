@@ -4,8 +4,8 @@
 // animates. It starts new Sessions, asks the solver for Solutions, plays them
 // back, shares Sessions, opens share links, and saves the Session after every
 // change. React reads it through useSyncExternalStore; nothing here renders.
-import { Cube, DEFAULT_PUZZLE, formatMove, inverse, isRotation, type Move, type Puzzle, type Sticker } from '../cube/index.ts'
-import { generatePocketScramble, generateScramble } from '../puzzles/3x3/scramble.ts'
+import { Cube, formatMove, inverse, isRotation, type Move, type Sticker } from '../cube/index.ts'
+import { DEFAULT_PUZZLE, puzzleOf, type PuzzleId } from '../puzzles/registry.ts'
 import {
   commandForKey,
   isSelectable,
@@ -18,7 +18,7 @@ import {
   type RotationDirection,
 } from './controls.ts'
 import { MoveQueue, moveDuration } from './moveQueue.ts'
-import { SCRAMBLE_TURN_MS, type ScrambleRules } from './scramble.ts'
+import { SCRAMBLE_TURN_MS } from './scramble.ts'
 import { Session, type PlaybackSpeed } from './session.ts'
 import type { SessionStore } from './sessionStore.ts'
 import type { Opening, Sharing, SnapshotClient } from './sharing.ts'
@@ -75,11 +75,11 @@ export interface TutorState {
 /** Where a Tutor saves its Session and how it starts new ones. Every option has a default. */
 export interface TutorOptions {
   /**
-   * Which Puzzle a new Session solves: the 3x3 ('cube', the default) or the
-   * Pocket Cube ('pocket'). A Session opened from the store or a share link
+   * Which Puzzle a new Session solves, by its id: the 3x3 ('3x3') unless
+   * another is asked for. A Session opened from the store or a share link
    * keeps its own puzzle; this only decides what newScramble starts.
    */
-  readonly puzzle?: Puzzle
+  readonly puzzle?: PuzzleId
   /** Where the Session is saved after every change, and restored from by open. Omit to save nothing. */
   readonly store?: SessionStore
   /** Random numbers in [0, 1) for new Scrambles. Math.random by default. */
@@ -154,7 +154,7 @@ export class Tutor {
       return new Tutor(saved, options)
     }
     // Seed the Tutor with the puzzle it will scramble, so its MoveQueue applies
-    // the Scramble the same way the Session does (corner-only for a Pocket Cube).
+    // the Scramble the same way the Session does.
     const tutor = new Tutor(Session.start([], options.puzzle ?? DEFAULT_PUZZLE), options)
     tutor.#startNew()
     return tutor
@@ -187,7 +187,7 @@ export class Tutor {
    * so it confirms before discarding Moves; a genuine switch is a deliberate
    * reset and starts at once.
    */
-  newPuzzle(puzzle: Puzzle): void {
+  newPuzzle(puzzle: PuzzleId): void {
     if (puzzle === this.#state.session.puzzle) this.newScramble()
     else this.#startNew(puzzle)
   }
@@ -258,8 +258,9 @@ export class Tutor {
   }
 
   /**
-   * Selects a Live Sticker on the front, right or top face; ignores any other,
-   * including a Pocket Cube's Phantom Stickers (its edges and center).
+   * Selects a Sticker the Session's Puzzle lets the learner select, one facing
+   * the camera; ignores any other, including the corners-only 2x2's Phantom
+   * Stickers (its edges and center).
    */
   select(sticker: Sticker): void {
     if (!isSelectable(sticker, this.#state.session.puzzle)) return
@@ -267,8 +268,8 @@ export class Tutor {
   }
 
   /**
-   * Moves the selection to the next Sticker one way, or selects the front
-   * face's center — its top-left corner on a Pocket Cube, which has no center.
+   * Moves the selection to the next Sticker one way, or selects the first one,
+   * as the Session's Puzzle's controls say: see stepSelection.
    */
   stepSelection(direction: Direction): void {
     this.select(stepSelection(this.#state.selected, direction, this.#state.session.puzzle))
@@ -285,12 +286,12 @@ export class Tutor {
       this.#update({ hint: 'select-sticker' })
       return
     }
-    this.#move(turnFor(selected, direction))
+    this.#move(turnFor(selected, direction, this.#state.session.puzzle))
   }
 
   /** Rotates the whole Cube one way. The selection stays on the same spot on screen. */
   rotate(direction: RotationDirection): void {
-    this.#move(rotationFor(direction))
+    this.#move(rotationFor(direction, this.#state.session.puzzle))
   }
 
   /**
@@ -557,24 +558,23 @@ export class Tutor {
 
   // Queues a Move for the scene to animate, or shows it at once when there is
   // no scene to play the queue. Without a scene it jumps to the Session's own
-  // Cube, so a Pocket Cube's corner-only Move is shown as the Session made it.
+  // Cube, so a Move is shown as the Session made it.
   #show(move: Move, durationMs?: number): void {
     if (this.#options.animates?.() === false) this.queue.jump(this.#state.session.cube)
     else this.queue.enqueue(move, durationMs)
   }
 
   // Starts a new Session with a fresh Scramble, played from a solved Cube, for
-  // a Puzzle: the one asked for, or else the one being solved now. A Pocket
-  // Cube ('pocket') gets a corner-only Scramble and evolves corner-only, and
-  // the queue switches to apply its Moves the same way.
-  #startNew(puzzle: Puzzle = this.#state.session.puzzle): void {
-    const rules: ScrambleRules = puzzle === 'pocket' ? generatePocketScramble : generateScramble
-    const scramble = rules(this.#options.random)
+  // a Puzzle: the one asked for, or else the one being solved now. The
+  // Scramble follows that Puzzle's own rules, and the queue switches to apply
+  // its Moves the way the Session does.
+  #startNew(puzzle: PuzzleId = this.#state.session.puzzle): void {
+    const scramble = puzzleOf(puzzle).scramble(this.#options.random)
     const session = Session.start(scramble, puzzle)
     const changes = {
       session,
       // Switching Puzzle can leave a selection the new one doesn't show (a 3x3
-      // center is a Pocket Cube Phantom Sticker), so drop one it can't select.
+      // center is a corners-only 2x2 Phantom Sticker), so drop one it can't select.
       selected: this.#selectionFor(puzzle),
       hint: undefined,
       confirming: undefined,
@@ -593,7 +593,7 @@ export class Tutor {
 
   // The current selection kept only if the Puzzle can still show it, so a
   // Puzzle switch never leaves a Phantom Sticker selected.
-  #selectionFor(puzzle: Puzzle): Sticker | undefined {
+  #selectionFor(puzzle: PuzzleId): Sticker | undefined {
     const { selected } = this.#state
     return selected !== undefined && isSelectable(selected, puzzle) ? selected : undefined
   }

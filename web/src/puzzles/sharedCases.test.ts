@@ -4,9 +4,11 @@
 // runs them on the definition JSON the web module imports, through the
 // TypeScript engine, so the two engines can't drift apart. A file of a kind
 // the engine doesn't cover, or a field this suite doesn't know, fails the run
-// rather than being skipped.
+// rather than being skipped. Every registered Puzzle's definition must be
+// among them.
 import { describe, expect, it } from 'vitest'
 import { ParseError, Puzzle, formatMoves, invert, type Definition, type State } from '../engine/index.ts'
+import { PUZZLE_IDS, puzzleOf } from './registry.ts'
 
 const definitions = import.meta.glob<Definition>('./*/definition.json', { eager: true, import: 'default' })
 
@@ -227,6 +229,11 @@ const casesOf = (id: string): [string, Json][] =>
 describe('shared Puzzle test cases', () => {
   it('finds a web module with a definition', () => {
     expect(puzzles.length).toBeGreaterThan(0)
+  })
+
+  // Every registered Puzzle is checked here, through its module's definition.
+  it.each(PUZZLE_IDS)('runs the cases of the %s’s definition', (id) => {
+    expect(puzzles.map((p) => p.id)).toContain(puzzleOf(id).puzzle.id)
   })
 
   for (const { id, definition } of puzzles) {

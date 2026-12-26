@@ -1,0 +1,58 @@
+import { describe, expect, it } from 'vitest'
+import { formatMoves } from '../cube/index.ts'
+import { DEFAULT_PUZZLE, PUZZLE_IDS, isPuzzleId, puzzleOf, puzzleOfType } from './registry.ts'
+
+// mulberry32: a small seeded generator, so a failing Scramble can be replayed.
+function seeded(seed: number): () => number {
+  let a = seed
+  return () => {
+    a = (a + 0x6d2b79f5) | 0
+    let t = Math.imul(a ^ (a >>> 15), 1 | a)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+describe('the Puzzle registry', () => {
+  it('registers the 3×3 and then the 2×2, by the ids the wire, the routes and saved Sessions use', () => {
+    expect(PUZZLE_IDS).toEqual(['3x3', '2x2'])
+  })
+
+  it('opens the 3×3 by default', () => {
+    expect(DEFAULT_PUZZLE).toBe('3x3')
+  })
+
+  it('names each Puzzle the way the tutor shows it', () => {
+    expect(PUZZLE_IDS.map((id) => puzzleOf(id).name)).toEqual(['3×3', '2×2'])
+  })
+
+  it('gives the 3×3 the 3×3’s definition', () => {
+    expect(puzzleOf('3x3').puzzle.id).toBe('3x3')
+  })
+
+  it.each(['3x3', '2x2'])('knows %s as a Puzzle id', (id) => {
+    expect(isPuzzleId(id)).toBe(true)
+  })
+
+  // 'cube' and 'pocket' were the web's ids before there was one id per Puzzle.
+  it.each(['cube', 'pocket', '', '3X3', 'constructor', '__proto__', undefined, null, 3])(
+    'knows %s as no Puzzle id',
+    (value) => {
+      expect(isPuzzleId(value)).toBe(false)
+    },
+  )
+
+  it('reads a wire type as the Puzzle it names, and a missing one as the 3×3', () => {
+    expect(puzzleOfType('3x3')).toBe('3x3')
+    expect(puzzleOfType('2x2')).toBe('2x2')
+    expect(puzzleOfType(undefined)).toBe('3x3')
+  })
+
+  it.each(PUZZLE_IDS)('scrambles the %s with Moves it can make', (id) => {
+    const { puzzle, scramble } = puzzleOf(id)
+    for (let seed = 1; seed <= 50; seed++) {
+      const notation = formatMoves(scramble(seeded(seed)))
+      expect(() => puzzle.parseMoves(notation), `seed ${seed}: ${notation}`).not.toThrow()
+    }
+  })
+})
