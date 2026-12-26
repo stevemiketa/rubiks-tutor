@@ -12,8 +12,8 @@ import (
 	"fmt"
 
 	"github.com/stevemiketa/rubiks-tutor/internal/engine"
+	"github.com/stevemiketa/rubiks-tutor/internal/puzzles/cube2x2"
 	"github.com/stevemiketa/rubiks-tutor/internal/puzzles/cube3x3"
-	"github.com/stevemiketa/rubiks-tutor/internal/solver"
 	"github.com/stevemiketa/rubiks-tutor/internal/stage"
 )
 
@@ -42,8 +42,7 @@ type Method interface {
 // Puzzles had types still opens as the 3×3.
 var registered = []Puzzle{
 	{Puzzle: cube3x3.Puzzle(), Method: cube3x3.Method(), InScramble: cube3x3.InScramble},
-	// The corners-only 2×2 from PR #45, until #57 gives it a module.
-	{Puzzle: solver.Puzzle(), Method: solver.Method{}, InScramble: solver.InScramble},
+	{Puzzle: cube2x2.Puzzle(), Method: cube2x2.Method(), InScramble: cube2x2.InScramble},
 }
 
 // byID is registered by id.

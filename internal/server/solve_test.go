@@ -9,6 +9,8 @@ import (
 	"testing"
 
 	"github.com/stevemiketa/rubiks-tutor/internal/cube"
+	"github.com/stevemiketa/rubiks-tutor/internal/engine"
+	"github.com/stevemiketa/rubiks-tutor/internal/puzzles/cube2x2"
 )
 
 // post sends a JSON body to the router and returns the response.
@@ -58,36 +60,7 @@ func solveTyped(t *testing.T, h http.Handler, scramble, moves, puzzleType string
 
 func TestSolveRoutesTheTypeToThePuzzle(t *testing.T) {
 	h := newTestServer(t)
-	// Corner-only face Turns, so the Cube is a valid Pocket Cube Scramble.
 	const scramble = "R U R' F2 R U' R' U R2 F R F'"
-
-	t.Run("2x2 uses only the corner Stages", func(t *testing.T) {
-		s := solveTyped(t, h, scramble, "", "2x2")
-		if s.Solved || len(s.Stages) == 0 {
-			t.Fatalf("got solved=%v with %d Stages", s.Solved, len(s.Stages))
-		}
-		for _, st := range s.Stages {
-			switch st.ID {
-			case "white-corners", "yellow-face", "yellow-corners":
-			default:
-				t.Errorf("2x2 Solution has Stage %q, want only the three corner Stages", st.ID)
-			}
-			for _, m := range st.moves(t) {
-				if m.IsRotation() {
-					t.Errorf("2x2 Stage %s has Cube rotation %v in its Moves %q", st.ID, m, st.Moves)
-				}
-			}
-		}
-		// Replaying every Stage's Moves with corner-only semantics solves the
-		// Pocket Cube.
-		c := cube.Solved().ApplyPocket(cube.MustParseMoves(scramble)...)
-		for _, st := range s.Stages {
-			c = c.ApplyPocket(st.moves(t)...)
-		}
-		if !c.IsSolved() {
-			t.Errorf("the 2x2 Solution %v left the Pocket Cube unsolved: %v", stageIDs(s), c)
-		}
-	})
 
 	t.Run("a missing type is the 3x3", func(t *testing.T) {
 		withType := solveTyped(t, h, scramble, "", "3x3")
@@ -149,36 +122,106 @@ func TestSolveRejectsASliceMoveForA2x2AtItsPosition(t *testing.T) {
 	}
 }
 
-func TestSolveAcceptsAWholeCubeRotationForA2x2(t *testing.T) {
-	// A whole-Cube rotation is rigid on a Pocket Cube: reconstructing the Cube
-	// with full Apply keeps the corner-to-center relationship, so a solve
-	// request whose history contains a rotation succeeds and the returned
-	// Solution is rotation-free and reaches solved.
+func TestSolveReportsA2x2SolvedWhateverWayItFaces(t *testing.T) {
+	// A 2×2 has no centers, so turning both Layers of an axis against each
+	// other turns the whole of it: it is solved, facing another way (#43).
+	for _, history := range []string{"U D'", "R L'", "F' B", "U D' R L' x"} {
+		t.Run(history, func(t *testing.T) {
+			res := post(t, newTestServer(t), "/api/solve", solveBodyFor(t, "", history, "2x2"))
+
+			if res.StatusCode != http.StatusOK {
+				t.Fatalf("status %d, want 200: %s", res.StatusCode, body(t, res))
+			}
+			if got, want := body(t, res), `{"solved":true}`+"\n"; got != want {
+				t.Errorf("body %q, want %q", got, want)
+			}
+		})
+	}
+}
+
+func TestSolveGivesA2x2TheThreeStagesOfItsMethod(t *testing.T) {
 	h := newTestServer(t)
 	const scramble = "R U R' F2 R U' R' U R2 F R F'"
-	const history = "x" // see the other sides; must stay a real logical Move
+	s := solveTyped(t, h, scramble, "", "2x2")
 
-	s := solveTyped(t, h, scramble, history, "2x2")
-	if s.Solved {
-		t.Fatalf("a rotated scrambled 2x2 reports solved; want Stages to solve it")
+	yellowCorners := []string{"yellow-green-red corner", "yellow-green-orange corner", "yellow-blue-red corner", "yellow-blue-orange corner"}
+	want := []struct {
+		id, name, goal      string
+		pieces              []string
+		algorithm, notation string
+	}{
+		{"white-corners", "White corners", "Fill in the white corners to finish the first layer.", whiteCorners, "Corner trigger", "R' D' R D"},
+		{"yellow-face", "Yellow face", "Twist the top corners until the whole top is yellow.", yellowCorners, "Sune", "R U R' U R U2 R'"},
+		{"yellow-corners", "Yellow corners", "Move the top corners to their correct spots.", yellowCorners, "A-perm", "R' F R' B2 R F' R' B2 R2"},
 	}
-	for _, st := range s.Stages {
-		for _, m := range st.moves(t) {
-			if m.IsRotation() {
-				t.Errorf("2x2 Stage %s has Cube rotation %v in %q; a 2x2 Solution must be rotation-free", st.ID, m, st.Moves)
+	if s.Solved || len(s.Stages) != len(want) {
+		t.Fatalf("got solved=%v with Stages %v, want all three of the 2×2's", s.Solved, stageIDs(s))
+	}
+	for i, w := range want {
+		st := s.Stages[i]
+		if st.ID != w.id || st.Name != w.name || st.Goal != w.goal {
+			t.Errorf("Stage %d is %q %q %q, want %q %q %q", i+1, st.ID, st.Name, st.Goal, w.id, w.name, w.goal)
+		}
+		if !sameSet(st.Pieces, w.pieces) {
+			t.Errorf("Stage %s Pieces = %v, want %v", st.ID, st.Pieces, w.pieces)
+		}
+		if len(st.Algorithms) == 0 {
+			t.Errorf("Stage %s uses no Algorithm", st.ID)
+		}
+		for _, a := range st.Algorithms {
+			if a.Name != w.algorithm || a.Notation != w.notation {
+				t.Errorf("Stage %s uses %q %q, want only %s %s", st.ID, a.Name, a.Notation, w.algorithm, w.notation)
 			}
 		}
 	}
-	// The Cube the request describes, reached the same rigid way: the Scramble
-	// and the rotation move the whole Cube, so replaying the rotation-free
-	// Solution's Turns with corner-only semantics reaches solved.
-	c := cube.Solved().ApplyPocket(cube.MustParseMoves(scramble)...).Apply(cube.MustParseMoves(history)...)
+	// The white corners leave white on top, so the yellow face turns the
+	// 2×2 over first: its Solutions include Puzzle rotations.
+	if !strings.HasPrefix(s.Stages[1].Moves, "x2 ") {
+		t.Errorf("the yellow face %q doesn't start by turning the 2×2 over", s.Stages[1].Moves)
+	}
+	if end := twoByTwoAfter(t, scramble, "", s); !end.IsSolved() {
+		t.Errorf("the Solution %v left the 2×2 unsolved: %v", stageIDs(s), end)
+	}
+
+	// The same input gives the same Solution, byte for byte.
+	first := body(t, post(t, h, "/api/solve", solveBodyFor(t, scramble, "", "2x2")))
+	if again := body(t, post(t, h, "/api/solve", solveBodyFor(t, scramble, "", "2x2"))); again != first {
+		t.Errorf("solving %q twice gave %s, then %s", scramble, first, again)
+	}
+}
+
+func TestSolveSolvesA2x2TurnedAnyWay(t *testing.T) {
+	// A Move history with Puzzle rotations turns the 2×2 to face another
+	// way; its Solution solves it from there.
+	h := newTestServer(t)
+	const scramble = "R U R' F2 R U' R' U R2 F R F'"
+	for _, history := range []string{"x", "y' z", "x2 R y", "z' U2 x'"} {
+		t.Run(history, func(t *testing.T) {
+			s := solveTyped(t, h, scramble, history, "2x2")
+			if s.Solved {
+				t.Fatalf("a scrambled 2×2 reports solved")
+			}
+			if end := twoByTwoAfter(t, scramble, history, s); !end.IsSolved() {
+				t.Errorf("the Solution %v left the 2×2 unsolved: %v", stageIDs(s), end)
+			}
+		})
+	}
+}
+
+// twoByTwoAfter returns the 2×2 after the Scramble, the Move history and the
+// Solution's Moves, in the 2×2's own notation.
+func twoByTwoAfter(t *testing.T, scramble, history string, s solutionBody) engine.State {
+	t.Helper()
+	p := cube2x2.Puzzle()
+	state := p.Solved().Apply(p.MustParseMoves(scramble + " " + history)...)
 	for _, st := range s.Stages {
-		c = c.ApplyPocket(st.moves(t)...)
+		moves, err := p.ParseMoves(st.Moves)
+		if err != nil {
+			t.Fatalf("Stage %s: Moves %q aren't 2×2 notation: %v", st.ID, st.Moves, err)
+		}
+		state = state.Apply(moves...)
 	}
-	if !c.IsSolved() {
-		t.Errorf("the 2x2 Solution %v left the rotated Pocket Cube unsolved: %v", stageIDs(s), c)
-	}
+	return state
 }
 
 func TestSolveReportsASolvedCube(t *testing.T) {
