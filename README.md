@@ -1,6 +1,6 @@
 # Cubular
 
-Cubular is a 3D tutor that teaches people to solve a 3×3×3 Cube by walking them through the beginner's layer-by-layer Method, one Stage at a time. Vocabulary is defined in [`GLOSSARY.md`](GLOSSARY.md), and decisions are recorded in [`docs/adr/`](docs/adr/).
+Cubular is a 3D tutor that teaches people to solve twisty Puzzles, for now the 3×3 and the 2×2 Cubes, by walking them through each one's beginner's layer-by-layer Method, one Stage at a time. Vocabulary is defined in [`GLOSSARY.md`](GLOSSARY.md), and decisions are recorded in [`docs/adr/`](docs/adr/).
 
 A Go server serves the API and the React frontend, which is built with Vite and embedded in the Go binary.
 
@@ -81,7 +81,7 @@ The keys follow spec #3's control table and its "Other keys", plus W, A, S and D
 |---|---|
 | ← → ↑ ↓ | Turn the Layers through the selected Sticker |
 | Shift + ← → ↑ ↓ | Rotate the Cube: `y`, `y'`, `x`, `x'` |
-| W A S D | Move the selection up, left, down or right across the front, top and right faces; with nothing selected, select the front face's center. Added so that every action, selecting a Sticker included, can be done from the keyboard (story 69) |
+| W A S D | Move the selection up, left, down or right across the front, top and right faces; with nothing selected, select the Sticker nearest the middle of the front face: its center on the 3×3, and its top-left Sticker on the 2×2, which has no center. Added so that every action, selecting a Sticker included, can be done from the keyboard (story 69) |
 | Esc | Clear the selection |
 | Ctrl/⌘+Z, Shift+Ctrl/⌘+Z | Undo and redo; Step back and Step forward while a Solution is loaded |
 | Space | Play or pause, while a Solution is loaded |
