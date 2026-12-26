@@ -11,7 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/stevemiketa/rubiks-tutor/internal/cube"
+	"github.com/stevemiketa/rubiks-tutor/internal/engine"
+	"github.com/stevemiketa/rubiks-tutor/internal/puzzles/cube3x3"
 	"github.com/stevemiketa/rubiks-tutor/internal/snapshot"
 )
 
@@ -68,7 +69,7 @@ func Run(t *testing.T, newStore func(t *testing.T) snapshot.Store) {
 		first := load(t, store, id)
 
 		// The same Snapshot, written with different spacing.
-		again, err := snapshot.Parse(" "+cube.FormatMoves(s.Scramble())+" ", strings.ReplaceAll(cube.FormatMoves(s.Moves()), " ", "\t "))
+		again, err := snapshot.Parse(" "+engine.FormatMoves(s.Scramble())+" ", strings.ReplaceAll(engine.FormatMoves(s.Moves()), " ", "\t "))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -138,13 +139,13 @@ func Run(t *testing.T, newStore func(t *testing.T) snapshot.Store) {
 
 	t.Run("the largest Snapshot round-trips", func(t *testing.T) {
 		store := newStore(t)
-		moves := make([]cube.Move, snapshot.MaxMoves-25)
+		moves := make([]engine.Move, snapshot.MaxMoves-25)
 		rng := rand.New(rand.NewPCG(rand.Uint64(), 0))
-		all := cube.MustParseMoves("R L U D F B M E S x y z R' L' U' D' F' B' M' E' S' x' y' z' R2 L2 U2 D2 F2 B2 M2 E2 S2 x2 y2 z2")
+		all := cube3x3.Puzzle().MustParseMoves("R L U D F B M E S x y z R' L' U' D' F' B' M' E' S' x' y' z' R2 L2 U2 D2 F2 B2 M2 E2 S2 x2 y2 z2")
 		for i := range moves {
 			moves[i] = all[rng.IntN(len(all))]
 		}
-		s, err := snapshot.New(cube.MustParseMoves(strings.Repeat("R U ", 12)+"F"), moves)
+		s, err := snapshot.New(cube3x3.Puzzle().MustParseMoves(strings.Repeat("R U ", 12)+"F"), moves)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -219,10 +220,10 @@ func load(t *testing.T, store snapshot.Store, id string) snapshot.Saved {
 
 func assertSame(t *testing.T, got, want snapshot.Snapshot) {
 	t.Helper()
-	if g, w := cube.FormatMoves(got.Scramble()), cube.FormatMoves(want.Scramble()); g != w {
+	if g, w := engine.FormatMoves(got.Scramble()), engine.FormatMoves(want.Scramble()); g != w {
 		t.Errorf("Scramble %q, want %q", g, w)
 	}
-	if g, w := cube.FormatMoves(got.Moves()), cube.FormatMoves(want.Moves()); g != w {
+	if g, w := engine.FormatMoves(got.Moves()), engine.FormatMoves(want.Moves()); g != w {
 		t.Errorf("Moves %q, want %q", g, w)
 	}
 }

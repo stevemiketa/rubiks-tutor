@@ -65,7 +65,7 @@ Logs are structured JSON on stdout, one line per request, plus a few at startup.
 
 | Response | `Cache-Control` | Why |
 |---|---|---|
-| The entry page (`/`, `/app`, `/s/{id}`) | `no-store` | It names the current hashed assets |
+| The entry page (`/`, `/app`, `/app/<id>` for each registered Puzzle, `/s/{id}`) | `no-store` | It names the current hashed assets |
 | `/assets/*` | `public, max-age=31536000, immutable` | Vite puts a content hash in every name |
 | `GET /api/snapshots/{id}`, found | `public, max-age=31536000, immutable` | A Snapshot never changes ([ADR 0003](docs/adr/0003-server-stored-snapshots.md)), so browsers and shared caches may keep it for a year. The spec only sets caching for assets and the entry page; this follows from Snapshots being immutable |
 | `GET /api/snapshots/{id}`, not found or failed | `no-store` | That ID may be shared later |
@@ -127,9 +127,10 @@ Cubular ships as one container image, published to GHCR from every push to `mast
 | `internal/store/` | The SQL Snapshot store: SQLite or Postgres, chosen by `DATABASE_URL`, with migrations in `migrations/<database>/` embedded in the binary. `pgtest/` gives tests the Postgres database in `CUBULAR_TEST_POSTGRES_URL` |
 | `internal/engine/` | The shared Puzzle engine ([ADR 0005](docs/adr/0005-puzzles-as-modules-over-a-shared-engine.md)): it checks a Puzzle's definition, works out how each Move reorders the Stickers, and applies, inverts, relabels, parses and prints Moves. `enginetest/` is the suite every Puzzle's module runs |
 | `internal/stage/` | The Stage machinery every Puzzle's Method is built on ([ADR 0001](docs/adr/0001-own-method-based-solver-in-go.md)): a Method runs its Stages as a pipeline, each with its goal, Moves, notes, Algorithms and Pieces |
-| `internal/puzzles/<name>/` | One Puzzle's module, such as `cube3x3`: its definition on the engine and its Method on `internal/stage`. `gendefs/` writes each definition as JSON for the Puzzle's web module. `pyraminx/` is definition-only, with no view or Method, and isn't registered: it keeps the engine from taking a cube's shape |
-| `internal/cube/` | The Go cube model, now a thin 3×3 layer over the engine for the solver and server: Cube state, notation, Moves, relabeling and Pieces |
-| `internal/solver/` | Picks the Method for a Puzzle and gives its Solution in the cube model's terms. It still holds the corners-only 2×2 from PR #45 |
+| `internal/puzzles/` | The Puzzle registry by id, such as `3x3` ([ADR 0005](docs/adr/0005-puzzles-as-modules-over-a-shared-engine.md)): each Puzzle's definition, Method and Scramble rule. `POST /api/solve`, Snapshot validation and the `/app/<id>` routes reach every Puzzle through it. Until #57, its `2x2` entry is the corners-only 2×2 in `internal/solver` |
+| `internal/puzzles/<name>/` | One Puzzle's module, such as `cube3x3`: its definition on the engine, its Method on `internal/stage` and the Moves its Scrambles may hold. `gendefs/` writes each definition as JSON for the Puzzle's web module. `pyraminx/` is definition-only, with no view or Method, and isn't registered: it keeps the engine from taking a cube's shape |
+| `internal/cube/` | The Go cube model, now a thin 3×3 layer over the engine for the corners-only 2×2 and the server's tests: Cube state, notation, Moves, relabeling and Pieces |
+| `internal/solver/` | The corners-only 2×2 from PR #45, which the registry's `2x2` entry points at until #57 gives the 2×2 a module of its own |
 | `testdata/puzzles/<id>/` | One Puzzle's shared test cases. The Go engine runs every Puzzle's, and the TypeScript engine those of every Puzzle with a web module |
 | `testdata/cube/` | The shared cases only the 3×3 cube models have: Slots and Piece names, and the corners-only 2x2 |
 | `web/` | The React frontend (Vite, TypeScript) |

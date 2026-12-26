@@ -43,7 +43,7 @@ func TestPocketSolveUsesOnlyTheCornerStages(t *testing.T) {
 	r := rand.New(rand.NewPCG(2026, 43))
 	for range 500 {
 		c := scramblePocket(r, 20)
-		s := solver.Solve(c, cube.Pocket)
+		s := solver.Solve(c)
 		if c.IsSolved() {
 			if !s.Solved || s.Stages != nil {
 				t.Fatalf("a solved Pocket Cube got solved=%v, %d Stages", s.Solved, len(s.Stages))
@@ -82,7 +82,7 @@ func TestPocketSolveIsDeterministic(t *testing.T) {
 	r := rand.New(rand.NewPCG(7, 7))
 	for range 100 {
 		c := scramblePocket(r, 20)
-		a, b := solver.Solve(c, cube.Pocket), solver.Solve(c, cube.Pocket)
+		a, b := solver.Solve(c), solver.Solve(c)
 		if !slices.Equal(stageIDs(a), stageIDs(b)) {
 			t.Fatalf("Stage IDs differ between solves of the same Cube: %v vs %v", stageIDs(a), stageIDs(b))
 		}
@@ -109,7 +109,7 @@ func TestPocketSolveReusesTheCornerAlgorithms(t *testing.T) {
 	r := rand.New(rand.NewPCG(99, 1))
 	for range 500 {
 		c := scramblePocket(r, 20)
-		s := solver.Solve(c, cube.Pocket)
+		s := solver.Solve(c)
 		for _, st := range s.Stages {
 			moves := stageMoves(st)
 			for _, a := range st.Algorithms {
