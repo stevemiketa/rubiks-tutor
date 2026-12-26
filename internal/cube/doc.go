@@ -1,6 +1,10 @@
-// Package cube models the Cube as its 54 Stickers as currently seen. The
-// TypeScript model in web/src/cube has the same behavior, and both run the
-// shared test cases in testdata/cube (ADR 0002): change them together.
+// Package cube models the 3×3 as its 54 Stickers as currently seen, for the
+// solver and the server. It is a thin layer over the shared Puzzle engine in
+// internal/engine and the 3×3's definition in internal/puzzles/cube3x3 (ADR
+// 0005): Moves are applied, inverted, relabeled, parsed and printed there,
+// and the Slots and Piece names come from the definition. The TypeScript
+// model in web/src/cube has the same behavior, and both run the shared test
+// cases in testdata/cube (ADR 0002): change them together.
 //
 // # State
 //
