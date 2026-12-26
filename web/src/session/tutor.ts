@@ -18,7 +18,7 @@ import {
   type RotationDirection,
 } from './controls.ts'
 import { MoveQueue, moveDuration } from './moveQueue.ts'
-import { SCRAMBLE_TURN_MS } from './scramble.ts'
+import { SCRAMBLE_MS } from './scramble.ts'
 import { Session, type PlaybackSpeed } from './session.ts'
 import type { SessionStore } from './sessionStore.ts'
 import type { Opening, Sharing, SnapshotClient } from './sharing.ts'
@@ -584,7 +584,9 @@ export class Tutor {
       return
     }
     this.queue.jump(solving.solved)
-    for (const move of session.scramble) this.queue.enqueue(move, SCRAMBLE_TURN_MS)
+    // However long the Puzzle's Scramble is, it takes SCRAMBLE_MS to play.
+    const turnMs = SCRAMBLE_MS / session.scramble.length
+    for (const move of session.scramble) this.queue.enqueue(move, turnMs)
     this.#update({ ...changes, scrambling: true })
   }
 

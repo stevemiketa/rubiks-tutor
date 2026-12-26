@@ -48,6 +48,23 @@ describe('Tutor.open', () => {
     expect(tutor.queue.shown.toString()).toBe(session.state.toString())
   })
 
+  it('plays the 2×2’s shorter Scramble in about two seconds too', () => {
+    const tutor = Tutor.open()
+    playAll(tutor.queue)
+    tutor.newPuzzle('2x2')
+    const { session } = tutor.getState()
+
+    expect(session.puzzle).toBe('2x2')
+    expect(session.scramble.length).toBeLessThan(25)
+    expect(tutor.queue.shown.isSolved()).toBe(true)
+
+    const elapsedMs = playAll(tutor.queue)
+
+    expect(elapsedMs).toBeGreaterThanOrEqual(1500)
+    expect(elapsedMs).toBeLessThanOrEqual(2500)
+    expect(tutor.queue.shown.toString()).toBe(session.state.toString())
+  })
+
   it('shows the Scramble already applied when the learner prefers reduced motion', () => {
     const tutor = Tutor.open({ reducedMotion: () => true })
     const { session, scrambling } = tutor.getState()

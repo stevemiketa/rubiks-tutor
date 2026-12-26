@@ -10,5 +10,8 @@ import type { Move } from '../engine/index.ts'
  */
 export type ScrambleRules = (random?: () => number) => Move[]
 
-/** How long each Turn of a Scramble takes to play, in ms: about two seconds for a 25-Turn Scramble. */
-export const SCRAMBLE_TURN_MS = 2000 / 25
+/**
+ * How long a Scramble takes to play, in ms, however many Turns its Puzzle's
+ * rules give it: each Turn takes an equal share.
+ */
+export const SCRAMBLE_MS = 2000
