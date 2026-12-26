@@ -1,5 +1,6 @@
 // Package cube models the 3×3 as its 54 Stickers as currently seen, for the
-// solver and the server. It is a thin layer over the shared Puzzle engine in
+// corners-only 2×2 in internal/solver and as the model the server's tests
+// check Solutions against. It is a thin layer over the shared Puzzle engine in
 // internal/engine and the 3×3's definition in internal/puzzles/cube3x3 (ADR
 // 0005): Moves are applied, inverted, relabeled, parsed and printed there,
 // and the Slots and Piece names come from the definition. The TypeScript

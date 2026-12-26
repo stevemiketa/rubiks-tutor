@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/stevemiketa/rubiks-tutor/internal/cube"
+	"github.com/stevemiketa/rubiks-tutor/internal/engine"
 	"github.com/stevemiketa/rubiks-tutor/internal/snapshot"
 )
 
@@ -152,9 +152,9 @@ func (api *snapshotAPI) get(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
 	writeJSON(w, http.StatusOK, loadedSnapshot{
 		ID:        saved.ID,
-		Type:      saved.Snapshot.Puzzle().String(),
-		Scramble:  cube.FormatMoves(saved.Snapshot.Scramble()),
-		Moves:     cube.FormatMoves(saved.Snapshot.Moves()),
+		Type:      saved.Snapshot.Puzzle().ID(),
+		Scramble:  engine.FormatMoves(saved.Snapshot.Scramble()),
+		Moves:     engine.FormatMoves(saved.Snapshot.Moves()),
 		CreatedAt: saved.CreatedAt,
 	})
 }
