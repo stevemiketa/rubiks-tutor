@@ -2,20 +2,8 @@
 // any, with the position Playback has reached in it. It is the state that is
 // saved and shared; what is on screen right now (the selection, a hint, the
 // animation in progress) lives in Tutor.
-import {
-  Cube,
-  DEFAULT_PUZZLE,
-  formatMoves,
-  inverse,
-  invert,
-  isPuzzle,
-  isRotation,
-  parseMoves,
-  puzzleFromWireType,
-  puzzleWireType,
-  type Move,
-  type Puzzle,
-} from '../cube/index.ts'
+import { Cube, formatMoves, inverse, invert, isRotation, parseMoves, type Move } from '../cube/index.ts'
+import { DEFAULT_PUZZLE, isPuzzleId, puzzleOf, puzzleOfType, type PuzzleId } from '../puzzles/registry.ts'
 import { insertRotation, readSolution, stageStarts, writeSolution, type Solution } from './solution.ts'
 import { teachingAt, type Teaching } from './teaching.ts'
 
@@ -25,11 +13,11 @@ import { teachingAt, type Teaching } from './teaching.ts'
 // field forward unchanged.
 interface Fields {
   /**
-   * Which Puzzle the Session solves: the 3x3 ('cube') or the Pocket Cube
-   * ('pocket'). A Pocket Cube evolves its Cube with corner-only Moves
-   * (Cube.applyPocket), so its Phantom Stickers stay solved (ADR 0005).
+   * Which Puzzle the Session solves, by its id in the registry, such as
+   * '3x3'. Its Moves change the Cube the way the registry says, which for the
+   * corners-only 2x2 is corner-only, so its Phantom Stickers stay solved.
    */
-  readonly puzzle: Puzzle
+  readonly puzzle: PuzzleId
   /** The Turns applied to a solved Cube to start the Session. */
   readonly scramble: readonly Move[]
   /** Every Move made since the Scramble, oldest first. It is the undo stack: undo takes its last Move off. */
@@ -82,9 +70,11 @@ interface LoadedSolution {
 /**
  * The version of the saved format. Bump it whenever a field is added to
  * Fields or changes how it is saved: data saved in any other version is
- * outdated, and restoring it starts a new Session instead.
+ * outdated, and restoring it starts a new Session instead. Version 6 saves
+ * the puzzle by its id, such as '3x3', where version 5 saved 'cube' or
+ * 'pocket'.
  */
-const SAVED_VERSION = 5
+const SAVED_VERSION = 6
 
 /** A Session as plain data, ready for JSON: the format saved in browser storage. */
 export type SavedSession = { readonly version: number } & { readonly [K in keyof Fields]: unknown }
@@ -92,8 +82,9 @@ export type SavedSession = { readonly version: number } & { readonly [K in keyof
 /**
  * A Snapshot as the server's API takes and returns it: the frozen copy of a
  * Session that a share link opens, with its Moves in standard notation and
- * its puzzle type. type is '3x3' or '2x2' on the wire; a missing one reads as
- * the 3x3, so every share link saved before 2x2 support still opens (ADR 0005).
+ * its puzzle type, which is the Puzzle's id, such as '3x3'. A missing type
+ * reads as the 3x3, so every share link saved before 2x2 support still opens
+ * (ADR 0005).
  */
 export interface Snapshot {
   readonly scramble: string
@@ -116,11 +107,11 @@ const moves: Codec<readonly Move[]> = {
   },
 }
 
-/** The Puzzle is saved as its name, 'cube' or 'pocket'. */
-const puzzle: Codec<Puzzle> = {
+/** The Puzzle is saved as its id in the registry, such as '3x3'. */
+const puzzle: Codec<PuzzleId> = {
   write: (value) => value,
   read: (data) => {
-    if (!isPuzzle(data)) throw new TypeError('the Puzzle is saved as "cube" or "pocket"')
+    if (!isPuzzleId(data)) throw new TypeError('the Puzzle is saved as the id of a registered Puzzle')
     return data
   },
 }
@@ -198,10 +189,10 @@ export class Session {
 
   /**
    * A new Session that starts by applying a Scramble to a solved Cube. The
-   * Puzzle is the 3x3 unless a Pocket Cube is asked for, in which case the
-   * Scramble and every Move after it are applied corner-only.
+   * Puzzle is the 3x3 unless another is asked for, and the Scramble and every
+   * Move after it change the Cube the way that Puzzle's Moves do.
    */
-  static start(scramble: readonly Move[] = [], puzzle: Puzzle = DEFAULT_PUZZLE): Session {
+  static start(scramble: readonly Move[] = [], puzzle: PuzzleId = DEFAULT_PUZZLE): Session {
     return new Session(
       { puzzle, scramble, history: [], undone: [], solution: undefined, snapshotId: undefined },
       applyFor(puzzle, Cube.solved(), scramble),
@@ -224,7 +215,7 @@ export class Session {
     }
     const restored = fields as Fields
     // The Cube on screen, worked out from the fields as the class comment
-    // describes, with the puzzle's own Moves (corner-only for a Pocket Cube).
+    // describes, with the puzzle's own Moves.
     const played = restored.solution?.solution.moves.slice(0, restored.solution.position) ?? []
     const cube = applyFor(restored.puzzle, Cube.solved(), [...restored.scramble, ...restored.history, ...played])
     return new Session(restored, cube)
@@ -237,7 +228,7 @@ export class Session {
    * Throws a ParseError if the notation is invalid.
    */
   static fromSnapshot(snapshot: Snapshot, id?: string): Session {
-    const start = Session.start(parseMoves(snapshot.scramble), puzzleFromWireType(snapshot.type))
+    const start = Session.start(parseMoves(snapshot.scramble), puzzleOfType(snapshot.type))
     const history = parseMoves(snapshot.moves)
     return start.#with({ history, snapshotId: id }, start.#apply(start.cube, history))
   }
@@ -277,8 +268,8 @@ export class Session {
     return saved as SavedSession
   }
 
-  /** Which Puzzle the Session solves: the 3x3 ('cube') or the Pocket Cube ('pocket'). */
-  get puzzle(): Puzzle {
+  /** Which Puzzle the Session solves, by its id, such as '3x3'. */
+  get puzzle(): PuzzleId {
     return this.#fields.puzzle
   }
 
@@ -589,9 +580,7 @@ export class Session {
     return this.#with({ solution: { ...loaded, position, direction } }, cube)
   }
 
-  // Applies Moves to a Cube the way this Session's Puzzle does: corner-only
-  // for a Pocket Cube, so its Phantom Stickers stay solved, and the full 3x3
-  // permutation otherwise.
+  // Applies Moves to a Cube the way this Session's Puzzle does.
   #apply(cube: Cube, moves: readonly Move[]): Cube {
     return applyFor(this.#fields.puzzle, cube, moves)
   }
@@ -621,7 +610,7 @@ function snapshotOf(fields: Fields): Snapshot {
   return {
     scramble: formatMoves(fields.scramble),
     moves: formatMoves([...fields.history, ...played]),
-    type: puzzleWireType(fields.puzzle),
+    type: fields.puzzle,
   }
 }
 
@@ -631,17 +620,13 @@ function sameSnapshot(a: Fields, b: Fields): boolean {
 }
 
 /**
- * Applies Moves to a Cube the way a Puzzle does. A Pocket Cube splits per
- * Move: a whole-Cube rotation (x/y/z) is rigid, applied with full Cube.apply
- * so it moves the Phantom centers and edges together with the corners and a
- * solved 2x2 stays solved in any orientation; a face Turn is corner-only
- * (Cube.applyPocket), so its Phantom Stickers stay frozen (ADR 0005). The 3x3
- * uses the full permutation throughout.
+ * Applies Moves to a Cube the way a Puzzle does: as its registry entry says,
+ * or else with Cube.apply. The MoveQueue applies them the same way, so the
+ * scene shows the Cube the Session has.
  */
-function applyFor(puzzle: Puzzle, cube: Cube, moves: readonly Move[]): Cube {
-  if (puzzle !== 'pocket') return cube.apply(moves)
-  for (const move of moves) cube = isRotation(move) ? cube.apply([move]) : cube.applyPocket([move])
-  return cube
+export function applyFor(puzzle: PuzzleId, cube: Cube, moves: readonly Move[]): Cube {
+  const { apply } = puzzleOf(puzzle)
+  return apply === undefined ? cube.apply(moves) : apply(cube, moves)
 }
 
 function write<K extends keyof Fields>(name: K, fields: Fields): unknown {

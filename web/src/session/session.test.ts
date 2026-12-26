@@ -60,51 +60,63 @@ const phantomsOf = (state: string): string =>
 
 describe('Session puzzle', () => {
   it('is a 3x3 by default', () => {
-    expect(Session.start().puzzle).toBe('cube')
-    expect(Session.start(parseMoves('R U')).puzzle).toBe('cube')
+    expect(Session.start().puzzle).toBe('3x3')
+    expect(Session.start(parseMoves('R U')).puzzle).toBe('3x3')
   })
 
   it('tracks the Pocket Cube when started as one', () => {
-    expect(Session.start(parseMoves('R U'), 'pocket').puzzle).toBe('pocket')
+    expect(Session.start(parseMoves('R U'), '2x2').puzzle).toBe('2x2')
+  })
+
+  // A Snapshot's type is the Puzzle's id, the same as the Session's puzzle.
+  it('opens a Snapshot as the Puzzle its type names, and shares it under the same type', () => {
+    const session = Session.fromSnapshot({ scramble: 'R U', moves: 'F', type: '2x2' })
+    expect(session.puzzle).toBe('2x2')
+    expect(session.toSnapshot().type).toBe('2x2')
+    expect(Session.start([], '3x3').toSnapshot().type).toBe('3x3')
+  })
+
+  it('opens a Snapshot with no type as the 3x3, as every share link from before 2x2 support has', () => {
+    expect(Session.fromSnapshot({ scramble: 'R U', moves: 'F' }).puzzle).toBe('3x3')
   })
 
   it('evolves a Pocket Cube with corner-only Moves, leaving the Phantom Stickers solved', () => {
     const solved = Session.start().cube.toString()
-    const session = play(Session.start(parseMoves('R U'), 'pocket'), "F' R2")
+    const session = play(Session.start(parseMoves('R U'), '2x2'), "F' R2")
     expect(phantomsOf(session.cube.toString())).toBe(phantomsOf(solved))
     // The corners still move: the Cube is not solved.
     expect(session.isSolved()).toBe(false)
   })
 
   it('applies a Pocket Cube Scramble and its undo as corner-only Moves', () => {
-    const session = Session.start(parseMoves("R U F' L D"), 'pocket')
+    const session = Session.start(parseMoves("R U F' L D"), '2x2')
     expect(play(session, "D' L' F U' R'").isSolved()).toBe(true)
   })
 
   it('stays solved when a Pocket Cube is rotated as a whole', () => {
     // A whole-Cube rotation is rigid: it must move the Phantom centers with
     // the corners, so a solved Pocket Cube reads as solved in any orientation.
-    expect(play(Session.start([], 'pocket'), 'x').isSolved()).toBe(true)
-    expect(play(Session.start([], 'pocket'), 'y x2 z').isSolved()).toBe(true)
+    expect(play(Session.start([], '2x2'), 'x').isSolved()).toBe(true)
+    expect(play(Session.start([], '2x2'), 'y x2 z').isSolved()).toBe(true)
   })
 
   it('returns a Pocket Cube to solved after a rotation and face Turns are undone', () => {
     // A sequence may mix a whole-Cube rotation with face Turns; undoing the
     // face Turns in reverse (the rotation stays) must reach solved again.
-    const session = play(Session.start([], 'pocket'), 'x R U')
+    const session = play(Session.start([], '2x2'), 'x R U')
     expect(play(session, "U' R'").isSolved()).toBe(true)
   })
 
   it('leaves a 3x3 evolving with full Moves: the same Turns reach different states', () => {
-    const cube = play(Session.start(parseMoves('R U'), 'cube'), "F'").cube.toString()
-    const pocket = play(Session.start(parseMoves('R U'), 'pocket'), "F'").cube.toString()
+    const cube = play(Session.start(parseMoves('R U'), '3x3'), "F'").cube.toString()
+    const pocket = play(Session.start(parseMoves('R U'), '2x2'), "F'").cube.toString()
     expect(pocket).not.toBe(cube)
   })
 
   it('carries the puzzle through undo and redo', () => {
-    const session = play(Session.start(parseMoves('R'), 'pocket'), 'U').undo()
-    expect(session.puzzle).toBe('pocket')
-    expect(session.redo().puzzle).toBe('pocket')
+    const session = play(Session.start(parseMoves('R'), '2x2'), 'U').undo()
+    expect(session.puzzle).toBe('2x2')
+    expect(session.redo().puzzle).toBe('2x2')
     // Undo of a Pocket Move is itself corner-only: the Phantoms stay solved.
     expect(phantomsOf(session.cube.toString())).toBe(phantomsOf(Session.start().cube.toString()))
   })

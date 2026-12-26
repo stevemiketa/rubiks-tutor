@@ -1,4 +1,5 @@
 import { stickerCol, stickerFace, stickerRow, type Sticker } from '../cube/index.ts'
+import type { PuzzleId } from '../puzzles/registry.ts'
 import { DIRECTIONS, turnFor, type Direction } from '../session/index.ts'
 import { MoveButton } from './MoveButton.tsx'
 
@@ -26,10 +27,13 @@ function describeSticker(sticker: Sticker): string {
 
 /** The on-screen arrows for the selected Sticker, each labeled with its Move. */
 export function TurnControls({
+  puzzle,
   selected,
   disabled = false,
   onTurn,
 }: {
+  /** The Puzzle being solved, whose controls say which Move each arrow makes. */
+  puzzle: PuzzleId
   selected: Sticker | undefined
   /** Whether Turns must wait, as they do while the Scramble plays. */
   disabled?: boolean
@@ -52,7 +56,7 @@ export function TurnControls({
           {DIRECTIONS.map((direction) => (
             <MoveButton
               key={direction}
-              move={turnFor(selected, direction)}
+              move={turnFor(selected, direction, puzzle)}
               name={`Turn ${direction}`}
               glyph={ARROWS[direction]}
               className={`turn-${direction}`}

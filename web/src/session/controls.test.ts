@@ -78,7 +78,7 @@ describe('isSelectable on the Pocket Cube', () => {
       for (let position = 0; position < 9; position++) {
         const sticker = stickerAt(face, Math.floor(position / 3), position % 3)
         const live = (['U', 'R', 'F'] as Face[]).includes(face) && corners.includes(position)
-        expect(isSelectable(sticker, 'pocket')).toBe(live)
+        expect(isSelectable(sticker, '2x2')).toBe(live)
       }
     }
   })
@@ -151,7 +151,7 @@ describe('stepSelection', () => {
 // skipping the frozen middle, and starts on a corner since there is no center.
 describe('stepSelection on the Pocket Cube', () => {
   it.each(DIRECTIONS)('selects the front face’s top-left corner first (%s)', (direction) => {
-    expect(stickerName(stepSelection(undefined, direction, 'pocket'))).toBe('F0')
+    expect(stickerName(stepSelection(undefined, direction, '2x2'))).toBe('F0')
   })
 
   it.each([
@@ -172,13 +172,13 @@ describe('stepSelection on the Pocket Cube', () => {
     ['U0', 'up', 'U0'],
     ['R2', 'right', 'R2'],
   ] as const)('%s, %s: %s', (from, direction, to) => {
-    expect(stickerName(stepSelection(named(from), direction, 'pocket'))).toBe(to)
+    expect(stickerName(stepSelection(named(from), direction, '2x2'))).toBe(to)
   })
 
   it('never leaves the live corner Stickers', () => {
-    const live = Array.from({ length: 54 }, (_, s) => s).filter((s) => isSelectable(s, 'pocket'))
+    const live = Array.from({ length: 54 }, (_, s) => s).filter((s) => isSelectable(s, '2x2'))
     for (const s of live) for (const d of DIRECTIONS) {
-      expect(isSelectable(stepSelection(s, d, 'pocket'), 'pocket')).toBe(true)
+      expect(isSelectable(stepSelection(s, d, '2x2'), '2x2')).toBe(true)
     }
   })
 })

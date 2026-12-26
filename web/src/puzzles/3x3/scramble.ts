@@ -1,6 +1,7 @@
 // The 3×3's Scramble rules (ADR 0005): the random Turns that start a Session
 // of it, generated in the browser. Also, until #63 removes it, the
-// corners-only 2×2's ('pocket'), which turns the 3×3's outer Layers.
+// corners-only 2×2's, the registry's 2x2 until #62, which turns the 3×3's
+// outer Layers.
 import type { Amount, Letter, Move } from '../../cube/index.ts'
 
 /** How many Turns a Scramble has. */

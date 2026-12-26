@@ -292,10 +292,10 @@ describe('Tutor saving the Session', () => {
   })
 
   it('starts a Pocket Cube Session with a corner-only Scramble when the puzzle is a Pocket Cube', () => {
-    const tutor = Tutor.open({ puzzle: 'pocket', store: new SessionStore(undefined) })
+    const tutor = Tutor.open({ puzzle: '2x2', store: new SessionStore(undefined) })
     const { session } = tutor.getState()
 
-    expect(session.puzzle).toBe('pocket')
+    expect(session.puzzle).toBe('2x2')
     // The Scramble is corner-only: every Turn is an outer face, no middles.
     expect(session.scramble.every((m) => 'RLUDFB'.includes(m.letter))).toBe(true)
     // It leaves the Phantom Stickers solved.
@@ -310,24 +310,24 @@ describe('Tutor saving the Session', () => {
     const storage = memoryStorage()
     // A returning visitor left an in-progress 3x3 Session in storage.
     const saved = Tutor.open({ store: new SessionStore(storage) })
-    expect(saved.getState().session.puzzle).toBe('cube')
+    expect(saved.getState().session.puzzle).toBe('3x3')
 
     // They pick "Solve the 2x2" on the splash: the route asks for the Pocket Cube.
-    const tutor = Tutor.open({ puzzle: 'pocket', store: new SessionStore(storage) })
+    const tutor = Tutor.open({ puzzle: '2x2', store: new SessionStore(storage) })
 
     // The sticker selector must show the 2x2 asked for, not the saved 3x3.
-    expect(tutor.getState().session.puzzle).toBe('pocket')
+    expect(tutor.getState().session.puzzle).toBe('2x2')
   })
 
   it('switches to another Puzzle with newPuzzle, starting a fresh Session of it', () => {
     const tutor = Tutor.open({ store: new SessionStore(undefined) })
     playAll(tutor.queue)
-    expect(tutor.getState().session.puzzle).toBe('cube')
+    expect(tutor.getState().session.puzzle).toBe('3x3')
 
-    tutor.newPuzzle('pocket')
+    tutor.newPuzzle('2x2')
     const { session } = tutor.getState()
 
-    expect(session.puzzle).toBe('pocket')
+    expect(session.puzzle).toBe('2x2')
     expect(session.history).toEqual([])
     expect(session.scramble.every((m) => 'RLUDFB'.includes(m.letter))).toBe(true)
     playAll(tutor.queue)
@@ -341,7 +341,7 @@ describe('Tutor saving the Session', () => {
     tutor.select(frontCenter)
     tutor.press({ key: 'ArrowUp' }) // A Move, so a new Scramble needs confirming.
 
-    tutor.newPuzzle('cube')
+    tutor.newPuzzle('3x3')
 
     expect(tutor.getState().confirming).toBe('new-scramble')
   })

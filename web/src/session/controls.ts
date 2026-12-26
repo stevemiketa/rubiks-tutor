@@ -1,12 +1,12 @@
 // The tutor's controls: which Layer an arrow turns through the selected
 // Sticker, which Cube rotation each rotation control makes, how keys move
 // the selection, and which Cube rotations a drag of the whole Cube records.
-// They are the 3×3's controls, worked out from its definition
-// and the tutor's camera, with the 3×3's overrides (web/src/controls, ADR
-// 0005), in the cube model's terms. The selection is a position on screen,
-// not a Piece, so the mapping depends only on where the Sticker is and never
-// on the Cube's colors, and it still holds after a Cube rotation.
-import { DEFAULT_PUZZLE, isLiveSticker, parseMove, type Move, type Puzzle, type Sticker } from '../cube/index.ts'
+// Each Puzzle's are worked out from its definition and the tutor's camera,
+// with its module's overrides (web/src/controls, ADR 0005), and given here in
+// the cube model's terms. The selection is a position on screen, not a
+// Piece, so the mapping depends only on where the Sticker is and never on the
+// Cube's colors, and it still holds after a Cube rotation.
+import { parseMove, type Move, type Sticker } from '../cube/index.ts'
 import {
   controlsFor,
   type Controls,
@@ -14,7 +14,7 @@ import {
   type Orientation,
   type RotationDirection,
 } from '../controls/index.ts'
-import { CONTROL_OVERRIDES, PUZZLE } from '../puzzles/3x3/index.ts'
+import { DEFAULT_PUZZLE, puzzleOf, type PuzzleId } from '../puzzles/registry.ts'
 import { CAMERA } from '../scene/look.ts'
 
 export {
@@ -25,32 +25,27 @@ export {
   type RotationDirection,
 } from '../controls/index.ts'
 
-// Each Puzzle's controls: the 3×3's, letting the learner select only the
-// Puzzle's Live Stickers, which on the Pocket Cube are only its corners
-// (2x2 workaround).
-const CONTROLS = new Map<Puzzle, Controls>()
+// Each registered Puzzle's controls, built the first time they are needed.
+const CONTROLS = new Map<PuzzleId, Controls>()
 
-function controlsOf(puzzle: Puzzle): Controls {
-  let controls = CONTROLS.get(puzzle)
+function controlsOf(id: PuzzleId): Controls {
+  let controls = CONTROLS.get(id)
   if (controls === undefined) {
-    controls = controlsFor(PUZZLE, CAMERA, (defaults, cube3x3) => {
-      const overrides = CONTROL_OVERRIDES(defaults, cube3x3)
-      const selectable = overrides.isSelectable ?? defaults.isSelectable
-      return { ...overrides, isSelectable: (s) => selectable(s) && isLiveSticker(puzzle, s) }
-    })
-    CONTROLS.set(puzzle, controls)
+    const { puzzle, controlOverrides } = puzzleOf(id)
+    controls = controlsFor(puzzle, CAMERA, controlOverrides)
+    CONTROLS.set(id, controls)
   }
   return controls
 }
 
 /**
- * The Cube rotation that turns the whole Cube one way, the one that turns it
- * most nearly that way as the camera sees it: y turns as U does, so the
- * front goes left; x turns as R does, so the front goes up; z turns as F
- * does. Shift + an arrow makes the first four.
+ * The Cube rotation that turns the whole Puzzle one way, the one that turns
+ * it most nearly that way as the camera sees it. On the 3x3, y turns as U
+ * does, so the front goes left; x turns as R does, so the front goes up; z
+ * turns as F does. Shift + an arrow makes the first four.
  */
-export function rotationFor(direction: RotationDirection): Move {
-  return parseMove(controlsOf(DEFAULT_PUZZLE).rotationFor(direction).name)
+export function rotationFor(direction: RotationDirection, puzzle: PuzzleId = DEFAULT_PUZZLE): Move {
+  return parseMove(controlsOf(puzzle).rotationFor(direction).name)
 }
 
 /**
@@ -61,8 +56,8 @@ export function rotationFor(direction: RotationDirection): Move {
  * none if that is where it started. The 3D scene owns the dragging; this
  * works out what to record.
  */
-export function snapRotations(orientation: Orientation): Move[] {
-  return controlsOf(DEFAULT_PUZZLE)
+export function snapRotations(orientation: Orientation, puzzle: PuzzleId = DEFAULT_PUZZLE): Move[] {
+  return controlsOf(puzzle)
     .snapRotations(orientation)
     .map((m) => parseMove(m.name))
 }
@@ -129,11 +124,11 @@ export function commandForKey(press: KeyPress): Command | undefined {
 
 /**
  * Whether a Sticker can be selected on a Puzzle: it faces the camera, which
- * on the 3x3 means it is on the front, right or top face, and it is a Live
- * Sticker — every Sticker on the 3x3, but only the corner Stickers on the
- * Pocket Cube, never a Phantom Sticker.
+ * on the 3x3 means it is on the front, right or top face, and its Puzzle
+ * doesn't rule it out, as the corners-only 2x2 rules out every Sticker but
+ * its corners.
  */
-export function isSelectable(sticker: Sticker, puzzle: Puzzle = DEFAULT_PUZZLE): boolean {
+export function isSelectable(sticker: Sticker, puzzle: PuzzleId = DEFAULT_PUZZLE): boolean {
   return controlsOf(puzzle).isSelectable(sticker)
 }
 
@@ -143,8 +138,8 @@ export function isSelectable(sticker: Sticker, puzzle: Puzzle = DEFAULT_PUZZLE):
  * which gives the control table in spec #3. Throws a RangeError for a
  * Sticker that isn't selectable.
  */
-export function turnFor(sticker: Sticker, direction: Direction): Move {
-  return parseMove(controlsOf(DEFAULT_PUZZLE).turnFor(sticker, direction).name)
+export function turnFor(sticker: Sticker, direction: Direction, puzzle: PuzzleId = DEFAULT_PUZZLE): Move {
+  return parseMove(controlsOf(puzzle).turnFor(sticker, direction).name)
 }
 
 /**
@@ -152,15 +147,16 @@ export function turnFor(sticker: Sticker, direction: Direction): Move {
  * Sticker from the keyboard: the nearest selectable Sticker that way on
  * screen, crossing between faces where they meet (top and front, front and
  * right, but not top and right, which the 3×3 keeps apart) and staying put
- * at the outside edges. On the Pocket Cube it skips the Phantom Stickers, so
- * it steps corner to corner. With nothing selected it starts at the front
- * face's center, or its top-left corner on the Pocket Cube, which has no
- * center. Throws a RangeError for a selected Sticker that isn't selectable.
+ * at the outside edges. On the corners-only 2x2 it skips the Phantom
+ * Stickers, so it steps corner to corner. With nothing selected it starts at
+ * the front face's center, or its top-left corner on the corners-only 2x2,
+ * which has no center. Throws a RangeError for a selected Sticker that isn't
+ * selectable.
  */
 export function stepSelection(
   selected: Sticker | undefined,
   direction: Direction,
-  puzzle: Puzzle = DEFAULT_PUZZLE,
+  puzzle: PuzzleId = DEFAULT_PUZZLE,
 ): Sticker {
   return controlsOf(puzzle).stepSelection(selected, direction)
 }

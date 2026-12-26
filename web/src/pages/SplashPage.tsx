@@ -1,6 +1,8 @@
 import { MotionConfig, motion } from 'motion/react'
-import { Link } from '../routing/Link.tsx'
 import { LOOK } from '../puzzles/3x3/look.ts'
+import { PUZZLE_IDS, puzzleOf } from '../puzzles/registry.ts'
+import { Link } from '../routing/Link.tsx'
+import { pathOf } from '../routing/route.ts'
 import { PuzzlePicture } from '../scene/PuzzlePicture.tsx'
 import { PuzzleView } from '../scene/PuzzleView.tsx'
 import { usePrefersReducedMotion } from '../scene/usePrefersReducedMotion.ts'
@@ -13,12 +15,12 @@ const rise = (from: number, delay = 0) => ({
   transition: { duration: 0.7, delay, ease: 'easeOut' },
 } as const)
 
-// The Puzzles the splash picker offers, each a way into the tutor: the 3x3 at
-// /app and the Pocket Cube at /app/2x2.
-const PICKS: readonly { to: string; label: string }[] = [
-  { to: '/app', label: 'Solve the 3×3' },
-  { to: '/app/2x2', label: 'Solve the 2×2' },
-]
+// The Puzzles the splash picker offers, each a way into the tutor at that
+// Puzzle's address: every registered Puzzle, in the registry's order.
+const PICKS: readonly { to: string; label: string }[] = PUZZLE_IDS.map((id) => ({
+  to: pathOf(id),
+  label: `Solve the ${puzzleOf(id).name}`,
+}))
 
 // The splash page: the name, the Cube solving itself over a slowly moving
 // gradient, and the way into the tutor. It makes no server calls; the Cube

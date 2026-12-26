@@ -6,7 +6,7 @@ import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { toEngine, type Move, type Sticker } from '../cube/index.ts'
-import { QUARTER_TURN_MS, snapRotations, type MoveQueue, type QueuedMove } from '../session/index.ts'
+import { QUARTER_TURN_MS, type MoveQueue, type Orientation, type QueuedMove } from '../session/index.ts'
 import { useTheme } from '../theme/useTheme.ts'
 import { CAMERA, type Look } from './look.ts'
 import { PuzzleModel, turnOf } from './puzzleModel.ts'
@@ -33,6 +33,12 @@ export interface PuzzleViewProps {
    */
   readonly onRotate?: (rotations: readonly Move[]) => void
   /**
+   * The Puzzle rotations that turn the Puzzle from where a drag started to
+   * the square-on orientation nearest where it ended, as the Puzzle's own
+   * controls snap it. A drag needs it as well as onRotate.
+   */
+  readonly snapRotations?: (orientation: Orientation) => readonly Move[]
+  /**
    * Pieces to highlight, by name, such as 'white-green edge'; every other
    * Piece is dimmed. The highlight follows the Pieces as they move. Omit to
    * highlight none and dim none.
@@ -52,8 +58,19 @@ export function PuzzleView(props: PuzzleViewProps) {
   )
 }
 
-function PuzzleCanvas({ look, queue, selected, onSelect, selectable, onRotate, highlighted, label, className }: PuzzleViewProps) {
-  const classes = ['cube-view', onRotate && 'draggable', className].filter(Boolean).join(' ')
+function PuzzleCanvas({
+  look,
+  queue,
+  selected,
+  onSelect,
+  selectable,
+  onRotate,
+  snapRotations,
+  highlighted,
+  label,
+  className,
+}: PuzzleViewProps) {
+  const classes = ['cube-view', onRotate && snapRotations && 'draggable', className].filter(Boolean).join(' ')
   return (
     <div className={classes} role="img" aria-label={label}>
       {/* flat: no tone mapping, so the Stickers keep their true colors. */}
@@ -68,6 +85,7 @@ function PuzzleCanvas({ look, queue, selected, onSelect, selectable, onRotate, h
           onSelect={onSelect}
           selectable={selectable}
           onRotate={onRotate}
+          snapRotations={snapRotations}
           highlighted={highlighted}
         />
       </Canvas>
@@ -77,7 +95,7 @@ function PuzzleCanvas({ look, queue, selected, onSelect, selectable, onRotate, h
 
 type AnimatedPuzzleProps = Pick<
   PuzzleViewProps,
-  'look' | 'queue' | 'selected' | 'onSelect' | 'selectable' | 'onRotate' | 'highlighted'
+  'look' | 'queue' | 'selected' | 'onSelect' | 'selectable' | 'onRotate' | 'snapRotations' | 'highlighted'
 >
 
 /**
@@ -105,7 +123,16 @@ function quaternionOf(move: Move): THREE.Quaternion {
   return new THREE.Quaternion().setFromAxisAngle(axis, angle)
 }
 
-function AnimatedPuzzle({ look, queue, selected, onSelect, selectable, onRotate, highlighted }: AnimatedPuzzleProps) {
+function AnimatedPuzzle({
+  look,
+  queue,
+  selected,
+  onSelect,
+  selectable,
+  onRotate,
+  snapRotations,
+  highlighted,
+}: AnimatedPuzzleProps) {
   const theme = useTheme()
   // The model is built once; a new Look needs a fresh PuzzleView (the tutor
   // remounts it for a new Puzzle), so the shapes are fixed for its lifetime.
@@ -151,7 +178,7 @@ function AnimatedPuzzle({ look, queue, selected, onSelect, selectable, onRotate,
   }, [model, theme, invalidate])
 
   useEffect(() => {
-    if (onRotate === undefined) return
+    if (onRotate === undefined || snapRotations === undefined) return
     const raycaster = new THREE.Raycaster()
     const pointer = new THREE.Vector2()
     const hitsPuzzle = (event: PointerEvent): boolean => {
@@ -215,7 +242,7 @@ function AnimatedPuzzle({ look, queue, selected, onSelect, selectable, onRotate,
       canvas.removeEventListener('pointerup', onPointerUp)
       canvas.removeEventListener('pointercancel', onPointerUp)
     }
-  }, [onRotate, canvas, camera, model, dragGroup, queue, invalidate])
+  }, [onRotate, snapRotations, canvas, camera, model, dragGroup, queue, invalidate])
 
   useFrame((_, delta) => {
     let active = animation.current

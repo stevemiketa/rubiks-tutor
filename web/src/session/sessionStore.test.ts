@@ -29,8 +29,8 @@ describe('SessionStore', () => {
     new SessionStore(storage).save(play(Session.start(parseMoves("R U2 F'")), "M' x y2").undo())
     expect(storage.items.size).toBe(1)
     expect(JSON.parse(storage.saved ?? '')).toEqual({
-      version: 5,
-      puzzle: 'cube',
+      version: 6,
+      puzzle: '3x3',
       scramble: "R U2 F'",
       history: "M' x",
       undone: 'y2',
@@ -41,26 +41,26 @@ describe('SessionStore', () => {
 
   it('saves the puzzle a Pocket Cube Session solves', () => {
     const storage = new MemoryStorage()
-    new SessionStore(storage).save(play(Session.start(parseMoves("R U F'"), 'pocket'), 'U').undo())
+    new SessionStore(storage).save(play(Session.start(parseMoves("R U F'"), '2x2'), 'U').undo())
     const saved = JSON.parse(storage.saved ?? '')
-    expect(saved).toMatchObject({ version: 5, puzzle: 'pocket' })
+    expect(saved).toMatchObject({ version: 6, puzzle: '2x2' })
     const restored = new SessionStore(storage).load()
-    expect(restored?.puzzle).toBe('pocket')
+    expect(restored?.puzzle).toBe('2x2')
     // Its Cube evolved corner-only, so a 3x3 reading of the same Moves differs.
-    expect(restored?.cube.toString()).toBe(play(Session.start(parseMoves("R U F'"), 'pocket'), 'U').undo().cube.toString())
+    expect(restored?.cube.toString()).toBe(play(Session.start(parseMoves("R U F'"), '2x2'), 'U').undo().cube.toString())
   })
 
   it('saves the ID of the Snapshot the Session is a copy of', () => {
     const storage = new MemoryStorage()
     new SessionStore(storage).save(Session.fromSnapshot({ scramble: "R U2 F'", moves: "M' x" }, 'Ab3_x-9QzK'))
-    expect(JSON.parse(storage.saved ?? '')).toMatchObject({ version: 5, snapshotId: 'Ab3_x-9QzK' })
+    expect(JSON.parse(storage.saved ?? '')).toMatchObject({ version: 6, snapshotId: 'Ab3_x-9QzK' })
   })
 
-  it('restores a Session saved in version 5 of the format', () => {
+  it('restores a Session saved in version 6 of the format', () => {
     const storage = new MemoryStorage()
     storage.setItem(
       'cubular.session',
-      '{"version":5,"puzzle":"cube","scramble":"R U2 F\'","history":"M\' x","undone":"y2 E","solution":null,"snapshotId":"Ab3_x-9QzK"}',
+      '{"version":6,"puzzle":"3x3","scramble":"R U2 F\'","history":"M\' x","undone":"y2 E","solution":null,"snapshotId":"Ab3_x-9QzK"}',
     )
 
     const restored = new SessionStore(storage).load()
@@ -88,21 +88,22 @@ describe('SessionStore', () => {
   })
 
   it.each([
-    ['not JSON', '{"version":5,'],
+    ['not JSON', '{"version":6,'],
     ['JSON null', 'null'],
     ['a number', '42'],
     ['a list', '[1, "R U"]'],
-    ['no puzzle', '{"version":5,"scramble":"R","history":"","undone":"","solution":null,"snapshotId":null}'],
-    ['a puzzle that isn’t a Puzzle', '{"version":5,"puzzle":"4x4","scramble":"R","history":"","undone":"","solution":null,"snapshotId":null}'],
-    ['no Scramble', '{"version":5,"puzzle":"cube","history":"R","undone":"","solution":null,"snapshotId":null}'],
-    ['no Move history', '{"version":5,"puzzle":"cube","scramble":"R","undone":"","solution":null,"snapshotId":null}'],
-    ['no redo stack', '{"version":5,"puzzle":"cube","scramble":"R","history":"","solution":null,"snapshotId":null}'],
-    ['Moves that aren’t notation', '{"version":5,"puzzle":"cube","scramble":["R"],"history":"","undone":"","solution":null,"snapshotId":null}'],
-    ['notation with a bad Move', '{"version":5,"puzzle":"cube","scramble":"R","history":"U X","undone":"","solution":null,"snapshotId":null}'],
-    ['a redo stack with a bad Move', '{"version":5,"puzzle":"cube","scramble":"R","history":"","undone":"Rw","solution":null,"snapshotId":null}'],
-    ['no Snapshot ID field', '{"version":5,"puzzle":"cube","scramble":"R","history":"","undone":"","solution":null}'],
-    ['a Snapshot ID that isn’t text', '{"version":5,"puzzle":"cube","scramble":"R","history":"","undone":"","solution":null,"snapshotId":7}'],
-    ['an empty Snapshot ID', '{"version":5,"puzzle":"cube","scramble":"R","history":"","undone":"","solution":null,"snapshotId":""}'],
+    ['no puzzle', '{"version":6,"scramble":"R","history":"","undone":"","solution":null,"snapshotId":null}'],
+    ['a puzzle that isn’t a Puzzle', '{"version":6,"puzzle":"4x4","scramble":"R","history":"","undone":"","solution":null,"snapshotId":null}'],
+    ['a puzzle by its old name', '{"version":6,"puzzle":"cube","scramble":"R","history":"","undone":"","solution":null,"snapshotId":null}'],
+    ['no Scramble', '{"version":6,"puzzle":"3x3","history":"R","undone":"","solution":null,"snapshotId":null}'],
+    ['no Move history', '{"version":6,"puzzle":"3x3","scramble":"R","undone":"","solution":null,"snapshotId":null}'],
+    ['no redo stack', '{"version":6,"puzzle":"3x3","scramble":"R","history":"","solution":null,"snapshotId":null}'],
+    ['Moves that aren’t notation', '{"version":6,"puzzle":"3x3","scramble":["R"],"history":"","undone":"","solution":null,"snapshotId":null}'],
+    ['notation with a bad Move', '{"version":6,"puzzle":"3x3","scramble":"R","history":"U X","undone":"","solution":null,"snapshotId":null}'],
+    ['a redo stack with a bad Move', '{"version":6,"puzzle":"3x3","scramble":"R","history":"","undone":"Rw","solution":null,"snapshotId":null}'],
+    ['no Snapshot ID field', '{"version":6,"puzzle":"3x3","scramble":"R","history":"","undone":"","solution":null}'],
+    ['a Snapshot ID that isn’t text', '{"version":6,"puzzle":"3x3","scramble":"R","history":"","undone":"","solution":null,"snapshotId":7}'],
+    ['an empty Snapshot ID', '{"version":6,"puzzle":"3x3","scramble":"R","history":"","undone":"","solution":null,"snapshotId":""}'],
   ])('restores nothing from unreadable data: %s', (_, saved) => {
     const storage = new MemoryStorage()
     storage.setItem('cubular.session', saved)
@@ -121,8 +122,12 @@ describe('SessionStore', () => {
       'version 4, from before a Session knew its puzzle',
       '{"version":4,"scramble":"R","history":"","undone":"","solution":null,"snapshotId":null}',
     ],
-    ['a newer version', '{"version":6,"puzzle":"cube","scramble":"R","history":"","undone":"","solution":null,"snapshotId":null}'],
-    ['a version as text', '{"version":"5","puzzle":"cube","scramble":"R","history":"","undone":"","solution":null,"snapshotId":null}'],
+    [
+      'version 5, from before one id named each Puzzle',
+      '{"version":5,"puzzle":"cube","scramble":"R","history":"","undone":"","solution":null,"snapshotId":null}',
+    ],
+    ['a newer version', '{"version":7,"puzzle":"3x3","scramble":"R","history":"","undone":"","solution":null,"snapshotId":null}'],
+    ['a version as text', '{"version":"6","puzzle":"3x3","scramble":"R","history":"","undone":"","solution":null,"snapshotId":null}'],
   ])('restores nothing from data in another format: %s', (_, saved) => {
     const storage = new MemoryStorage()
     storage.setItem('cubular.session', saved)

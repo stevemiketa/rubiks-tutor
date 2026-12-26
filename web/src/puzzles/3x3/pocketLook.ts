@@ -1,8 +1,9 @@
-// How the corners-only 2×2 ('pocket') is drawn, until #63 removes it. It is a
-// mode of the 3×3, so it draws the 3×3's Pieces: its eight corners enlarged
-// into a true 2×2×2 that meets at the center, and the other eighteen hidden.
-// They still turn with their Layers, and their Stickers can still be hit,
-// which is why selection skips them (isLiveSticker).
+// How the corners-only 2×2, the registry's 2x2 until #62, is drawn, until
+// #63 removes it. It is a mode of the 3×3, so it draws the 3×3's Pieces: its
+// eight corners enlarged into a true 2×2×2 that meets at the center, and the
+// other eighteen hidden. They still turn with their Layers, and their
+// Stickers can still be hit, which is why its controls let only the corners
+// be selected (pocket.ts).
 import type { Vec } from '../../engine/index.ts'
 import type { Look, PictureShapes } from '../../scene/look.ts'
 import { PUZZLE } from './index.ts'
