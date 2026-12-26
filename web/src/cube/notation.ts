@@ -1,6 +1,11 @@
 // Move notation: outer Layers R L U D F B, middle Layers M E S, Cube
 // rotations x y z, each with an optional suffix: ' for counterclockwise or 2
-// for a half Turn. Matches internal/cube/move.go.
+// for a half Turn. The names come from the 3×3's definition, and parsing and
+// printing go through the shared engine, as in internal/cube/move.go.
+import { ParseError, formatMoves as formatEngineMoves } from '../engine/index.ts'
+import { PUZZLE, fromEngine, toEngine } from './engine.ts'
+
+export { ParseError }
 
 /** What a Move turns: an outer Layer, a middle Layer, or the whole Cube. */
 export type Letter = 'R' | 'L' | 'U' | 'D' | 'F' | 'B' | 'M' | 'E' | 'S' | 'x' | 'y' | 'z'
@@ -21,39 +26,19 @@ export interface Move {
   readonly amount: Amount
 }
 
-/** The first invalid token in a Move sequence. */
-export class ParseError extends Error {
-  /** The invalid token's text. */
-  readonly token: string
-  /** The 0-based character offset where the token starts. */
-  readonly offset: number
-
-  constructor(token: string, offset: number) {
-    super(`invalid Move "${token}" at offset ${offset}`)
-    this.name = 'ParseError'
-    this.token = token
-    this.offset = offset
-  }
-}
-
-function parseToken(token: string): Move | undefined {
-  const letter = LETTERS.find((l) => l === token[0])
-  if (letter === undefined || token.length > 2) return undefined
-  if (token.length === 1) return { letter, amount: 1 }
-  if (token[1] === "'") return { letter, amount: -1 }
-  if (token[1] === '2') return { letter, amount: 2 }
-  return undefined
+// The Letters are the 3×3's Layers, then its Puzzle rotations, and each turns
+// by every Amount.
+{
+  const { layers, rotations } = PUZZLE.definition
+  const names = [...layers, ...rotations].map((l) => l.name)
+  if (names.join(' ') !== LETTERS.join(' ')) throw new Error(`cube: the 3×3's Layers and rotations are ${names}`)
+  for (const letter of LETTERS) for (const amount of [1, -1, 2] as const) toEngine({ letter, amount })
 }
 
 /** Parses one Move token, such as R, M' or x2. Throws a ParseError. */
 export function parseMove(token: string): Move {
-  const move = parseToken(token)
-  if (move === undefined) throw new ParseError(token, 0)
-  return move
+  return fromEngine(PUZZLE.parseMove(token))
 }
-
-// Only ASCII whitespace separates tokens, as in the Go model.
-const TOKEN = /[^ \t\n\r]+/g
 
 /**
  * Parses a whitespace-separated Move sequence, such as "R U R' U'". An empty
@@ -62,20 +47,12 @@ const TOKEN = /[^ \t\n\r]+/g
  * invalid token.
  */
 export function parseMoves(notation: string): Move[] {
-  const moves: Move[] = []
-  for (const match of notation.matchAll(TOKEN)) {
-    const move = parseToken(match[0])
-    // Everything before an invalid token is ASCII, so the UTF-16 index is
-    // also the character offset.
-    if (move === undefined) throw new ParseError(match[0], match.index)
-    moves.push(move)
-  }
-  return moves
+  return PUZZLE.parseMoves(notation).map(fromEngine)
 }
 
 /** The Move that undoes a Move: R' for R, R for R', and R2 for R2. */
 export function inverse(move: Move): Move {
-  return move.amount === 2 ? move : { letter: move.letter, amount: move.amount === 1 ? -1 : 1 }
+  return fromEngine(toEngine(move).inverse)
 }
 
 /** The sequence that undoes a sequence: each Move inverted, in reverse order. */
@@ -85,17 +62,15 @@ export function invert(moves: readonly Move[]): Move[] {
 
 /** Whether a Move is a Cube rotation (x, y or z) rather than a Turn. */
 export function isRotation(move: Move): boolean {
-  return move.letter === 'x' || move.letter === 'y' || move.letter === 'z'
+  return toEngine(move).isRotation
 }
 
 /** Prints a Move in standard notation, such as R, R' or R2. */
 export function formatMove(move: Move): string {
-  if (move.amount === -1) return `${move.letter}'`
-  if (move.amount === 2) return `${move.letter}2`
-  return move.letter
+  return toEngine(move).name
 }
 
 /** Prints a Move sequence in standard notation, separated by single spaces. */
 export function formatMoves(moves: readonly Move[]): string {
-  return moves.map(formatMove).join(' ')
+  return formatEngineMoves(moves.map(toEngine))
 }

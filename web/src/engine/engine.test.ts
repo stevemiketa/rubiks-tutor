@@ -223,3 +223,22 @@ describe('Puzzle', () => {
     expect(() => new Puzzle(broken(change))).toThrow(error)
   })
 })
+
+describe('Puzzle.stateOf', () => {
+  const puzzle = new Puzzle(definition)
+
+  it('gives the State with each Sticker the color at its index', () => {
+    // Colors are W Y G B R O, so this is a 3×3 whose U and D faces have
+    // swapped colors, and the rest solved.
+    const colors = [...Array(9).fill(1), ...Array(9).fill(4), ...Array(9).fill(2)]
+    colors.push(...Array(9).fill(0), ...Array(9).fill(5), ...Array(9).fill(3))
+    const state = puzzle.stateOf(colors)
+    expect(state.toString()).toBe('YYYYYYYYY RRRRRRRRR GGGGGGGGG WWWWWWWWW OOOOOOOOO BBBBBBBBB')
+    expect(state.colors).toEqual(colors)
+  })
+
+  it('rejects the wrong number of colors, or an unknown color', () => {
+    expect(() => puzzle.stateOf(Array(53).fill(0))).toThrow(/53 colors for 54 Stickers/)
+    expect(() => puzzle.stateOf([6, ...Array(53).fill(0)])).toThrow(/Sticker 0 has unknown color 6/)
+  })
+})
