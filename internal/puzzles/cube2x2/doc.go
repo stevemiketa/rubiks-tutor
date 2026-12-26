@@ -46,4 +46,16 @@
 // Turn (2), as seen looking at the Layer's face; x turns as R does, y as U
 // and z as F. There are no middle Layers, so no M, E or S, and no wide
 // Turns.
+//
+// # Method
+//
+// Method is the beginner's layer-by-layer Method (ADR 0001) in three Stages,
+// the 3×3's corner Stages: the white corners with the corner trigger
+// (corners.go), then the yellow face with Sune and the yellow corners with
+// the A-perm (lastlayer.go). Its Solutions include Puzzle rotations, as the
+// 3×3's do. A 2×2 has no centers, so a Piece is in place relative to the
+// white layer the Method builds (slots.go): the first Stage picks a white
+// corner to build round, and the rest read where each Piece belongs off the
+// white layer. A solved 2×2 is solved whichever way it faces, so a Solution
+// may leave it facing another way than the Solved State does.
 package cube2x2
