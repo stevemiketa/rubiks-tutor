@@ -1,5 +1,6 @@
 import type { Puzzle } from '../cube/index.ts'
 import { LOOK } from '../puzzles/3x3/look.ts'
+import { Notation } from '../puzzles/3x3/Notation.tsx'
 import { POCKET_LOOK } from '../puzzles/3x3/pocketLook.ts'
 import { navigate } from '../routing/navigation.ts'
 import { Link } from '../routing/Link.tsx'
@@ -61,7 +62,10 @@ export function TutorPage({ snapshotId, puzzle }: { snapshotId?: string; puzzle?
             onShare={() => void tutor.share()}
             onClose={() => tutor.closeShare()}
           />
-          <NotationSheet />
+          {/* The corners-only 2×2 shows the 3×3's sheet too, until #63 removes it. */}
+          <NotationSheet>
+            <Notation />
+          </NotationSheet>
           <ThemeControl />
         </div>
       </header>

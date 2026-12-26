@@ -86,7 +86,7 @@ The keys follow spec #3's control table and its "Other keys", plus W, A, S and D
 | Ctrl/⌘+Z, Shift+Ctrl/⌘+Z | Undo and redo; Step back and Step forward while a Solution is loaded |
 | Space | Play or pause, while a Solution is loaded |
 
-A held key makes one Move: the browser's key repeat is ignored, so holding an arrow doesn't keep turning a Layer. The spec doesn't say either way. The tutor leaves keys alone while a text field or a modal dialog (such as the cheat sheet) has them, and a focused slider keeps its own arrow keys. `commandForKey` in `web/src/session/controls.ts` maps keys to commands, and `web/src/tutor/useTutor.ts` listens for them. The notation cheat sheet (`web/src/tutor/NotationSheet.tsx`) lists the same keys for learners, so change both together.
+A held key makes one Move: the browser's key repeat is ignored, so holding an arrow doesn't keep turning a Layer. The spec doesn't say either way. The tutor leaves keys alone while a text field or a modal dialog (such as the cheat sheet) has them, and a focused slider keeps its own arrow keys. `commandForKey` in `web/src/session/controls.ts` maps keys to commands, and `web/src/tutor/useTutor.ts` listens for them. The notation cheat sheet (`web/src/puzzles/3x3/Notation.tsx`, shown by `web/src/tutor/NotationSheet.tsx`) lists the same keys for learners, so change both together.
 
 ## Snapshots and the store suite
 
@@ -135,7 +135,7 @@ Cubular ships as one container image, published to GHCR from every push to `mast
 | `web/` | The React frontend (Vite, TypeScript) |
 | `web/embed.go` | Embeds the built frontend (`web/dist/site/`) into the binary |
 | `web/src/engine/` | The shared Puzzle engine in TypeScript, the twin of `internal/engine`: it makes a Puzzle from its definition JSON, checks it, and applies, inverts, relabels, parses and prints its Moves |
-| `web/src/puzzles/<id>/` | One Puzzle's web module, such as `3x3`, which makes the Puzzle on the engine from its definition, and supplies its Look (the shapes the scene draws its Pieces and Stickers with, in 3D and in the still picture) and its Scramble rules. `3x3/` also holds the corners-only 2x2's Look and Scramble rules until #63 removes them. `sharedCases.test.ts` runs each module's definition against its shared test cases |
+| `web/src/puzzles/<id>/` | One Puzzle's web module, such as `3x3`, which makes the Puzzle on the engine from its definition, and supplies its Look (the shapes the scene draws its Pieces and Stickers with, in 3D and in the still picture), its notation cheat sheet and its Scramble rules. `3x3/` also holds the corners-only 2x2's Look and Scramble rules until #63 removes them. `sharedCases.test.ts` runs each module's definition against its shared test cases |
 | `web/src/cube/` | The TypeScript cube model, a thin 3×3 layer over the engine, the same as the Go one |
 | `web/src/puzzles/<id>/definition.json` | A Puzzle's definition, generated from its Go module: don't edit it, run `go generate ./internal/puzzles/gendefs`. `make test-go` fails when one is out of date |
 | `web/src/session/` | The Session model, with no rendering code: the Session with undo and redo, playing Scrambles, saving the Session in browser storage, the turning, rotating and selection controls, snapping a drag to Cube rotations, the queue of Moves to animate, Solutions from the solver and Playback through them, what Playback teaches at each position (the Stage, the Algorithm being performed, and each Move's note), sharing and opening Snapshots, and `Tutor`, which the tutor page reads |
