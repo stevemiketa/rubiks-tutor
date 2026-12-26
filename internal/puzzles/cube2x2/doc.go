@@ -45,7 +45,7 @@
 // x y z, each turned clockwise (no suffix), counterclockwise (') or by a half
 // Turn (2), as seen looking at the Layer's face; x turns as R does, y as U
 // and z as F. There are no middle Layers, so no M, E or S, and no wide
-// Turns.
+// Turns. A Scramble holds only Turns (InScramble).
 //
 // # Method
 //
