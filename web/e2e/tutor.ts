@@ -2,35 +2,49 @@
 // learner sees.
 import { expect, type Locator, type Page } from '@playwright/test'
 
-// Where the front face's center Sticker is drawn, as a fraction of the 3D
-// view's width and height. The camera is fixed (spec #3, story 11), so this
-// only moves if the camera does; the "Selected" check below then fails and
-// says so.
-const FRONT_CENTER = { x: 0.375, y: 0.59 }
+/** Where a Sticker is drawn, as a fraction of the 3D view's width and height. */
+export interface ViewPoint {
+  readonly x: number
+  readonly y: number
+}
+
+// Where the 3×3's front face's center Sticker is drawn. The camera is fixed
+// (spec #3, story 11), so this only moves if the camera does; the "Selected"
+// check in clickSticker then fails and says so.
+const FRONT_CENTER: ViewPoint = { x: 0.375, y: 0.59 }
 
 /**
- * Clicks the front face's center Sticker, which selects it. The 3D view is
- * on the page a moment before the Cube is drawn in it, and a click in that
- * moment selects nothing, so this clicks again until the selection shows.
- * Selecting the same Sticker twice changes nothing.
+ * Clicks the Sticker drawn at a point of the 3D view, which selects it, and
+ * waits for the tutor to say it is selected, by the name it gives it, such as
+ * "front face, center". The 3D view is on the page a moment before the Cube
+ * is drawn in it, and a click in that moment selects nothing, so this clicks
+ * again until the selection shows. Selecting the same Sticker twice changes
+ * nothing.
  */
-export async function clickFrontCenter(page: Page): Promise<void> {
+export async function clickSticker(page: Page, at: ViewPoint, name: string): Promise<void> {
   const view = page.getByRole('img', { name: 'The Cube' })
   await expect(async () => {
     const box = await view.boundingBox()
     if (box === null) throw new Error('the 3D view is not visible')
-    await view.click({ position: { x: box.width * FRONT_CENTER.x, y: box.height * FRONT_CENTER.y } })
-    await expect(page.getByText('Selected: front face, center')).toBeVisible({ timeout: 1000 })
+    await view.click({ position: { x: box.width * at.x, y: box.height * at.y } })
+    await expect(page.getByText(`Selected: ${name}`)).toBeVisible({ timeout: 1000 })
   }).toPass({ timeout: 10_000 })
+}
+
+/** Clicks the 3×3's front face's center Sticker, which selects it: see clickSticker. */
+export async function clickFrontCenter(page: Page): Promise<void> {
+  await clickSticker(page, FRONT_CENTER, 'front face, center')
 }
 
 /** Each Move in the Move history. */
 export const moveHistory = (page: Page): Locator =>
   page.getByRole('list', { name: 'Move history' }).getByRole('listitem')
 
-/** The Scramble, as 25 outer-Layer Turns in standard notation. */
-export const scramble = (page: Page): Locator =>
-  page.getByRole('region', { name: 'Scramble' }).getByText(/^(?:[RLUDFB][2']? ){24}[RLUDFB][2']?$/)
+/** The Scramble, as outer-Layer Turns in standard notation: 25 of them, as the 3×3's Scrambles have. */
+export const scramble = (page: Page, turns = 25): Locator =>
+  page
+    .getByRole('region', { name: 'Scramble' })
+    .getByText(new RegExp(`^(?:[RLUDFB][2']? ){${turns - 1}}[RLUDFB][2']?$`))
 
 /** The Share button in the tutor's header. It waits for the Scramble to finish. */
 export const shareButton = (page: Page): Locator => page.getByRole('button', { name: 'Share', exact: true })
