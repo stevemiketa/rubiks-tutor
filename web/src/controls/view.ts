@@ -1,7 +1,7 @@
 // How the fixed camera sees a Puzzle, for working out which way things move
 // on screen. The camera looks at the Puzzle's center, the origin, as a
 // three.js camera does after lookAt: its up vector points up on screen.
-import type { Vec } from '../engine/index.ts'
+import { add, cross, dot, length, scale, sub, unit, vec, type Vec, type Vec3 } from '../engine/index.ts'
 
 /** Where the camera is. It looks at the Puzzle's center. */
 export interface Camera {
@@ -10,22 +10,6 @@ export interface Camera {
   /** The direction that points up on screen; +y, as three.js has it, if omitted. */
   readonly up?: Vec
 }
-
-/** A point or direction in space, as three numbers. */
-export type Vec3 = readonly [number, number, number]
-
-export const vec = (v: Vec): Vec3 => [v[0] ?? 0, v[1] ?? 0, v[2] ?? 0]
-export const add = (a: Vec3, b: Vec3): Vec3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]]
-export const sub = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
-export const scale = (a: Vec3, k: number): Vec3 => [a[0] * k, a[1] * k, a[2] * k]
-export const dot = (a: Vec3, b: Vec3): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
-export const cross = (a: Vec3, b: Vec3): Vec3 => [
-  a[1] * b[2] - a[2] * b[1],
-  a[2] * b[0] - a[0] * b[2],
-  a[0] * b[1] - a[1] * b[0],
-]
-export const length = (a: Vec3): number => Math.hypot(...a)
-export const unit = (a: Vec3): Vec3 => scale(a, 1 / length(a))
 
 /** How alike two directions are: the cosine of the angle between them, 1 for the same direction. */
 export const likeness = (a: Vec3, b: Vec3): number => dot(a, b) / (length(a) * length(b))

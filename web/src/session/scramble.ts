@@ -15,3 +15,14 @@ export type ScrambleRules = (random?: () => number) => Move[]
  * rules give it: each Turn takes an equal share.
  */
 export const SCRAMBLE_MS = 2000
+
+/**
+ * One of items, chosen with random, a number in [0, 1) like Math.random's,
+ * for Scramble rules to pick Layers and angles with. Throws a RangeError for
+ * no items, or for a random number out of range.
+ */
+export function pick<T>(items: readonly T[], random: () => number): T {
+  const item = items[Math.floor(random() * items.length)]
+  if (item === undefined) throw new RangeError('random() must return a number in [0, 1)')
+  return item
+}

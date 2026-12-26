@@ -1,6 +1,7 @@
 // The 3×3's Scramble rules (ADR 0005): the random Turns that start a Session
 // of it, generated in the browser.
 import type { Move } from '../../engine/index.ts'
+import { pick } from '../../session/scramble.ts'
 import { PUZZLE } from './puzzle.ts'
 
 /** How many Turns a Scramble has. */
@@ -17,13 +18,6 @@ const ANGLES: readonly number[] = [90, 180, -90]
 
 const axisOf = (layer: string | undefined): number => AXES.findIndex((faces) => faces.includes(layer ?? ''))
 
-// The Move that turns an outer Layer by an angle.
-function turn(layer: string, angle: number): Move {
-  const move = PUZZLE.moves.find((m) => m.layer === layer && m.angle === angle)
-  if (move === undefined) throw new Error(`3x3: no Move turns ${layer} by ${angle}°`)
-  return move
-}
-
 /**
  * A new Scramble: 25 random outer-Layer Turns. The same face never turns
  * twice in a row, and no three Turns in a row share an axis (no `R L R`), so
@@ -38,13 +32,7 @@ export function generateScramble(random: () => number = Math.random): Move[] {
     // After two Turns on one axis, the third must turn about another.
     const blockedAxis = last && beforeLast && axisOf(last) === axisOf(beforeLast) ? axisOf(last) : -1
     const faces = AXES.flatMap((faces, axis) => (axis === blockedAxis ? [] : faces)).filter((f) => f !== last)
-    scramble.push(turn(pick(faces, random), pick(ANGLES, random)))
+    scramble.push(PUZZLE.turn(pick(faces, random), pick(ANGLES, random)))
   }
   return scramble
-}
-
-function pick<T>(items: readonly T[], random: () => number): T {
-  const item = items[Math.floor(random() * items.length)]
-  if (item === undefined) throw new RangeError('random() must return a number in [0, 1)')
-  return item
 }

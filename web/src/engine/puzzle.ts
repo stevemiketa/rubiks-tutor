@@ -240,6 +240,16 @@ export class Puzzle {
     this.solved = new State(tables, solved)
   }
 
+  /**
+   * The Turn of a Layer, by its name, by an angle in degrees, such as R by
+   * 90. Throws a RangeError if the Puzzle has no such Turn.
+   */
+  turn(layer: string, angle: number): Move {
+    const move = this.moves.find((m) => m.layer === layer && m.angle === angle)
+    if (move === undefined) throw new RangeError(`engine: no Move turns ${layer} by ${angle}°`)
+    return move
+  }
+
   /** Parses one Move token, such as R' on the 3×3. Throws a ParseError. */
   parseMove(token: string): Move {
     const move = this.#byName.get(token)

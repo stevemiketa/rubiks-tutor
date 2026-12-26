@@ -223,3 +223,19 @@ describe('Puzzle', () => {
     expect(() => new Puzzle(broken(change))).toThrow(error)
   })
 })
+
+describe('Puzzle.turn', () => {
+  const puzzle = new Puzzle(definition)
+
+  it('gives the Move that turns a Layer by an angle', () => {
+    expect(puzzle.turn('R', 90).name).toBe('R')
+    expect(puzzle.turn('R', -90).name).toBe("R'")
+    expect(puzzle.turn('M', 180).name).toBe('M2')
+  })
+
+  it('throws for a Layer the Puzzle lacks, an angle it never turns by, or a Puzzle rotation', () => {
+    expect(() => puzzle.turn('Rw', 90)).toThrow(RangeError)
+    expect(() => puzzle.turn('R', 45)).toThrow(RangeError)
+    expect(() => puzzle.turn('y', 90)).toThrow(RangeError)
+  })
+})

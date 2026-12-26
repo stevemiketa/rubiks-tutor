@@ -1,7 +1,6 @@
 // How the whole Puzzle is turned, as a unit quaternion, and the orientations
 // a drag snaps to: the ones the Puzzle's own rotations reach.
-import type { Move, Puzzle } from '../engine/index.ts'
-import { vec } from './view.ts'
+import { vec, type Move, type Puzzle } from '../engine/index.ts'
 
 /**
  * How a drag has turned the whole Puzzle from where it started, as a unit

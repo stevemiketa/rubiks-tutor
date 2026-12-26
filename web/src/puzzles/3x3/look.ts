@@ -4,8 +4,9 @@
 // rest from the definition.
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
-import type { Vec } from '../../engine/index.ts'
+import { add, scale } from '../../engine/index.ts'
 import type { Look, PictureShapes, Shapes } from '../../scene/look.ts'
+import { roundedSquare, square } from '../../scene/shapes.ts'
 import { PUZZLE } from './index.ts'
 
 const { definition } = PUZZLE
@@ -20,23 +21,6 @@ const STICKER_SIZE = 0.8
 // just proud of its body, the marker prouder still.
 const STICKER_LIFT = PIECE_SIZE / 2 + 0.002
 const MARKER_LIFT = PIECE_SIZE / 2 + 0.006
-
-function roundedSquare(size: number, radius: number): THREE.Shape {
-  const h = size / 2
-  const shape = new THREE.Shape()
-  shape.moveTo(-h + radius, -h)
-  shape.lineTo(h - radius, -h)
-  shape.quadraticCurveTo(h, -h, h, -h + radius)
-  shape.lineTo(h, h - radius)
-  shape.quadraticCurveTo(h, h, h - radius, h)
-  shape.lineTo(-h + radius, h)
-  shape.quadraticCurveTo(-h, h, -h, h - radius)
-  shape.lineTo(-h, -h + radius)
-  shape.quadraticCurveTo(-h, -h, -h + radius, -h)
-  return shape
-}
-
-const along = (v: Vec, by: number): Vec => v.map((n) => n * by)
 
 /**
  * The 3D view's shapes: each Piece where the definition has it, on the grid,
@@ -53,25 +37,12 @@ function shapes(): Shapes {
     pieces: definition.pieces.map(({ position }) => ({ body, position, scale: 1 })),
     stickers: definition.stickers.map(({ normal }) => ({
       surface,
-      position: along(normal, STICKER_LIFT),
+      position: scale(normal, STICKER_LIFT),
       normal,
       marker,
-      markerPosition: along(normal, MARKER_LIFT),
+      markerPosition: scale(normal, MARKER_LIFT),
     })),
   }
-}
-
-// Vector arithmetic for the still picture's corners.
-const add = (a: Vec, b: Vec): Vec => [(a[0] ?? 0) + (b[0] ?? 0), (a[1] ?? 0) + (b[1] ?? 0), (a[2] ?? 0) + (b[2] ?? 0)]
-const scale = (v: Vec, s: number): Vec => [(v[0] ?? 0) * s, (v[1] ?? 0) * s, (v[2] ?? 0) * s]
-
-/** The corners of a square of side size centered on c, facing along normal (one of the axes), in order round it. */
-function square(c: Vec, normal: Vec, size: number): Vec[] {
-  const axis = normal.findIndex((n) => n !== 0)
-  const e = (i: number): Vec => [i === 0 ? 1 : 0, i === 1 ? 1 : 0, i === 2 ? 1 : 0]
-  const a = scale(e((axis + 1) % 3), size / 2)
-  const b = scale(e((axis + 2) % 3), size / 2)
-  return [add(a, b), add(a, scale(b, -1)), scale(add(a, b), -1), add(scale(a, -1), b)].map((k) => add(c, k))
 }
 
 /** How much the still picture shades each side the camera sees, as if lit from above and in front. */
