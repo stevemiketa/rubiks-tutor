@@ -1,0 +1,18 @@
+{
+  "kind": "equivalences",
+  "description": "Sequences with the same effect. Applying a or b to start (a solved Pyraminx when start is absent) must give the same state. A state is the 36 Stickers as seen: four groups of nine color letters (G Y R B), one group per face in the order F D L R, each in the Sticker order the internal/puzzles/pyraminx package doc gives, which is the image layout of TNoodle's PyraminxPuzzle. A solved Pyraminx has green on F, yellow on D, red on L and blue on R (WCA Regulation 4d2).",
+  "cases": [
+    {"name": "a third Turn twice is a third Turn back", "start": "RGGBGYRGR GYRGYRRYG BRBBRGYRY GBYYBBYBB", "a": "U U", "b": "U'"},
+    {"name": "a tip Turn twice is a tip Turn back", "start": "RGGBGYRGR GYRGYRRYG BRBBRGYRY GBYYBBYBB", "a": "l l", "b": "l'"},
+    {"name": "a Puzzle rotation twice is one back", "start": "RGGBGYRGR GYRGYRRYG BRBBRGYRY GBYYBBYBB", "a": "[R] [R]", "b": "[R']"},
+    {"name": "a Puzzle rotation three times is none", "start": "RGGBGYRGR GYRGYRRYG BRBBRGYRY GBYYBBYBB", "a": "[B] [B] [B]", "b": ""},
+    {"name": "a Turn and the tip on its axis commute", "start": "RGGBGYRGR GYRGYRRYG BRBBRGYRY GBYYBBYBB", "a": "U u", "b": "u U"},
+    {"name": "a tip and another vertex's Turn commute", "start": "RGGBGYRGR GYRGYRRYG BRBBRGYRY GBYYBBYBB", "a": "u L", "b": "L u"},
+    {"name": "tips commute", "start": "RGGBGYRGR GYRGYRRYG BRBBRGYRY GBYYBBYBB", "a": "u l r b", "b": "b r l u"},
+    {"name": "a Puzzle rotation and a Turn on its axis commute", "start": "RGGBGYRGR GYRGYRRYG BRBBRGYRY GBYYBBYBB", "a": "[U] U", "b": "U [U]"},
+    {"name": "a Puzzle rotation and the tip on its axis commute", "start": "RGGBGYRGR GYRGYRRYG BRBBRGYRY GBYYBBYBB", "a": "[L] l", "b": "l [L]"},
+    {"name": "U between [B'] and [B] turns L's Layer", "start": "RGGBGYRGR GYRGYRRYG BRBBRGYRY GBYYBBYBB", "a": "[B'] U [B]", "b": "L"},
+    {"name": "U between [B] and [B'] turns R's Layer", "start": "RGGBGYRGR GYRGYRRYG BRBBRGYRY GBYYBBYBB", "a": "[B] U [B']", "b": "R"},
+    {"name": "two Puzzle rotations about different vertices make a third", "start": "RGGBGYRGR GYRGYRRYG BRBBRGYRY GBYYBBYBB", "a": "[U] [L]", "b": "[B']"}
+  ]
+}

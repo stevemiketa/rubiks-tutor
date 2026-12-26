@@ -1,0 +1,27 @@
+{
+  "kind": "notation",
+  "description": "Parsing and printing the Pyraminx's Move notation: WCA Regulations 12e2 and 12e3 for the Turns, and the bracketed Puzzle rotations the internal/puzzles/pyraminx package doc gives. A case with no printed or error field must parse and print back unchanged. A case with printed must parse and print as that. A case with error must be rejected: offset is the 0-based character offset of the first invalid token, and token is its text.",
+  "cases": [
+    { "name": "an empty sequence", "input": "" },
+    { "name": "one Turn", "input": "U" },
+    { "name": "every two-layer Turn clockwise", "input": "U L R B" },
+    { "name": "every two-layer Turn counterclockwise", "input": "U' L' R' B'" },
+    { "name": "every tip Turn, both ways", "input": "u l r b u' l' r' b'" },
+    { "name": "every Puzzle rotation, both ways", "input": "[U] [L] [R] [B] [U'] [L'] [R'] [B']" },
+    { "name": "a mixed sequence", "input": "R U' [L] b l' B [R']" },
+    { "name": "extra whitespace is dropped", "input": "  U\tL'\n r  ", "printed": "U L' r" },
+    { "name": "only whitespace is an empty sequence", "input": " \t\r\n ", "printed": "" },
+    { "name": "a half Turn, which a Pyraminx has none of", "input": "U2", "error": { "offset": 0, "token": "U2" } },
+    { "name": "a 3×3 face Turn after valid Moves", "input": "U F", "error": { "offset": 2, "token": "F" } },
+    { "name": "a face's name, since Turns are named by vertex", "input": "D", "error": { "offset": 0, "token": "D" } },
+    { "name": "a 3×3 Puzzle rotation", "input": "y", "error": { "offset": 0, "token": "y" } },
+    { "name": "a prime outside the brackets", "input": "[U]'", "error": { "offset": 0, "token": "[U]'" } },
+    { "name": "a tip in brackets", "input": "[u]", "error": { "offset": 0, "token": "[u]" } },
+    { "name": "a rotation written with o", "input": "oU", "error": { "offset": 0, "token": "oU" } },
+    { "name": "a wide face Turn", "input": "R Lw", "error": { "offset": 2, "token": "Lw" } },
+    { "name": "a double prime", "input": "U''", "error": { "offset": 0, "token": "U''" } },
+    { "name": "Moves with no space between them", "input": "Ur", "error": { "offset": 0, "token": "Ur" } },
+    { "name": "a typographic apostrophe", "input": "U R’", "error": { "offset": 2, "token": "R’" } },
+    { "name": "the offset counts every whitespace character", "input": "U  \t l  [U]2", "error": { "offset": 8, "token": "[U]2" } }
+  ]
+}
