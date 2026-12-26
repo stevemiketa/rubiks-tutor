@@ -79,7 +79,7 @@ func TestThe3x3JSONAloneTurnsTheCube(t *testing.T) {
 		return strings.Join(faces, " ")
 	}
 
-	// From the shared cases in testdata/cube/moves.json.
+	// From the shared cases in testdata/puzzles/3x3/moves.json.
 	for move, want := range map[string]string{
 		"":   "WWWWWWWWW RRRRRRRRR GGGGGGGGG YYYYYYYYY OOOOOOOOO BBBBBBBBB",
 		"R":  "WWGWWGWWG RRRRRRRRR GGYGGYGGY YYBYYBYYB OOOOOOOOO WBBWBBWBB",

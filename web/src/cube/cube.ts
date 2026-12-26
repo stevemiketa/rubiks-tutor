@@ -1,15 +1,8 @@
-// The Cube: its 54 Stickers as currently seen. Matches internal/cube.
-import {
-  COLORS,
-  COLOR_LETTERS,
-  FACES,
-  SOLVED_COLORS,
-  cornerMovePerm,
-  movePerm,
-  permute,
-  type Color,
-  type Sticker,
-} from './geometry.ts'
+// The Cube: its 54 Stickers as currently seen, as a State of the 3×3 on the
+// shared engine (ADR 0005). Matches internal/cube.
+import type { State } from '../engine/index.ts'
+import { PUZZLE, toEngine } from './engine.ts'
+import { COLORS, cornerMovePerm, permute, type Color, type Sticker } from './geometry.ts'
 import type { Move } from './notation.ts'
 import { locate, pieceAt, type Location } from './pieces.ts'
 
@@ -18,15 +11,15 @@ import { locate, pieceAt, type Location } from './pieces.ts'
  * Immutable: apply returns a new Cube. Compare two Cubes by toString().
  */
 export class Cube {
-  readonly #stickers: readonly Color[]
+  readonly #state: State
 
-  private constructor(stickers: readonly Color[]) {
-    this.#stickers = stickers
+  private constructor(state: State) {
+    this.#state = state
   }
 
   /** A solved Cube in the standard orientation. */
   static solved(): Cube {
-    return new Cube(FACES.flatMap((face) => Array<Color>(9).fill(SOLVED_COLORS[face])))
+    return new Cube(PUZZLE.solved)
   }
 
   /**
@@ -34,37 +27,19 @@ export class Cube {
    * whether the state can be reached by Moves. Throws an Error.
    */
   static parse(state: string): Cube {
-    const groups = state.split(' ')
-    if (groups.length !== 6) throw new Error(`cube state "${state}": want 6 space-separated faces`)
-    const stickers: Color[] = []
-    groups.forEach((group, f) => {
-      if (group.length !== 9) {
-        throw new Error(`cube state "${state}": face ${FACES[f]} has ${group.length} Stickers, want 9`)
-      }
-      for (let i = 0; i < 9; i++) {
-        const letter = group.charAt(i)
-        const color = COLORS[COLOR_LETTERS.indexOf(letter)]
-        if (color === undefined) {
-          throw new Error(`cube state "${state}": "${letter}" is not a color letter (${COLOR_LETTERS})`)
-        }
-        stickers.push(color)
-      }
-    })
-    return new Cube(stickers)
+    return new Cube(PUZZLE.parseState(state))
   }
 
   /** The color of a Sticker. */
   at(sticker: Sticker): Color {
-    const color = this.#stickers[sticker]
+    const color = COLORS[this.#state.colors[sticker] ?? -1]
     if (color === undefined) throw new RangeError(`no Sticker ${sticker}`)
     return color
   }
 
   /** The Cube after the Moves, in order. */
   apply(moves: readonly Move[]): Cube {
-    let stickers = this.#stickers
-    for (const move of moves) stickers = permute(stickers, movePerm(move))
-    return new Cube(stickers)
+    return new Cube(this.#state.apply(moves.map(toEngine)))
   }
 
   /**
@@ -76,14 +51,14 @@ export class Cube {
    * doubles make sense for a 2x2.
    */
   applyPocket(moves: readonly Move[]): Cube {
-    let stickers = this.#stickers
-    for (const move of moves) stickers = permute(stickers, cornerMovePerm(move))
-    return new Cube(stickers)
+    let colors = this.#state.colors
+    for (const move of moves) colors = permute(colors, cornerMovePerm(move))
+    return new Cube(PUZZLE.stateOf(colors))
   }
 
   /** Whether every face is a single color, in any orientation. */
   isSolved(): boolean {
-    return this.#stickers.every((color, s) => color === this.#stickers[Math.floor(s / 9) * 9 + 4])
+    return this.#state.isSolved()
   }
 
   /**
@@ -109,7 +84,6 @@ export class Cube {
    * face in index order.
    */
   toString(): string {
-    const letters = this.#stickers.map((color) => COLOR_LETTERS[COLORS.indexOf(color)]).join('')
-    return letters.match(/.{9}/g)?.join(' ') ?? ''
+    return this.#state.toString()
   }
 }
