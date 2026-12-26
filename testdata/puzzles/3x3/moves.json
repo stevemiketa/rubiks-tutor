@@ -1,6 +1,6 @@
 {
   "kind": "moves",
-  "description": "Applying Moves. Each case applies moves to start (a solved Cube when start is absent) and must produce expect. solved is whether the result counts as solved: every face a single color, in any orientation. A state is the 54 Stickers as seen: six groups of nine color letters (W Y G B R O), one group per face in the order U R F D L B, each read row by row as laid out in the internal/cube package doc. States were produced by a reference model checked against the kociemba README example, the checkerboard and the superflip, not by either model under test.",
+  "description": "Applying Moves. Each case applies moves to start (a solved Cube when start is absent) and must produce expect. solved is whether the result counts as solved: every face a single color, in any orientation. A state is the 54 Stickers as seen: six groups of nine color letters (W Y G B R O), one group per face in the order U R F D L B, each read row by row as laid out in the internal/puzzles/cube3x3 package doc. States were produced by a reference model checked against the kociemba README example, the checkerboard and the superflip, not by either model under test.",
   "cases": [
     {"name": "no Moves leave the Cube solved", "moves": "", "expect": "WWWWWWWWW RRRRRRRRR GGGGGGGGG YYYYYYYYY OOOOOOOOO BBBBBBBBB", "solved": true},
     {"name": "R from solved", "moves": "R", "expect": "WWGWWGWWG RRRRRRRRR GGYGGYGGY YYBYYBYYB OOOOOOOOO WBBWBBWBB", "solved": false},

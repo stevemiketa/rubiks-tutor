@@ -1,7 +1,6 @@
 // The Session lifecycle in the Tutor: a new Session plays its Scramble, "New
 // scramble" starts over, and the Session survives a reload.
 import { describe, expect, it } from 'vitest'
-import { stickerAt } from '../cube/index.ts'
 import { formatMoves, type Move } from '../engine/index.ts'
 import { PUZZLE as CUBE_2X2 } from '../puzzles/2x2/index.ts'
 import { PUZZLE } from '../puzzles/3x3/index.ts'
@@ -9,6 +8,10 @@ import { SessionStore, Tutor, type MoveQueue, type StorageLike } from './index.t
 
 // The 3x3's Moves, in its notation.
 const parseMoves = (notation: string): Move[] => PUZZLE.parseMoves(notation)
+
+// The 3×3's Sticker at a row and column of a face: face*9 + row*3 + col, as
+// laid out in internal/puzzles/cube3x3/doc.go.
+const stickerAt = (face: string, row: number, col: number): number => 'URFDLB'.indexOf(face) * 9 + row * 3 + col
 
 // Plays the queue the way the scene does, until nothing is left. Returns how
 // long it took, in ms.

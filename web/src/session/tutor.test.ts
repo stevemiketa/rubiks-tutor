@@ -1,12 +1,21 @@
 import { describe, expect, it } from 'vitest'
-import { Cube, stickerAt, stickerName, type Face } from '../cube/index.ts'
-import { formatMoves, type Move } from '../engine/index.ts'
+import { formatMoves, type Move, type State } from '../engine/index.ts'
 import { PUZZLE as CUBE_2X2 } from '../puzzles/2x2/index.ts'
 import { PUZZLE } from '../puzzles/3x3/index.ts'
 import { Session, Tutor, type KeyPress } from './index.ts'
 
 // The 3x3's Moves, in its notation.
 const parseMoves = (notation: string): Move[] => PUZZLE.parseMoves(notation)
+
+// The 3×3's Sticker at a row and column of a face: face*9 + row*3 + col, as
+// laid out in internal/puzzles/cube3x3/doc.go.
+const stickerAt = (face: string, row: number, col: number): number => 'URFDLB'.indexOf(face) * 9 + row * 3 + col
+
+// Names a 3×3 Sticker by its face and its place on the face, such as "R3".
+const stickerName = (s: number): string => `${PUZZLE.definition.stickers[s]?.face ?? '?'}${s % 9}`
+
+// The name of the color of Sticker s in a 3×3 State, such as 'white'.
+const colorAt = (state: State, s: number): string | undefined => PUZZLE.definition.colors[state.colors[s] ?? -1]?.name
 
 const frontCenter = stickerAt('F', 1, 1)
 const frontRightMiddle = stickerAt('F', 1, 2)
@@ -186,9 +195,9 @@ describe('Tutor Cube rotations', () => {
     expect(history(tutor)).toBe('y R')
     // y brings red to the front and blue to the right. R then turns the blue
     // side, which stays blue, and lifts the front's red right column on top.
-    const cube = Cube.parse(tutor.getState().session.state.toString())
-    const colors = (face: Face, positions: number[]) =>
-      positions.map((p) => cube.at(stickerAt(face, Math.floor(p / 3), p % 3)))
+    const { state } = tutor.getState().session
+    const colors = (face: string, positions: number[]) =>
+      positions.map((p) => colorAt(state, stickerAt(face, Math.floor(p / 3), p % 3)))
     expect(colors('R', [0, 1, 2, 3, 4, 5, 6, 7, 8])).toEqual(Array(9).fill('blue'))
     expect(colors('U', [2, 5, 8])).toEqual(['red', 'red', 'red'])
     expect(colors('U', [0, 1, 3, 4, 6, 7])).toEqual(Array(6).fill('white'))

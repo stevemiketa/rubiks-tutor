@@ -7,11 +7,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/stevemiketa/rubiks-tutor/internal/cube"
+	"github.com/stevemiketa/rubiks-tutor/internal/engine"
 )
 
 // What the Solve tests share: the response body as a client reads it, and
-// the Stage goals, checked with the Go cube model.
+// the Stage goals, checked on the 3×3's States (cube3x3_test.go).
 
 type solutionBody struct {
 	Solved bool        `json:"solved"`
@@ -37,9 +37,9 @@ type stageBody struct {
 }
 
 // moves parses the Stage's Moves, failing the test if they aren't notation.
-func (s stageBody) moves(t *testing.T) []cube.Move {
+func (s stageBody) moves(t *testing.T) []engine.Move {
 	t.Helper()
-	ms, err := cube.ParseMoves(s.Moves)
+	ms, err := the3x3.ParseMoves(s.Moves)
 	if err != nil {
 		t.Fatalf("Stage %s: Moves %q: %v", s.ID, s.Moves, err)
 	}
@@ -80,13 +80,13 @@ func solve(t *testing.T, h http.Handler, scramble, moves string) solutionBody {
 type methodStage struct {
 	id string
 	// goal reports whether the Stage's goal holds on the Cube as it faces.
-	goal func(cube.Cube) bool
+	goal func(engine.State) bool
 	// whiteOn is the face the white center is on once the Stage's opening
 	// Cube rotations, if any, are done.
-	whiteOn cube.Face
+	whiteOn face
 	// setup reports whether the Stage may use a Move outside its Algorithms
 	// after its opening Cube rotations.
-	setup func(cube.Move) bool
+	setup func(engine.Move) bool
 	// algorithms gives the notation of each Algorithm the Stage may use, by
 	// name.
 	algorithms map[string]string
@@ -96,36 +96,36 @@ type methodStage struct {
 // check every Stage a Solution contains against this list.
 var method = []methodStage{
 	{
-		id: "white-cross", goal: whiteCrossOnTop, whiteOn: cube.U,
+		id: "white-cross", goal: whiteCrossOnTop, whiteOn: faceU,
 		setup: letterIn("RLUDFB"),
 	},
 	{
-		id: "white-corners", goal: whiteLayerOnTop, whiteOn: cube.U,
+		id: "white-corners", goal: whiteLayerOnTop, whiteOn: faceU,
 		setup:      letterIn("yD"),
 		algorithms: map[string]string{"Corner trigger": "R' D' R D"},
 	},
 	{
-		id: "middle-edges", goal: firstTwoLayersWhiteDown, whiteOn: cube.D,
+		id: "middle-edges", goal: firstTwoLayersWhiteDown, whiteOn: faceD,
 		setup:      letterIn("yU"),
 		algorithms: map[string]string{"Right insert": "U R U' R' U' F' U F", "Left insert": "U' L' U L U F U' F'"},
 	},
 	{
-		id: "yellow-cross", goal: yellowCrossOnTop, whiteOn: cube.D,
+		id: "yellow-cross", goal: yellowCrossOnTop, whiteOn: faceD,
 		setup:      letterIn("U"),
 		algorithms: map[string]string{"Edge flip": "F R U R' U' F'"},
 	},
 	{
-		id: "yellow-face", goal: yellowFaceOnTop, whiteOn: cube.D,
+		id: "yellow-face", goal: yellowFaceOnTop, whiteOn: faceD,
 		setup:      letterIn("U"),
 		algorithms: map[string]string{"Sune": "R U R' U R U2 R'"},
 	},
 	{
-		id: "yellow-corners", goal: yellowCornersInPlace, whiteOn: cube.D,
+		id: "yellow-corners", goal: yellowCornersInPlace, whiteOn: faceD,
 		setup:      letterIn("yU"),
 		algorithms: map[string]string{"A-perm": "R' F R' B2 R F' R' B2 R2"},
 	},
 	{
-		id: "yellow-edges", goal: solvedWhiteDown, whiteOn: cube.D,
+		id: "yellow-edges", goal: solvedWhiteDown, whiteOn: faceD,
 		setup:      letterIn("y"),
 		algorithms: map[string]string{"U-perm": "R U' R U R U R U' R' U' R2"},
 	},
@@ -135,15 +135,15 @@ func methodIndex(id string) int {
 	return slices.IndexFunc(method, func(s methodStage) bool { return s.id == id })
 }
 
-func letterIn(letters string) func(cube.Move) bool {
-	return func(m cube.Move) bool { return strings.IndexByte(letters, byte(m.Letter)) >= 0 }
+func letterIn(letters string) func(engine.Move) bool {
+	return func(m engine.Move) bool { return strings.Contains(letters, letterOf(m)) }
 }
 
 // finishedAnywhere reports whether a Stage's goal holds on the Cube turned
 // one of the ways that bring the white center to the top or the bottom.
-func finishedAnywhere(st methodStage, c cube.Cube) bool {
+func finishedAnywhere(st methodStage, c engine.State) bool {
 	for _, turn := range []string{"", "x", "x'", "x2", "z", "z'"} {
-		if st.goal(c.Apply(cube.MustParseMoves(turn)...)) {
+		if st.goal(c.Apply(the3x3.MustParseMoves(turn)...)) {
 			return true
 		}
 	}
@@ -152,16 +152,16 @@ func finishedAnywhere(st methodStage, c cube.Cube) bool {
 
 // whiteCrossOnTop reports whether the white center is on top with the four
 // white edges around it, white up, each matching the center beside it.
-func whiteCrossOnTop(c cube.Cube) bool {
-	if c[cube.StickerAt(cube.U, 1, 1)] != cube.White {
+func whiteCrossOnTop(c engine.State) bool {
+	if centerOf(c, faceU) != white {
 		return false
 	}
-	for _, slot := range cube.Slots() {
-		if len(slot.Stickers) != 2 || slot.Stickers[0].Face() != cube.U {
+	for _, slot := range slots {
+		if len(slot.stickers) != 2 || faceOf(slot.stickers[0]) != faceU {
 			continue
 		}
-		top, side := slot.Stickers[0], slot.Stickers[1]
-		if c[top] != cube.White || c[side] != c[cube.StickerAt(side.Face(), 1, 1)] {
+		top, side := slot.stickers[0], slot.stickers[1]
+		if colorAt(c, top) != white || colorAt(c, side) != centerOf(c, faceOf(side)) {
 			return false
 		}
 	}
@@ -171,51 +171,51 @@ func whiteCrossOnTop(c cube.Cube) bool {
 // whiteLayerOnTop reports whether the white center is on top with the whole
 // top layer around it: every white Sticker up, and every side Sticker of the
 // layer matching the center below it.
-func whiteLayerOnTop(c cube.Cube) bool {
-	return c[cube.StickerAt(cube.U, 1, 1)] == cube.White &&
-		piecesMatchCenters(c, func(s cube.Slot) bool { return s.Position[1] == 1 })
+func whiteLayerOnTop(c engine.State) bool {
+	return centerOf(c, faceU) == white &&
+		piecesMatchCenters(c, func(s slot) bool { return s.position[1] == 1 })
 }
 
 // firstTwoLayersWhiteDown reports whether the white center is on the bottom
 // with the first two layers done: the whole bottom layer, and the four edges
 // of the middle layer, every Sticker matching the center of its face.
-func firstTwoLayersWhiteDown(c cube.Cube) bool {
-	return c[cube.StickerAt(cube.D, 1, 1)] == cube.White &&
-		piecesMatchCenters(c, func(s cube.Slot) bool { return s.Position[1] <= 0 })
+func firstTwoLayersWhiteDown(c engine.State) bool {
+	return centerOf(c, faceD) == white &&
+		piecesMatchCenters(c, func(s slot) bool { return s.position[1] <= 0 })
 }
 
 // yellowCrossOnTop reports whether the first two layers are done with white
 // on the bottom, and the four top edges have yellow facing up.
-func yellowCrossOnTop(c cube.Cube) bool {
+func yellowCrossOnTop(c engine.State) bool {
 	return firstTwoLayersWhiteDown(c) && topYellow(c, func(row, col int) bool { return (row+col)%2 == 1 })
 }
 
 // yellowFaceOnTop reports whether the first two layers are done with white
 // on the bottom, and the whole top face is yellow.
-func yellowFaceOnTop(c cube.Cube) bool {
+func yellowFaceOnTop(c engine.State) bool {
 	return firstTwoLayersWhiteDown(c) && topYellow(c, func(row, col int) bool { return true })
 }
 
 // yellowCornersInPlace reports whether the whole top face is yellow, over the
 // first two layers with white on the bottom, and every Sticker of the four
 // top corners matches the center of its face.
-func yellowCornersInPlace(c cube.Cube) bool {
+func yellowCornersInPlace(c engine.State) bool {
 	return yellowFaceOnTop(c) &&
-		piecesMatchCenters(c, func(s cube.Slot) bool { return s.Position[1] == 1 && len(s.Stickers) == 3 })
+		piecesMatchCenters(c, func(s slot) bool { return s.position[1] == 1 && len(s.stickers) == 3 })
 }
 
 // solvedWhiteDown reports whether the Cube is solved with white on the
 // bottom.
-func solvedWhiteDown(c cube.Cube) bool {
-	return c[cube.StickerAt(cube.D, 1, 1)] == cube.White && c.IsSolved()
+func solvedWhiteDown(c engine.State) bool {
+	return centerOf(c, faceD) == white && c.IsSolved()
 }
 
 // topYellow reports whether the top face's Stickers that at picks, by row
 // and column, are all yellow.
-func topYellow(c cube.Cube, at func(row, col int) bool) bool {
+func topYellow(c engine.State, at func(row, col int) bool) bool {
 	for row := range 3 {
 		for col := range 3 {
-			if at(row, col) && c[cube.StickerAt(cube.U, row, col)] != cube.Yellow {
+			if at(row, col) && colorAt(c, stickerAt(faceU, row, col)) != yellow {
 				return false
 			}
 		}
@@ -225,13 +225,13 @@ func topYellow(c cube.Cube, at func(row, col int) bool) bool {
 
 // piecesMatchCenters reports whether every Sticker of the Pieces in the
 // Slots that in picks matches the center of its face.
-func piecesMatchCenters(c cube.Cube, in func(cube.Slot) bool) bool {
-	for _, slot := range cube.Slots() {
+func piecesMatchCenters(c engine.State, in func(slot) bool) bool {
+	for _, slot := range slots {
 		if !in(slot) {
 			continue
 		}
-		for _, s := range slot.Stickers {
-			if c[s] != c[cube.StickerAt(s.Face(), 1, 1)] {
+		for _, s := range slot.stickers {
+			if colorAt(c, s) != centerOf(c, faceOf(s)) {
 				return false
 			}
 		}

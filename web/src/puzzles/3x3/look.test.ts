@@ -1,6 +1,5 @@
 import * as THREE from 'three'
 import { describe, expect, it } from 'vitest'
-import { SLOTS } from '../../cube/index.ts'
 import type { PieceShape } from '../../scene/look.ts'
 import { LOOK } from './look.ts'
 
@@ -14,8 +13,8 @@ describe('the 3x3’s Look', () => {
   const { pieces } = LOOK.shapes()
 
   it('places every Piece on the unit grid at its Slot, unchanged', () => {
-    SLOTS.forEach((slot, p) => {
-      expect(pieces[p]?.position).toEqual(slot.position)
+    LOOK.puzzle.definition.pieces.forEach((piece, p) => {
+      expect(pieces[p]?.position).toEqual(piece.position)
     })
   })
 

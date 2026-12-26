@@ -9,7 +9,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/stevemiketa/rubiks-tutor/internal/cube"
 	"github.com/stevemiketa/rubiks-tutor/internal/engine"
 	"github.com/stevemiketa/rubiks-tutor/internal/puzzles/cube2x2"
 )
@@ -175,7 +174,7 @@ func TestSolveSkipsStagesThatAreAlreadyFinished(t *testing.T) {
 // Stage's setup Moves outside its Algorithms, and a note on each of those.
 func checkSolution(t *testing.T, scramble, history string, s solutionBody) {
 	t.Helper()
-	c := cube.Solved().Apply(cube.MustParseMoves(scramble + " " + history)...)
+	c := cubeAfter(scramble, history)
 	input := "solving " + quote(scramble) + " then " + quote(history)
 	if s.Solved != c.IsSolved() {
 		t.Errorf("%s: solved=%v for a Cube that is %v", input, s.Solved, c)
@@ -212,7 +211,7 @@ func checkSolution(t *testing.T, scramble, history string, s solutionBody) {
 		moves := st.moves(t)
 		inAlgorithm := make([]bool, len(moves))
 		for _, a := range st.Algorithms {
-			notation, err := cube.ParseMoves(a.Notation)
+			notation, err := the3x3.ParseMoves(a.Notation)
 			if err != nil || a.Start < 0 || a.Length != len(notation) || a.Start+a.Length > len(moves) ||
 				!slices.Equal(moves[a.Start:a.Start+a.Length], notation) {
 				t.Errorf("%s: Stage %s: Algorithm %+v does not match its Moves %q", input, st.ID, a, st.Moves)
@@ -231,14 +230,14 @@ func checkSolution(t *testing.T, scramble, history string, s solutionBody) {
 		for ; j < len(moves) && moves[j].IsRotation() && !inAlgorithm[j]; j++ {
 			opened = opened.Apply(moves[j])
 		}
-		if opened[cube.StickerAt(method[i].whiteOn, 1, 1)] != cube.White {
+		if centerOf(opened, method[i].whiteOn) != white {
 			t.Errorf("%s: Stage %s: the white center isn't on %v after the opening Cube rotations of %q", input, st.ID, method[i].whiteOn, st.Moves)
 		}
 		// A Stage that earlier ones happen to finish does nothing, apart from
 		// the Cube rotation that puts white where the Stage wants it.
 		if finishedAnywhere(method[i], c) {
 			rotation := 0
-			if c[cube.StickerAt(method[i].whiteOn, 1, 1)] != cube.White {
+			if centerOf(c, method[i].whiteOn) != white {
 				rotation = 1
 			}
 			if len(moves) > rotation {
@@ -318,22 +317,27 @@ var (
 	everyMove  = movesOf("RLUDFBMESxyz")
 )
 
-func movesOf(letters string) []cube.Move {
-	var ms []cube.Move
-	for _, l := range []byte(letters) {
-		for _, a := range []cube.Amount{cube.Clockwise, cube.Counterclockwise, cube.Half} {
-			ms = append(ms, cube.Move{Letter: cube.Letter(l), Amount: a})
+// movesOf lists the Moves of each Layer or Puzzle rotation letters names, in
+// that order: clockwise, counterclockwise, then half, as the definition lists
+// them.
+func movesOf(letters string) []engine.Move {
+	var ms []engine.Move
+	for _, l := range letters {
+		for _, m := range the3x3.Moves() {
+			if letterOf(m) == string(l) {
+				ms = append(ms, m)
+			}
 		}
 	}
 	return ms
 }
 
-func pick(r *rand.Rand, from []cube.Move, n int) string {
-	ms := make([]cube.Move, n)
+func pick(r *rand.Rand, from []engine.Move, n int) string {
+	ms := make([]engine.Move, n)
 	for i := range ms {
 		ms[i] = from[r.IntN(len(from))]
 	}
-	return cube.FormatMoves(ms)
+	return engine.FormatMoves(ms)
 }
 
 // randomScramble is 25 random outer-Layer Turns.
@@ -357,17 +361,17 @@ func keeping(r *rand.Rand, keep []string) string {
 
 // whiteUp is the Cube rotation, if any, that turns the white center to the
 // top.
-func whiteUp(c cube.Cube) string {
+func whiteUp(c engine.State) string {
 	for _, turn := range []string{"", "x", "x'", "x2", "z", "z'"} {
-		if c.Apply(cube.MustParseMoves(turn)...)[cube.StickerAt(cube.U, 1, 1)] == cube.White {
+		if centerOf(c.Apply(the3x3.MustParseMoves(turn)...), faceU) == white {
 			return turn
 		}
 	}
 	panic("the Cube has no white center")
 }
 
-func cubeAfter(scramble, history string) cube.Cube {
-	return cube.Solved().Apply(cube.MustParseMoves(scramble + " " + history)...)
+func cubeAfter(scramble, history string) engine.State {
+	return stateAfter(scramble + " " + history)
 }
 
 // join joins Move sequences in notation, leaving out empty ones.
