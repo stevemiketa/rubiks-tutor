@@ -16,6 +16,7 @@ import (
 	"path/filepath"
 
 	"github.com/stevemiketa/rubiks-tutor/internal/engine"
+	"github.com/stevemiketa/rubiks-tutor/internal/puzzles/cube2x2"
 	"github.com/stevemiketa/rubiks-tutor/internal/puzzles/cube3x3"
 )
 
@@ -34,11 +35,16 @@ func (t target) path() string { return filepath.Join(root, t.file) }
 // targets lists every Puzzle with a web module.
 var targets = []target{
 	{cube3x3.Puzzle(), "web/src/puzzles/3x3/definition.json"},
+	{cube2x2.Puzzle(), "web/src/puzzles/2x2/definition.json"},
 }
 
 func main() {
 	for _, t := range targets {
 		data, err := t.puzzle.DefinitionJSON()
+		if err == nil {
+			// A new Puzzle's web module may not have a directory yet.
+			err = os.MkdirAll(filepath.Dir(t.path()), 0o755)
+		}
 		if err == nil {
 			err = os.WriteFile(t.path(), data, 0o644)
 		}

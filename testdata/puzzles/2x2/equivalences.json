@@ -1,0 +1,16 @@
+{
+  "kind": "equivalences",
+  "description": "Sequences with the same effect. Applying a or b to start (a solved 2x2 when start is absent) must give the same state. A 2x2 has no middle Layers, so turning both outer Layers of an axis turns the whole 2x2. States are the corner Stickers of the 3x3's reference states in testdata/puzzles/3x3, which outer Turns and Puzzle rotations move exactly as they move a 2x2's Stickers, so they come from neither engine under test.",
+  "cases": [
+    {"name": "x turns as R and L' do", "start": "YOGR BWRB OYOW GGRW BWGY BORY", "a": "x", "b": "R L'"},
+    {"name": "y turns as U and D' do", "start": "YOGR BWRB OYOW GGRW BWGY BORY", "a": "y", "b": "U D'"},
+    {"name": "z turns as F and B' do", "start": "YOGR BWRB OYOW GGRW BWGY BORY", "a": "z", "b": "F B'"},
+    {"name": "four quarter Turns are no Move", "start": "YOGR BWRB OYOW GGRW BWGY BORY", "a": "R R R R", "b": ""},
+    {"name": "four quarter Cube rotations are no Move", "start": "YOGR BWRB OYOW GGRW BWGY BORY", "a": "x x x x", "b": ""},
+    {"name": "two quarter Turns make a half Turn", "start": "YOGR BWRB OYOW GGRW BWGY BORY", "a": "R R", "b": "R2"},
+    {"name": "two quarter Cube rotations make a half turn", "start": "YOGR BWRB OYOW GGRW BWGY BORY", "a": "y y", "b": "y2"},
+    {"name": "three quarter Turns make a counterclockwise Turn", "start": "YOGR BWRB OYOW GGRW BWGY BORY", "a": "U U U", "b": "U'"},
+    {"name": "(R U R' U') six times returns to the start", "start": "YOGR BWRB OYOW GGRW BWGY BORY", "a": "R U R' U' R U R' U' R U R' U' R U R' U' R U R' U' R U R' U'", "b": ""},
+    {"name": "opposite Layers commute", "start": "YOGR BWRB OYOW GGRW BWGY BORY", "a": "R L'", "b": "L' R"}
+  ]
+}

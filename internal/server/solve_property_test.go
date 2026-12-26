@@ -10,6 +10,8 @@ import (
 	"time"
 
 	"github.com/stevemiketa/rubiks-tutor/internal/cube"
+	"github.com/stevemiketa/rubiks-tutor/internal/engine"
+	"github.com/stevemiketa/rubiks-tutor/internal/puzzles/cube2x2"
 )
 
 // Solver property tests, through POST /api/solve with seeded random inputs.
@@ -62,6 +64,40 @@ func TestSolutionsFollowTheMethod(t *testing.T) {
 		}
 	}
 	timer.check(t)
+}
+
+func TestA2x2sSolutionsSolveItTheSameWayEachTime(t *testing.T) {
+	// The 2×2's Method has its own property tests in its module; these
+	// check what reaches the client.
+	h := newTestServer(t)
+	var turns, every []engine.Move
+	for _, m := range cube2x2.Puzzle().Moves() {
+		every = append(every, m)
+		if !m.IsRotation() {
+			turns = append(turns, m)
+		}
+	}
+	pick := func(r *rand.Rand, from []engine.Move, n int) string {
+		ms := make([]engine.Move, n)
+		for i := range ms {
+			ms[i] = from[r.IntN(len(from))]
+		}
+		return engine.FormatMoves(ms)
+	}
+	r := rand.New(rand.NewPCG(*solveSeed, 57))
+
+	for range propertyCases {
+		// A Scramble of 15 Turns, as the tutor makes, then any Moves.
+		scramble, history := pick(r, turns, 15), pick(r, every, r.IntN(21))
+		s := solveTyped(t, h, scramble, history, "2x2")
+		if end := twoByTwoAfter(t, scramble, history, s); !end.IsSolved() {
+			t.Errorf("solving the 2×2 %q then %q: the Solution %v leaves it unsolved: %v", scramble, history, stageIDs(s), end)
+		}
+		first := body(t, post(t, h, "/api/solve", solveBodyFor(t, scramble, history, "2x2")))
+		if again := body(t, post(t, h, "/api/solve", solveBodyFor(t, scramble, history, "2x2"))); again != first {
+			t.Errorf("solving the 2×2 %q then %q twice gave different Solutions", scramble, history)
+		}
+	}
 }
 
 func TestSolveSkipsStagesThatAreAlreadyFinished(t *testing.T) {
