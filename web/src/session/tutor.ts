@@ -5,6 +5,7 @@
 // back, shares Sessions, opens share links, and saves the Session after every
 // change. React reads it through useSyncExternalStore; nothing here renders.
 import { Cube, DEFAULT_PUZZLE, formatMove, inverse, isRotation, type Move, type Puzzle, type Sticker } from '../cube/index.ts'
+import { generatePocketScramble, generateScramble } from '../puzzles/3x3/scramble.ts'
 import {
   commandForKey,
   isSelectable,
@@ -17,7 +18,7 @@ import {
   type RotationDirection,
 } from './controls.ts'
 import { MoveQueue, moveDuration } from './moveQueue.ts'
-import { SCRAMBLE_TURN_MS, generatePocketScramble, generateScramble } from './scramble.ts'
+import { SCRAMBLE_TURN_MS, type ScrambleRules } from './scramble.ts'
 import { Session, type PlaybackSpeed } from './session.ts'
 import type { SessionStore } from './sessionStore.ts'
 import type { Opening, Sharing, SnapshotClient } from './sharing.ts'
@@ -567,7 +568,8 @@ export class Tutor {
   // Cube ('pocket') gets a corner-only Scramble and evolves corner-only, and
   // the queue switches to apply its Moves the same way.
   #startNew(puzzle: Puzzle = this.#state.session.puzzle): void {
-    const scramble = puzzle === 'pocket' ? generatePocketScramble(this.#options.random) : generateScramble(this.#options.random)
+    const rules: ScrambleRules = puzzle === 'pocket' ? generatePocketScramble : generateScramble
+    const scramble = rules(this.#options.random)
     const session = Session.start(scramble, puzzle)
     const changes = {
       session,
