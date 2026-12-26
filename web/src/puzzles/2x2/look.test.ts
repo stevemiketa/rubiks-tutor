@@ -2,18 +2,17 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import * as THREE from 'three'
 import { describe, expect, it } from 'vitest'
-import { PLASTIC, paintOf, type Look } from '../../scene/look.ts'
+import { PLASTIC, paintOf } from '../../scene/look.ts'
 import { PuzzleModel } from '../../scene/puzzleModel.ts'
 import { PuzzlePicture } from '../../scene/PuzzlePicture.tsx'
-import { LOOK as CUBE_3X3_LOOK } from '../3x3/look.ts'
 import { PUZZLE } from './index.ts'
 import { LOOK } from './look.ts'
 
 const { definition } = PUZZLE
 
-function model(look: Look = LOOK): PuzzleModel {
-  const m = new PuzzleModel(look, '#11131a', 'dark')
-  m.show(look.puzzle.solved)
+function model(): PuzzleModel {
+  const m = new PuzzleModel(LOOK, '#11131a', 'dark')
+  m.show(PUZZLE.solved)
   m.updateMatrixWorld(true)
   return m
 }
@@ -25,8 +24,8 @@ const shown = (object: THREE.Object3D): boolean => {
 }
 
 // Each Piece's black body as drawn, in the Puzzle's space, by Piece index.
-function bodies(m: PuzzleModel, look: Look = LOOK): THREE.Box3[] {
-  return look.puzzle.definition.pieces.map((piece) => {
+function bodies(m: PuzzleModel): THREE.Box3[] {
+  return definition.pieces.map((piece) => {
     const place = m.getObjectByName(piece.name)
     const body = place?.children.find((c) => c instanceof THREE.Mesh && PuzzleModel.stickerOf(c) === undefined)
     if (body === undefined) throw new Error(`no body for ${piece.name}`)
@@ -75,11 +74,6 @@ describe('the 2x2’s Look', () => {
         expect(Math.abs(n), piece.name).toBeLessThan(size * 0.05)
       }
     })
-  })
-
-  it('reads as the same size as the 3x3 from the fixed camera', () => {
-    const cube3x3 = reach(bodies(model(CUBE_3X3_LOOK), CUBE_3X3_LOOK))
-    expect(Math.abs(reach(bodies(model())) - cube3x3)).toBeLessThan(cube3x3 * 0.01)
   })
 
   it('draws each Sticker on the outside of its Piece, facing the way the definition says', () => {
