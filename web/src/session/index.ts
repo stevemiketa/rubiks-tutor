@@ -6,14 +6,15 @@ export {
   commandForKey,
   isSelectable,
   rotationFor,
+  snapRotations,
   stepSelection,
   turnFor,
   type Command,
   type Direction,
   type KeyPress,
+  type Orientation,
   type RotationDirection,
 } from './controls.ts'
-export { snapRotations, type Orientation } from './drag.ts'
 export { MoveQueue, QUARTER_TURN_MS, moveDuration, type QueuedMove } from './moveQueue.ts'
 export { SCRAMBLE_TURN_MS, type ScrambleRules } from './scramble.ts'
 export { PLAYBACK_SPEEDS, Session, type PlaybackSpeed, type SavedSession, type Snapshot } from './session.ts'

@@ -8,3 +8,5 @@ import definition from './definition.json'
 
 /** The 3×3 on the shared engine. */
 export const PUZZLE: Puzzle = new Puzzle(definition)
+
+export { CONTROL_OVERRIDES } from './controls.ts'

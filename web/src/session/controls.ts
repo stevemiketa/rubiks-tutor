@@ -1,75 +1,70 @@
 // The tutor's controls: which Layer an arrow turns through the selected
-// Sticker, which Cube rotation each rotation control makes, and how keys move
-// the selection. The selection is a position on screen, not a Piece, so the
-// mapping depends only on where the Sticker is and never on the Cube's
-// colors, and it still holds after a Cube rotation.
+// Sticker, which Cube rotation each rotation control makes, how keys move
+// the selection, and which Cube rotations a drag of the whole Cube records.
+// They are the 3×3's controls, worked out from its definition
+// and the tutor's camera, with the 3×3's overrides (web/src/controls, ADR
+// 0005), in the cube model's terms. The selection is a position on screen,
+// not a Piece, so the mapping depends only on where the Sticker is and never
+// on the Cube's colors, and it still holds after a Cube rotation.
+import { DEFAULT_PUZZLE, isLiveSticker, parseMove, type Move, type Puzzle, type Sticker } from '../cube/index.ts'
 import {
-  DEFAULT_PUZZLE,
-  inverse,
-  isLiveSticker,
-  parseMove,
-  stickerAt,
-  stickerCol,
-  stickerFace,
-  stickerRow,
-  type Face,
-  type Move,
-  type Puzzle,
-  type Sticker,
-} from '../cube/index.ts'
+  controlsFor,
+  type Controls,
+  type Direction,
+  type Orientation,
+  type RotationDirection,
+} from '../controls/index.ts'
+import { CONTROL_OVERRIDES, PUZZLE } from '../puzzles/3x3/index.ts'
+import { CAMERA } from '../scene/look.ts'
 
-/** An arrow, as seen on the selected Sticker's face. */
-export type Direction = 'left' | 'right' | 'up' | 'down'
+export {
+  DIRECTIONS,
+  ROTATION_DIRECTIONS,
+  type Direction,
+  type Orientation,
+  type RotationDirection,
+} from '../controls/index.ts'
 
-export const DIRECTIONS: readonly Direction[] = ['up', 'left', 'right', 'down']
+// Each Puzzle's controls: the 3×3's, letting the learner select only the
+// Puzzle's Live Stickers, which on the Pocket Cube are only its corners
+// (2x2 workaround).
+const CONTROLS = new Map<Puzzle, Controls>()
 
-// For each face the fixed camera sees: the Move → makes for each row, and the
-// Move ↑ makes for each column, as the face is laid out in
-// internal/cube/doc.go. The rows and columns continue around the visible
-// faces, so an arrow always moves Stickers the way it points. ← and ↓ make
-// the inverse Moves.
-const CONTROLS: Partial<Record<Face, { right: readonly Move[]; up: readonly Move[] }>> = {
-  F: { right: moves("U'", 'E', 'D'), up: moves("L'", "M'", 'R') },
-  R: { right: moves("U'", 'E', 'D'), up: moves("F'", "S'", 'B') },
-  // U is laid out with the back at its top edge, so its last row is the one
-  // next to the front, and ↑ points away from the viewer.
-  U: { right: moves("B'", 'S', 'F'), up: moves("L'", "M'", 'R') },
-}
-
-function moves(...tokens: string[]): Move[] {
-  return tokens.map(parseMove)
+function controlsOf(puzzle: Puzzle): Controls {
+  let controls = CONTROLS.get(puzzle)
+  if (controls === undefined) {
+    controls = controlsFor(PUZZLE, CAMERA, (defaults, cube3x3) => {
+      const overrides = CONTROL_OVERRIDES(defaults, cube3x3)
+      const selectable = overrides.isSelectable ?? defaults.isSelectable
+      return { ...overrides, isSelectable: (s) => selectable(s) && isLiveSticker(puzzle, s) }
+    })
+    CONTROLS.set(puzzle, controls)
+  }
+  return controls
 }
 
 /**
- * Which way a Cube rotation turns the whole Cube, as the viewer sees its
- * front face move: left, right, up or down, or rolled clockwise or
- * counterclockwise around the axis pointing at the viewer.
+ * The Cube rotation that turns the whole Cube one way, the one that turns it
+ * most nearly that way as the camera sees it: y turns as U does, so the
+ * front goes left; x turns as R does, so the front goes up; z turns as F
+ * does. Shift + an arrow makes the first four.
  */
-export type RotationDirection = Direction | 'clockwise' | 'counterclockwise'
-
-export const ROTATION_DIRECTIONS: readonly RotationDirection[] = [
-  'left',
-  'right',
-  'up',
-  'down',
-  'clockwise',
-  'counterclockwise',
-]
-
-// y turns as U does, so the front goes left; x turns as R does, so the front
-// goes up; z turns as F does.
-const ROTATIONS: Readonly<Record<RotationDirection, Move>> = {
-  left: parseMove('y'),
-  right: parseMove("y'"),
-  up: parseMove('x'),
-  down: parseMove("x'"),
-  clockwise: parseMove('z'),
-  counterclockwise: parseMove("z'"),
+export function rotationFor(direction: RotationDirection): Move {
+  return parseMove(controlsOf(DEFAULT_PUZZLE).rotationFor(direction).name)
 }
 
-/** The Cube rotation that turns the whole Cube one way. Shift + an arrow makes the first four. */
-export function rotationFor(direction: RotationDirection): Move {
-  return ROTATIONS[direction]
+/**
+ * The Cube rotations to record when a drag of the empty space around the
+ * Cube ends. The drag turns the whole Cube freely, and when it ends the Cube
+ * snaps to the nearest square-on orientation; these are the fewest Cube
+ * rotations, at most two, that turn it there from where the drag started, or
+ * none if that is where it started. The 3D scene owns the dragging; this
+ * works out what to record.
+ */
+export function snapRotations(orientation: Orientation): Move[] {
+  return controlsOf(DEFAULT_PUZZLE)
+    .snapRotations(orientation)
+    .map((m) => parseMove(m.name))
 }
 
 /** The parts of a keyboard event the controls read. A KeyboardEvent is one. */
@@ -133,84 +128,39 @@ export function commandForKey(press: KeyPress): Command | undefined {
 }
 
 /**
- * Whether a Sticker can be selected on a Puzzle: it is on the front, right or
- * top face, and it is a Live Sticker — every Sticker on the 3x3, but only the
- * corner Stickers on the Pocket Cube, never a Phantom Sticker.
+ * Whether a Sticker can be selected on a Puzzle: it faces the camera, which
+ * on the 3x3 means it is on the front, right or top face, and it is a Live
+ * Sticker — every Sticker on the 3x3, but only the corner Stickers on the
+ * Pocket Cube, never a Phantom Sticker.
  */
 export function isSelectable(sticker: Sticker, puzzle: Puzzle = DEFAULT_PUZZLE): boolean {
-  return CONTROLS[stickerFace(sticker)] !== undefined && isLiveSticker(puzzle, sticker)
+  return controlsOf(puzzle).isSelectable(sticker)
 }
 
 /**
- * The Turn an arrow makes for the selected Sticker, following the control
- * table in spec #3. Throws a RangeError for a Sticker that isn't selectable.
+ * The Turn an arrow makes for the selected Sticker: the Turn of a Layer
+ * through it that moves it most nearly the way the arrow points on screen,
+ * which gives the control table in spec #3. Throws a RangeError for a
+ * Sticker that isn't selectable.
  */
 export function turnFor(sticker: Sticker, direction: Direction): Move {
-  const face = stickerFace(sticker)
-  const controls = CONTROLS[face]
-  if (controls === undefined) throw new RangeError(`Stickers on face ${face} can't be selected`)
-  const horizontal = direction === 'left' || direction === 'right'
-  const move = horizontal ? controls.right[stickerRow(sticker)] : controls.up[stickerCol(sticker)]
-  if (move === undefined) throw new RangeError(`no Sticker ${sticker}`)
-  return direction === 'right' || direction === 'up' ? move : inverse(move)
-}
-
-// The visible faces laid out flat, the way the arrows treat them: the top
-// face above the front face and the right face to its right, so rows run on
-// from the front to the right face and columns from the front to the top.
-// Where each face's top-left Sticker sits in that layout.
-const LAYOUT: Partial<Record<Face, { readonly col: number; readonly row: number }>> = {
-  U: { col: 0, row: 0 },
-  F: { col: 0, row: 3 },
-  R: { col: 3, row: 3 },
-}
-
-const STEPS: Readonly<Record<Direction, readonly [col: number, row: number]>> = {
-  up: [0, -1],
-  down: [0, 1],
-  left: [-1, 0],
-  right: [1, 0],
-}
-
-// The selectable Sticker at a position in the flattened layout, or undefined
-// when the position falls off the three faces the camera sees.
-function stickerAtGrid(col: number, row: number): Sticker | undefined {
-  for (const [face, corner] of Object.entries(LAYOUT)) {
-    const c = col - corner.col
-    const r = row - corner.row
-    if (c >= 0 && c < 3 && r >= 0 && r < 3) return stickerAt(face as Face, r, c)
-  }
-  return undefined
+  return parseMove(controlsOf(DEFAULT_PUZZLE).turnFor(sticker, direction).name)
 }
 
 /**
  * The Sticker next to the selected one in a direction, for choosing a
- * Sticker from the keyboard. The selection crosses between faces where they
- * meet (top and front, front and right) and stays put at the outside edges,
- * skipping any Phantom Sticker so the Pocket Cube steps corner to corner.
- * With nothing selected it starts at the front face's center, or its top-left
- * corner on the Pocket Cube, which has no center. Throws a RangeError for a
- * selected Sticker that isn't on a visible face.
+ * Sticker from the keyboard: the nearest selectable Sticker that way on
+ * screen, crossing between faces where they meet (top and front, front and
+ * right, but not top and right, which the 3×3 keeps apart) and staying put
+ * at the outside edges. On the Pocket Cube it skips the Phantom Stickers, so
+ * it steps corner to corner. With nothing selected it starts at the front
+ * face's center, or its top-left corner on the Pocket Cube, which has no
+ * center. Throws a RangeError for a selected Sticker that isn't selectable.
  */
 export function stepSelection(
   selected: Sticker | undefined,
   direction: Direction,
   puzzle: Puzzle = DEFAULT_PUZZLE,
 ): Sticker {
-  if (selected === undefined) return puzzle === 'pocket' ? stickerAt('F', 0, 0) : stickerAt('F', 1, 1)
-  const from = LAYOUT[stickerFace(selected)]
-  if (from === undefined) throw new RangeError(`Stickers on face ${stickerFace(selected)} can't be selected`)
-  const [dc, dr] = STEPS[direction]
-  let col = from.col + stickerCol(selected)
-  let row = from.row + stickerRow(selected)
-  // Step one cell at a time the way the arrow points, passing over Phantom
-  // Stickers, until the next Live Sticker or the outside edge, where the
-  // selection stays where it was.
-  for (;;) {
-    col += dc
-    row += dr
-    const next = stickerAtGrid(col, row)
-    if (next === undefined) return selected
-    if (isLiveSticker(puzzle, next)) return next
-  }
+  return controlsOf(puzzle).stepSelection(selected, direction)
 }
