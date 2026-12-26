@@ -129,7 +129,8 @@ Cubular ships as one container image, published to GHCR from every push to `mast
 | `internal/puzzles/<name>/` | One Puzzle's module, such as `cube3x3`: its definition on the engine. `gendefs/` writes each definition as JSON for the Puzzle's web module |
 | `internal/cube/` | The Go cube model, now a thin 3×3 layer over the engine for the solver and server: Cube state, notation, Moves, relabeling and Pieces |
 | `internal/solver/` | The beginner's-Method solver ([ADR 0001](docs/adr/0001-own-method-based-solver-in-go.md)): a pipeline of Stages, each with its goal, Moves, notes, Algorithms and Pieces |
-| `testdata/cube/` | The shared cube test cases, which both cube models must pass |
+| `testdata/puzzles/<id>/` | One Puzzle's shared test cases, which the Go and TypeScript engines must both pass |
+| `testdata/cube/` | The shared cases only the 3×3 cube models have: Slots and Piece names, and the corners-only 2x2 |
 | `web/` | The React frontend (Vite, TypeScript) |
 | `web/embed.go` | Embeds the built frontend (`web/dist/site/`) into the binary |
 | `web/src/cube/` | The TypeScript cube model, the same as the Go one |
@@ -145,7 +146,7 @@ Cubular ships as one container image, published to GHCR from every push to `mast
 
 ## Shared cube test cases
 
-The cube model exists twice, in Go and in TypeScript ([ADR 0002](docs/adr/0002-cube-model-in-go-and-typescript.md)). Each JSON file in `testdata/cube/` holds one kind of case and describes its own fields. `make test-go` and `make test-web` each load every file, so CI fails if either model disagrees with any case. A file of an unknown kind, or a case with a missing or unknown field, fails both suites instead of being skipped. The shared Go engine runs the notation, moves, inverse, equivalences and relabel files on the 3×3's definition too (`internal/puzzles/cube3x3`, through `internal/engine/enginetest`).
+The cube model exists twice, in Go and in TypeScript ([ADR 0002](docs/adr/0002-cube-model-in-go-and-typescript.md)). Each JSON file in `testdata/puzzles/3x3/` and `testdata/cube/` holds one kind of case and describes its own fields. `make test-go` and `make test-web` each load every file, so CI fails if either model disagrees with any case. A file of an unknown kind, or a case with a missing or unknown field, fails both suites instead of being skipped. The shared Go engine runs the notation, moves, inverse, equivalences and relabel files in `testdata/puzzles/3x3/` on the 3×3's definition too (`internal/puzzles/cube3x3`, through `internal/engine/enginetest`).
 
 A change to Moves or notation updates both models and the case files in the same change. Take a new case's expected values from a source other than the models, such as a published pattern or a hand derivation.
 

@@ -8,17 +8,17 @@ import (
 	"github.com/stevemiketa/rubiks-tutor/internal/puzzles/cube3x3"
 )
 
-// casesDir holds the shared test cases for the 3×3 (ADR 0002).
-const casesDir = "../../../testdata/cube"
+// casesDir holds the 3×3's shared test cases (ADR 0002), which the
+// TypeScript engine runs on the 3×3's definition JSON too.
+const casesDir = "../../../testdata/puzzles/3x3"
 
 func TestEngine(t *testing.T) { enginetest.Run(t, cube3x3.Puzzle()) }
 
-// TestSharedCases runs the 3×3's shared case files of the kinds the engine
-// covers. The other files there are for internal/cube.
+// TestSharedCases runs every one of the 3×3's shared case files.
 func TestSharedCases(t *testing.T) {
-	var paths []string
-	for _, name := range []string{"notation.json", "moves.json", "inverse.json", "equivalences.json", "relabel.json"} {
-		paths = append(paths, filepath.Join(casesDir, name))
+	paths, err := filepath.Glob(filepath.Join(casesDir, "*.json"))
+	if err != nil {
+		t.Fatal(err)
 	}
 	enginetest.RunCases(t, cube3x3.Puzzle(), paths...)
 }
