@@ -2,6 +2,7 @@ package engine
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 )
 
@@ -43,6 +44,10 @@ func (m Move) Rotation() string { return m.m.def.Rotation }
 // Angle returns how far m turns, in degrees clockwise as seen from the tip
 // of its axis.
 func (m Move) Angle() int { return m.m.def.Angle }
+
+// Perm returns how m reorders the Stickers: the Sticker at index i moves to
+// index Perm()[i].
+func (m Move) Perm() []int { return slices.Clone(m.m.perm) }
 
 // Relabel returns the Move that does physically what m did, once the Puzzle
 // rotation rotation has been made: applying m then rotation gives the same

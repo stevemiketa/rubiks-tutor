@@ -14,30 +14,34 @@ type Slot struct {
 	Position [3]int    // x toward R, y toward U, z toward F; each -1, 0 or 1
 }
 
-// slotNames lists every Slot: the centers in face order, then the edges, then
-// the corners.
-var slotNames = []string{
-	"U", "R", "F", "D", "L", "B",
-	"UF", "UR", "UB", "UL", "DF", "DR", "DB", "DL", "FR", "FL", "BR", "BL",
-	"UFR", "UFL", "UBR", "UBL", "DFR", "DFL", "DBR", "DBL",
-}
-
+// slots are the 3×3's Pieces in their places on a solved Cube, from its
+// definition, with each Slot named by the faces its Stickers are on.
 var slots = func() []Slot {
-	all := make([]Slot, len(slotNames))
-	for i, name := range slotNames {
-		var pos vec
-		faces := make([]Face, len(name))
-		for j := range name {
-			faces[j] = Face(strings.IndexByte(faceLetters, name[j]))
-			pos = pos.add(faceFrames[faces[j]].normal)
+	pieces := puzzle.Definition().Pieces
+	all := make([]Slot, len(pieces))
+	for i, piece := range pieces {
+		var name strings.Builder
+		stickers := make([]Sticker, len(piece.Stickers))
+		for j, s := range piece.Stickers {
+			stickers[j] = Sticker(s)
+			name.WriteString(stickers[j].Face().String())
 		}
-		stickers := make([]Sticker, len(faces))
-		for j, f := range faces {
-			stickers[j] = stickerAtPlace[stickerPlace{pos, faceFrames[f].normal}]
+		var pos [3]int
+		for k, x := range piece.Position {
+			pos[k] = int(x)
 		}
-		all[i] = Slot{Name: name, Stickers: stickers, Position: pos}
+		all[i] = Slot{Name: name.String(), Stickers: stickers, Position: pos}
 	}
 	return all
+}()
+
+// slotNames lists every Slot's name, in Slots order.
+var slotNames = func() []string {
+	names := make([]string, len(slots))
+	for i, s := range slots {
+		names[i] = s.Name
+	}
+	return names
 }()
 
 // Slots returns all 26 Slots, centers first in face order, then edges
@@ -73,11 +77,11 @@ func pieceName(colors []Color) string {
 	return strings.Join(names, "-") + " " + kind
 }
 
+// pieceNames are the definition's names for the Pieces, in Slots order.
 var pieceNames = func() []string {
-	solved := Solved()
-	names := make([]string, len(slots))
-	for i, slot := range slots {
-		names[i] = pieceName(solved.colorsAt(slot))
+	var names []string
+	for _, piece := range puzzle.Definition().Pieces {
+		names = append(names, piece.Name)
 	}
 	return names
 }()

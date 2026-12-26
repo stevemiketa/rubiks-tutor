@@ -15,6 +15,53 @@ func TestNewAcceptsThe3x3(t *testing.T) {
 	}
 }
 
+func TestStateOfMakesTheStateWithThoseColors(t *testing.T) {
+	p := cube3x3.Puzzle()
+	colors := make([]int, 54) // all white, the first color
+	colors[4] = 1             // but a yellow U center
+	s, err := p.StateOf(colors)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "WWWWYWWWW WWWWWWWWW WWWWWWWWW WWWWWWWWW WWWWWWWWW WWWWWWWWW"
+	if got := s.String(); got != want {
+		t.Errorf("StateOf(...) = %s; want %s", got, want)
+	}
+	if got := s.Apply(p.MustParseMoves("x'")...).Color(22); got != 1 {
+		t.Errorf("after x', the F center is color %d; want the yellow (1) that was on U", got)
+	}
+}
+
+func TestStateOfRejectsColorsThatDontFit(t *testing.T) {
+	p := cube3x3.Puzzle()
+	for name, colors := range map[string][]int{
+		"too few":       make([]int, 53),
+		"too many":      make([]int, 55),
+		"unknown color": append(make([]int, 53), 6),
+		"negative":      append(make([]int, 53), -1),
+	} {
+		if _, err := p.StateOf(colors); err == nil {
+			t.Errorf("StateOf accepted %s", name)
+		}
+	}
+}
+
+func TestPermSaysWhereAMoveTakesEachSticker(t *testing.T) {
+	p := cube3x3.Puzzle()
+	perm := p.MustParseMoves("U")[0].Perm()
+	// U turns the front's top row to the left face: F0 F1 F2 go to L0 L1
+	// L2, and the U corners turn round, U0 to U2.
+	for from, to := range map[int]int{18: 36, 19: 37, 20: 38, 0: 2, 4: 4, 22: 22} {
+		if perm[from] != to {
+			t.Errorf("U takes Sticker %d to %d; want %d", from, perm[from], to)
+		}
+	}
+	perm[0] = 99
+	if p.MustParseMoves("U")[0].Perm()[0] == 99 {
+		t.Error("changing what Perm returned changed the Move")
+	}
+}
+
 // moveNamed returns the index of the Move with this name in def.
 func moveNamed(def engine.Definition, name string) int {
 	return slices.IndexFunc(def.Moves, func(m engine.MoveDef) bool { return m.Name == name })

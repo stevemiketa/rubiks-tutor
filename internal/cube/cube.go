@@ -1,9 +1,6 @@
 package cube
 
-import (
-	"fmt"
-	"strings"
-)
+import "fmt"
 
 // Color is a Sticker color.
 type Color uint8
@@ -71,58 +68,28 @@ func (s Sticker) String() string { return fmt.Sprintf("%s%d", s.Face(), int(s)%9
 type Cube [54]Color
 
 // Solved returns a solved Cube in the standard orientation.
-func Solved() Cube {
-	var c Cube
-	for s := range c {
-		c[s] = solvedColor[Sticker(s).Face()]
-	}
-	return c
-}
-
-var solvedColor = [6]Color{U: White, R: Red, F: Green, D: Yellow, L: Orange, B: Blue}
+func Solved() Cube { return fromState(puzzle.Solved()) }
 
 // String prints the state as six space-separated groups of nine color
 // letters, one per face in index order.
-func (c Cube) String() string {
-	var b strings.Builder
-	for s, color := range c {
-		if s > 0 && s%9 == 0 {
-			b.WriteByte(' ')
-		}
-		b.WriteByte(color.Letter())
-	}
-	return b.String()
-}
+func (c Cube) String() string { return toState(c).String() }
 
 // ParseCube parses a state in the format String prints. It checks the format,
 // not whether the state can be reached by Moves.
 func ParseCube(state string) (Cube, error) {
-	var c Cube
-	groups := strings.Split(state, " ")
-	if len(groups) != 6 {
-		return c, fmt.Errorf("cube state %q: want 6 space-separated faces", state)
+	s, err := puzzle.ParseState(state)
+	if err != nil {
+		return Cube{}, fmt.Errorf("cube: %w", err)
 	}
-	for f, group := range groups {
-		if len(group) != 9 {
-			return c, fmt.Errorf("cube state %q: face %s has %d Stickers, want 9", state, Face(f), len(group))
-		}
-		for i := range 9 {
-			color := strings.IndexByte(colorLetters, group[i])
-			if color < 0 {
-				return c, fmt.Errorf("cube state %q: %q is not a color letter (%s)", state, group[i], colorLetters)
-			}
-			c[f*9+i] = Color(color)
-		}
-	}
-	return c, nil
+	return fromState(s), nil
 }
 
 // Apply returns the Cube after the Moves, in order.
 func (c Cube) Apply(moves ...Move) Cube {
-	for _, m := range moves {
-		c = permute(c, movePerm(m))
+	if len(moves) == 0 {
+		return c
 	}
-	return c
+	return fromState(toState(c).Apply(toEngineMoves(moves)...))
 }
 
 // ApplyPocket returns the Cube after the Moves, in order, applied with
@@ -141,11 +108,4 @@ func (c Cube) ApplyPocket(moves ...Move) Cube {
 }
 
 // IsSolved reports whether every face is a single color, in any orientation.
-func (c Cube) IsSolved() bool {
-	for s := range c {
-		if c[s] != c[s/9*9+4] {
-			return false
-		}
-	}
-	return true
-}
+func (c Cube) IsSolved() bool { return toState(c).IsSolved() }

@@ -47,6 +47,27 @@ func (s State) String() string {
 	return b.String()
 }
 
+// StateOf returns the State in which each Sticker s has color colors[s], an
+// index into the Definition's Colors. It fails unless there is one known
+// color per Sticker.
+func (p *Puzzle) StateOf(colors []int) (State, error) {
+	if len(colors) != len(p.def.Stickers) {
+		return State{}, fmt.Errorf("engine: %d colors for %d Stickers", len(colors), len(p.def.Stickers))
+	}
+	b := make([]byte, len(colors))
+	for s, c := range colors {
+		if c < 0 || c >= len(p.def.Colors) {
+			return State{}, fmt.Errorf("engine: Sticker %d has unknown color %d", s, c)
+		}
+		b[s] = byte(c)
+	}
+	return State{p, string(b)}, nil
+}
+
+// Color returns the color of Sticker s, as an index into the Definition's
+// Colors.
+func (s State) Color(sticker int) int { return int(s.colors[sticker]) }
+
 // IsSolved reports whether every face is a single color, whichever color
 // that is, so a Puzzle rotation never unsolves a Puzzle.
 func (s State) IsSolved() bool {
