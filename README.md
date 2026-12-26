@@ -131,7 +131,7 @@ Cubular ships as one container image, published to GHCR from every push to `mast
 | `internal/puzzles/<name>/` | One Puzzle's module, `cube3x3` or `cube2x2`: its definition on the engine, its Method on `internal/stage` and the Moves its Scrambles may hold. `gendefs/` writes each definition as JSON for the Puzzle's web module. `pyraminx/` is definition-only, with no view or Method, and isn't registered: it keeps the engine from taking a cube's shape |
 | `internal/cube/` | The Go cube model, now a thin 3×3 layer over the engine for the server's tests: Cube state, notation, Moves, relabeling and Pieces |
 | `testdata/puzzles/<id>/` | One Puzzle's shared test cases. The Go engine runs every Puzzle's, and the TypeScript engine those of every Puzzle with a web module |
-| `testdata/cube/` | The shared cases only the 3×3 cube models have: Slots and Piece names, and the corners-only 2x2 |
+| `testdata/cube/` | The shared cases only the 3×3 cube models have: Slots and Piece names |
 | `web/` | The React frontend (Vite, TypeScript) |
 | `web/embed.go` | Embeds the built frontend (`web/dist/site/`) into the binary |
 | `web/src/engine/` | The shared Puzzle engine in TypeScript, the twin of `internal/engine`: it makes a Puzzle from its definition JSON, checks it, and applies, inverts, relabels, parses and prints its Moves |

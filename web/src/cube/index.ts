@@ -25,7 +25,6 @@ export {
   FACES,
   SOLVED_COLORS,
   faceNormal,
-  isCornerSticker,
   moveAxis,
   relabel,
   stickerAt,
