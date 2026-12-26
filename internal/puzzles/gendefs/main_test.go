@@ -5,8 +5,11 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
+
+	"github.com/stevemiketa/rubiks-tutor/internal/puzzles"
 )
 
 // TestGeneratedDefinitionsAreUpToDate fails when a Puzzle's definition has
@@ -25,6 +28,23 @@ func TestGeneratedDefinitionsAreUpToDate(t *testing.T) {
 		if !bytes.Equal(got, want) {
 			t.Errorf("%s is out of date; run go generate ./internal/puzzles/gendefs", target.file)
 		}
+	}
+}
+
+// TestEveryRegisteredPuzzlesJSONIsWritten checks that gendefs writes the
+// JSON of every Puzzle in the registry, and so that the test above checks
+// it, at web/src/puzzles/<id>/definition.json, where the Puzzle's web
+// module imports it from.
+func TestEveryRegisteredPuzzlesJSONIsWritten(t *testing.T) {
+	var got, want []string
+	for _, target := range targets {
+		got = append(got, target.puzzle.ID()+" → "+target.file)
+	}
+	for _, id := range puzzles.IDs() {
+		want = append(want, id+" → web/src/puzzles/"+id+"/definition.json")
+	}
+	if !slices.Equal(got, want) {
+		t.Errorf("gendefs writes %q, want %q", got, want)
 	}
 }
 

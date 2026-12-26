@@ -1,6 +1,7 @@
 // The 2×2's Scramble rules (ADR 0005): the random Turns that start a Session
 // of it, generated in the browser.
 import type { Move } from '../../engine/index.ts'
+import { pick } from '../../session/scramble.ts'
 import { PUZZLE } from './puzzle.ts'
 
 /**
@@ -17,14 +18,8 @@ const LAYERS: readonly string[] = ['R', 'U', 'F']
 
 // Every Turn of each of those Layers: a quarter clockwise, a half, or a quarter counterclockwise.
 const TURNS: ReadonlyMap<string, readonly Move[]> = new Map(
-  LAYERS.map((layer) => [layer, [90, 180, -90].map((angle) => turn(layer, angle))]),
+  LAYERS.map((layer) => [layer, [90, 180, -90].map((angle) => PUZZLE.turn(layer, angle))]),
 )
-
-function turn(layer: string, angle: number): Move {
-  const move = PUZZLE.moves.find((m) => m.layer === layer && m.angle === angle)
-  if (move === undefined) throw new Error(`2x2: no Move turns ${layer} by ${angle}°`)
-  return move
-}
 
 /**
  * A new Scramble: 11 random Turns of the right, top and front Layers. The
@@ -43,10 +38,4 @@ export function generateScramble(random: () => number = Math.random): Move[] {
     scramble.push(pick(TURNS.get(layer) ?? [], random))
   }
   return scramble
-}
-
-function pick<T>(items: readonly T[], random: () => number): T {
-  const item = items[Math.floor(random() * items.length)]
-  if (item === undefined) throw new RangeError('random() must return a number in [0, 1)')
-  return item
 }

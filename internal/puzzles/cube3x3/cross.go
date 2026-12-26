@@ -19,7 +19,7 @@ var whiteCross = stage.Spec{
 	ID:     "white-cross",
 	Name:   "White cross",
 	Goal:   "Make a white cross on top, with each edge matching the center beside it.",
-	Pieces: pieceNamesWhere(func(p piece) bool { return p.isEdge() && p.has(white) }),
+	Pieces: pieces.NamesWhere(func(p stage.Piece[color]) bool { return isEdge(p) && p.Has(white) }),
 	Finished: func(st engine.State) bool {
 		return whiteCrossPlaced(crossEdges(st.Apply(whiteUpRotations(st)...))) == allCrossSlots
 	},
@@ -64,21 +64,21 @@ var crossTurns = puzzle.MustParseMoves("F F' F2 R R' R2 U U' U2 L L' L2 B B' B2 
 
 var tables = sync.OnceValue(func() *edgeTables {
 	t := &edgeTables{}
-	index := make([]edgePos, len(faceOf))
+	index := make([]edgePos, len(puzzle.Definition().Stickers))
 	for i := range index {
 		index[i] = -1
 	}
 	n := 0
-	for _, edge := range slots {
-		if len(edge.stickers) != 2 {
+	for _, edge := range pieces.Slots() {
+		if len(edge.Stickers) != 2 {
 			continue
 		}
 		a, b := edgePos(n), edgePos(n+1)
-		t.stickers[a], t.stickers[b] = edge.stickers[0], edge.stickers[1]
-		index[edge.stickers[0]], index[edge.stickers[1]] = a, b
+		t.stickers[a], t.stickers[b] = edge.Stickers[0], edge.Stickers[1]
+		index[edge.Stickers[0]], index[edge.Stickers[1]] = a, b
 		t.partner[a], t.partner[b] = b, a
 		for i, name := range crossSlotNames {
-			if edge.name == name {
+			if edge.Name == name {
 				t.home[i] = a // a Slot's first Sticker is on U
 			}
 		}
@@ -179,7 +179,7 @@ func crossEdges(st engine.State) crossState {
 func sideColor(st engine.State, i int) color {
 	t := tables()
 	side := t.stickers[t.partner[t.home[i]]]
-	return center(st, faceOf[side])
+	return center(st, pieces.FaceOf(side))
 }
 
 // whiteCrossPlaced returns the cross Slots whose edge is home.

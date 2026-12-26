@@ -71,9 +71,12 @@ export function puzzleOf(id: PuzzleId): PuzzleModule {
 
 /**
  * The Puzzle a solve request's or Snapshot's type names. A missing one is the
- * 3×3, so every share link saved before there was a type still opens, and so
- * is one the web doesn't know.
+ * 3×3, so every share link saved before there was a type still opens. Throws
+ * a TypeError for a type that names no registered Puzzle, as the server
+ * rejects one, so a caller treats it like a Snapshot it can't read.
  */
 export function puzzleOfType(type: unknown): PuzzleId {
-  return isPuzzleId(type) ? type : DEFAULT_PUZZLE
+  if (type === undefined) return DEFAULT_PUZZLE
+  if (!isPuzzleId(type)) throw new TypeError(`the type ${JSON.stringify(type)} names no Puzzle`)
+  return type
 }

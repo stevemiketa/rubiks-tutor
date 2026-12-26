@@ -1,8 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { Cube, stickerAt } from '../cube/index.ts'
-import { formatMoves, invert, type Move } from '../engine/index.ts'
+import { formatMoves, invert, type Move, type State } from '../engine/index.ts'
 import { PUZZLE } from '../puzzles/3x3/index.ts'
 import { SPLASH_SCRAMBLE, SPLASH_SOLUTION } from './recording.ts'
+
+// The 3×3's Sticker at a row and column of a face: face*9 + row*3 + col, as
+// laid out in internal/puzzles/cube3x3/doc.go.
+const stickerAt = (face: string, row: number, col: number): number => 'URFDLB'.indexOf(face) * 9 + row * 3 + col
+
+// The name of the color of Sticker s in a 3×3 State, such as 'white'.
+const colorAt = (state: State, s: number): string | undefined => PUZZLE.definition.colors[state.colors[s] ?? -1]?.name
 
 // The 3x3's Moves, in its notation.
 const isRotation = (move: Move): boolean => move.isRotation
@@ -33,7 +39,7 @@ describe('the splash page recording', () => {
   it('leaves the scrambled Cube solved, with yellow on top', () => {
     const end = PUZZLE.solved.apply([...SPLASH_SCRAMBLE, ...SPLASH_SOLUTION])
     expect(end.isSolved()).toBe(true)
-    expect(Cube.parse(end.toString()).at(stickerAt('U', 1, 1))).toBe('yellow')
+    expect(colorAt(end, stickerAt('U', 1, 1))).toBe('yellow')
   })
 
   it('ends the moment the Cube is solved', () => {

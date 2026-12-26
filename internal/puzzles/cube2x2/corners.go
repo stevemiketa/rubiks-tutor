@@ -19,7 +19,7 @@ var whiteCorners = stage.Spec{
 	ID:       "white-corners",
 	Name:     "White corners",
 	Goal:     "Fill in the white corners to finish the first layer.",
-	Pieces:   pieceNamesWhere(func(p piece) bool { return p.has(white) }),
+	Pieces:   pieces.NamesWhere(func(p stage.Piece[color]) bool { return p.Has(white) }),
 	Finished: func(st engine.State) bool { _, done := whiteLayer(st); return done },
 	Solve:    solveWhiteCorners,
 }
@@ -37,11 +37,11 @@ func buildWhiteLayer(b *stage.Builder, first [2]color) {
 	anchor := whiteCorner(first)
 	frameOf := func(st engine.State) frame { return frameAround(st, anchor...) }
 
-	rotate(b, up, frameOf(b.State()).faceColored(white), "the "+nameOf(anchor...)+" has white on top")
+	rotate(b, up, frameOf(b.State()).faceColored(white), "the "+pieces.NameOf(anchor...)+" has white on top")
 
 	todo := [][2]color{}
 	for _, pair := range sidePairs {
-		if !inPlace(b.State(), frameOf(b.State()), where(b.State(), whiteCorner(pair)...)) {
+		if !inPlace(b.State(), frameOf(b.State()), pieces.Where(b.State(), whiteCorner(pair)...)) {
 			todo = append(todo, pair)
 		}
 	}
@@ -58,23 +58,23 @@ func buildWhiteLayer(b *stage.Builder, first [2]color) {
 // layer as it was.
 func insertWhiteCorner(b *stage.Builder, frameOf func(engine.State) frame, pair [2]color) {
 	pieceColors := whiteCorner(pair)
-	name := nameOf(pieceColors...)
+	name := pieces.NameOf(pieceColors...)
 	frontRight, belowFrontRight := slotUFR, slotDFR
 	placeAtFrontRight := func(st engine.State) bool { return belongsAt(frameOf(st), frontRight, pieceColors...) }
 
-	if at := where(b.State(), pieceColors...); at.top {
+	if at := pieces.Where(b.State(), pieceColors...); top(at) {
 		note := "rotate so the " + name + " is at front-right, to take it out of the wrong place"
 		if belongsAt(frameOf(b.State()), at, pieceColors...) {
 			note = "rotate so the " + name + ", twisted in its place, is at front-right"
 		}
-		setUp(b, "y", func(st engine.State) bool { return holds(st, frontRight, pieceColors...) }, note)
+		setUp(b, "y", func(st engine.State) bool { return pieces.Holds(st, frontRight, pieceColors...) }, note)
 		if !placeAtFrontRight(b.State()) {
 			b.Use(cornerTrigger) // takes it down to the bottom layer
 		}
 	}
 	setUp(b, "y", placeAtFrontRight, "rotate so the "+name+"'s place is at front-right")
 	belowOrInItsPlace := func(st engine.State) bool {
-		return holds(st, belowFrontRight, pieceColors...) || holds(st, frontRight, pieceColors...)
+		return pieces.Holds(st, belowFrontRight, pieceColors...) || pieces.Holds(st, frontRight, pieceColors...)
 	}
 	setUp(b, "D", belowOrInItsPlace, "turn the bottom so the "+name+" is below its place")
 	for range 5 {

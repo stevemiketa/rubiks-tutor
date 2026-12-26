@@ -87,7 +87,7 @@ func Definition() engine.Definition {
 			for col := range 2 {
 				def.Stickers = append(def.Stickers, engine.Sticker{
 					Face:     f.name,
-					Position: add(f.normal, scale(f.right, float64(col)-0.5), scale(f.down, float64(row)-0.5)),
+					Position: f.normal.Add(f.right.Scale(float64(col) - 0.5)).Add(f.down.Scale(float64(row) - 0.5)),
 					Normal:   f.normal,
 				})
 			}
@@ -99,7 +99,7 @@ func Definition() engine.Definition {
 	for _, l := range layers {
 		layer := engine.Layer{Name: l.name, Axis: l.axis}
 		for i, piece := range def.Pieces {
-			if dot(piece.Position, l.axis) > 0 {
+			if piece.Position.Dot(l.axis) > 0 {
 				layer.Pieces = append(layer.Pieces, i)
 			}
 		}
@@ -126,14 +126,14 @@ func pieceTouching(def engine.Definition, faceNames string) engine.Piece {
 	names := strings.Split(faceNames, "")
 	var position engine.Vec
 	for _, name := range names {
-		position = add(position, scale(faceNamed(name).normal, 0.5))
+		position = position.Add(faceNamed(name).normal.Scale(0.5))
 	}
 	piece := engine.Piece{Position: position}
 	var pieceColors []string
 	for _, name := range names {
 		f := faceNamed(name)
 		s := slices.IndexFunc(def.Stickers, func(s engine.Sticker) bool {
-			return s.Face == f.name && s.Position == add(position, scale(f.normal, 0.5))
+			return s.Face == f.name && s.Position == position.Add(f.normal.Scale(0.5))
 		})
 		piece.Stickers = append(piece.Stickers, s)
 		pieceColors = append(pieceColors, f.color)
@@ -163,20 +163,6 @@ func faceNamed(name string) face {
 	}
 	panic("cube2x2: no face " + name)
 }
-
-func add(vs ...engine.Vec) engine.Vec {
-	var sum engine.Vec
-	for _, v := range vs {
-		for i := range sum {
-			sum[i] += v[i]
-		}
-	}
-	return sum
-}
-
-func scale(v engine.Vec, k float64) engine.Vec { return engine.Vec{v[0] * k, v[1] * k, v[2] * k} }
-
-func dot(a, b engine.Vec) float64 { return a[0]*b[0] + a[1]*b[1] + a[2]*b[2] }
 
 // puzzle is the 2×2, built once.
 var puzzle = func() *engine.Puzzle {

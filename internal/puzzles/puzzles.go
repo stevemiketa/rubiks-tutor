@@ -66,12 +66,16 @@ func IDs() []string {
 	return ids
 }
 
+// Default returns the Puzzle a solve request or Snapshot with no type is
+// for: the 3×3, the first registered.
+func Default() Puzzle { return registered[0] }
+
 // Lookup returns the Puzzle with the given id, and whether there is one.
-// The empty id is the 3×3, so a solve request or Snapshot with no type is
-// a 3×3.
+// The empty id is the [Default], so a solve request or Snapshot with no
+// type is a 3×3.
 func Lookup(id string) (Puzzle, bool) {
 	if id == "" {
-		return registered[0], true
+		return Default(), true
 	}
 	p, ok := byID[id]
 	return p, ok

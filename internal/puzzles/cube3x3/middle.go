@@ -17,8 +17,8 @@ var middleEdges = stage.Spec{
 	ID:   "middle-edges",
 	Name: "Middle layer",
 	Goal: "Rotate the Cube so white is on the bottom, then place the four middle-layer edges.",
-	Pieces: pieceNamesWhere(func(p piece) bool {
-		return p.isEdge() && !p.has(white) && !p.has(yellow)
+	Pieces: pieces.NamesWhere(func(p stage.Piece[color]) bool {
+		return isEdge(p) && !p.Has(white) && !p.Has(yellow)
 	}),
 	Finished: func(st engine.State) bool {
 		return firstTwoLayersOnBottom(st.Apply(whiteRotations(st, whiteDownFrom)...))
@@ -34,14 +34,14 @@ var (
 // firstTwoLayersOnBottom reports whether every Piece of the bottom and middle
 // layers is in place.
 func firstTwoLayersOnBottom(st engine.State) bool {
-	return allInPlace(st, func(s slot) bool { return s.position[1] <= 0 })
+	return allInPlace(st, func(s stage.Slot) bool { return s.Position[1] <= 0 })
 }
 
 func solveMiddleEdges(b *stage.Builder) {
 	putWhiteOnBottom(b)
 	todo := [][2]color{}
 	for _, pair := range sidePairs {
-		if !inPlace(b.State(), where(b.State(), pair[:]...)) {
+		if !inPlace(b.State(), pieces.Where(b.State(), pair[:]...)) {
 			todo = append(todo, pair)
 		}
 	}
@@ -57,25 +57,25 @@ func solveMiddleEdges(b *stage.Builder) {
 // middle-layer edges as they were.
 func insertMiddleEdge(b *stage.Builder, pair [2]color) {
 	pieceColors := pair[:]
-	name := "the " + nameOf(pieceColors...)
+	name := "the " + pieces.NameOf(pieceColors...)
 	frontRight, upFront := slotFR, slotUF
 
-	if at := where(b.State(), pieceColors...); at.position[1] == 0 {
+	if at := pieces.Where(b.State(), pieceColors...); at.Position[1] == 0 {
 		note := "rotate so " + name + " is at front-right, to take it out of the wrong place"
 		if belongsAt(b.State(), at, pieceColors...) {
 			note = "rotate so " + name + ", flipped in its place, is at front-right, to take it out"
 		}
-		setUp(b, "y", func(st engine.State) bool { return holds(st, frontRight, pieceColors...) }, note)
+		setUp(b, "y", func(st engine.State) bool { return pieces.Holds(st, frontRight, pieceColors...) }, note)
 		b.Use(rightInsert) // takes it up to the top layer
 	}
 
 	// The edge is on top: side is the color of its Sticker facing the side,
 	// top the color of the one facing up.
-	at := where(b.State(), pieceColors...)
-	top, side := colorAt(b.State(), at.stickers[0]), colorAt(b.State(), at.stickers[1])
+	at := pieces.Where(b.State(), pieceColors...)
+	top, side := colorAt(b.State(), at.Stickers[0]), colorAt(b.State(), at.Stickers[1])
 	setUp(b, "y", func(st engine.State) bool { return center(st, faceF) == side },
 		"rotate so the "+side.String()+" center is in front, for "+name)
-	setUp(b, "U", func(st engine.State) bool { return holds(st, upFront, pieceColors...) },
+	setUp(b, "U", func(st engine.State) bool { return pieces.Holds(st, upFront, pieceColors...) },
 		"turn the top so "+name+" is above the "+side.String()+" center")
 	insert, into := leftInsert, slotFL
 	if center(b.State(), faceR) == top {

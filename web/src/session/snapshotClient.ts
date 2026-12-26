@@ -1,6 +1,6 @@
 // Sharing through the server: POST /api/snapshots saves a Snapshot, and
 // GET /api/snapshots/{id} opens one.
-import { puzzleOfType } from '../puzzles/registry.ts'
+import { puzzleOfType, type PuzzleId } from '../puzzles/registry.ts'
 import type { Snapshot } from './session.ts'
 import type { SharedSnapshot, SnapshotClient } from './sharing.ts'
 
@@ -31,8 +31,17 @@ export const snapshotApi: SnapshotClient = {
     const { scramble, moves, type } = (await response.json()) as Partial<Record<string, unknown>>
     if (typeof scramble !== 'string' || typeof moves !== 'string') throw new Error(unexpected)
     // A Snapshot saved before 2x2 support has no type: it reads as the 3x3.
-    return { scramble, moves, type: puzzleOfType(type) }
+    // A type that names no Puzzle is an answer the tutor can't use.
+    return { scramble, moves, type: typeOf(type) }
   },
+}
+
+function typeOf(type: unknown): PuzzleId {
+  try {
+    return puzzleOfType(type)
+  } catch {
+    throw new Error(unexpected)
+  }
 }
 
 const unexpected = 'The server sent an answer the tutor doesn’t understand.'

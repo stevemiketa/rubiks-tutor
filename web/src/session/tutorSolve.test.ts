@@ -1,8 +1,7 @@
 // Solve and Playback in the Tutor: asking the solver, loading its Solution,
 // and playing it one Move at a time as the scene finishes each.
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { Cube, stickerAt } from '../cube/index.ts'
-import { formatMoves, type Move } from '../engine/index.ts'
+import { formatMoves, type Move, type State } from '../engine/index.ts'
 import { PUZZLE as CUBE_2X2 } from '../puzzles/2x2/index.ts'
 import { PUZZLE } from '../puzzles/3x3/index.ts'
 import {
@@ -17,6 +16,13 @@ import {
 
 // The 3x3's Moves, in its notation.
 const parseMoves = (notation: string): Move[] => PUZZLE.parseMoves(notation)
+
+// The 3×3's Sticker at a row and column of a face: face*9 + row*3 + col, as
+// laid out in internal/puzzles/cube3x3/doc.go.
+const stickerAt = (face: string, row: number, col: number): number => 'URFDLB'.indexOf(face) * 9 + row * 3 + col
+
+// The name of the color of Sticker s in a 3×3 State, such as 'white'.
+const colorAt = (state: State, s: number): string | undefined => PUZZLE.definition.colors[state.colors[s] ?? -1]?.name
 
 // Recorded from the Go solver (POST /api/solve) for this Scramble and Move history.
 const scramble = "D2 F' R U2 B L' D R2 F U' L2 B' D' R F2 U L D2 B2 R' U2 F L' B D'"
@@ -259,7 +265,7 @@ describe('Tutor Playback', () => {
     expect(tutor.queue.shown.toString()).toBe(session.state.toString())
     // The recorded Stage leaves a white cross on top.
     const top = [stickerAt('U', 0, 1), stickerAt('U', 1, 0), stickerAt('U', 1, 1), stickerAt('U', 1, 2), stickerAt('U', 2, 1)]
-    expect(top.map((s) => Cube.parse(session.state.toString()).at(s))).toEqual(['white', 'white', 'white', 'white', 'white'])
+    expect(top.map((s) => colorAt(session.state, s))).toEqual(['white', 'white', 'white', 'white', 'white'])
   })
 
   it('pauses on the current Move: it finishes, and nothing more is queued until Play', async () => {
@@ -308,7 +314,7 @@ describe('Tutor Playback', () => {
     expect(session.position).toBe(10)
     expect(tutor.queue.shown.toString()).toBe(session.state.toString())
     const top = [stickerAt('U', 0, 1), stickerAt('U', 1, 0), stickerAt('U', 1, 1), stickerAt('U', 1, 2), stickerAt('U', 2, 1)]
-    expect(top.map((s) => Cube.parse(session.state.toString()).at(s))).toEqual(['white', 'white', 'white', 'white', 'white'])
+    expect(top.map((s) => colorAt(session.state, s))).toEqual(['white', 'white', 'white', 'white', 'white'])
   })
 
   it('stops Playback when the learner turns a Layer, which makes the Solution stale', async () => {
@@ -567,7 +573,7 @@ describe('Tutor on the 2x2', () => {
     expect(solution?.moves.every((m) => m.puzzle === CUBE_2X2)).toBe(true)
   })
 
-  it('plays the 2x2’s Solution to the end, Cube rotations and all, and the 2x2 is then solved', async () => {
+  it('plays the 2x2’s Solution to the end, Puzzle rotations and all, and the 2x2 is then solved', async () => {
     const tutor = tutorWith(scrambled2x2(), { solve: recorded2x2Solver })
     await tutor.solve()
     tutor.setAutoPause(false)

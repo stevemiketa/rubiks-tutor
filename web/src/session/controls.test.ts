@@ -1,25 +1,27 @@
 // The control table in spec #3: which Layer each arrow turns for a Sticker on
 // the front, right or top face.
 import { describe, expect, it } from 'vitest'
-import { FACES, stickerAt, stickerName, type Face, type Sticker } from '../cube/index.ts'
 import { type Move } from '../engine/index.ts'
-import {
-  DIRECTIONS,
-  ROTATION_DIRECTIONS,
-  isSelectable,
-  rotationFor,
-  stepSelection,
-  turnFor,
-  type Direction,
-} from './index.ts'
+import { DIRECTIONS, ROTATION_DIRECTIONS, controlsOf, type Direction } from './index.ts'
+
+// The 3x3's controls, which the table is for.
+const { isSelectable, rotationFor, stepSelection, turnFor } = controlsOf('3x3')
 
 // The 3x3's Moves, in its notation.
 const formatMove = (move: Move): string => move.name
 
+// The 3×3's faces, and its Stickers by face, row and column: face*9 + row*3 +
+// col, as laid out in internal/puzzles/cube3x3/doc.go.
+const FACES = ['U', 'R', 'F', 'D', 'L', 'B'] as const
+type Face = (typeof FACES)[number]
+const stickerAt = (face: Face, row: number, col: number): number => FACES.indexOf(face) * 9 + row * 3 + col
+const stickerName = (s: number): string => `${FACES[Math.floor(s / 9)] ?? '?'}${s % 9}`
+
 // Each grid lists the Move for every position on a face, row by row as the
-// face is laid out in internal/cube/doc.go: the front and right faces seen
-// from outside with the top face above; the top face seen from above with the
-// back at its top edge, so its last row is the one next to the front.
+// face is laid out in internal/puzzles/cube3x3/doc.go: the front and right
+// faces seen from outside with the top face above; the top face seen from
+// above with the back at its top edge, so its last row is the one next to the
+// front.
 const TABLE: Record<'F' | 'R' | 'U', Record<Direction, string[]>> = {
   F: {
     right: ["U' U' U'", 'E E E', 'D D D'],
@@ -95,7 +97,7 @@ describe('rotationFor', () => {
 // The three faces the camera sees, laid out flat the way the arrows treat
 // them: the top face above the front face, and the right face to its right.
 // The top face's last row is the one next to the front. Positions are named
-// like "U7": the face, then 0 to 8 row by row (internal/cube/doc.go).
+// like "U7": the face, then 0 to 8 row by row (internal/puzzles/cube3x3/doc.go).
 describe('stepSelection', () => {
   it.each(DIRECTIONS)('selects the front face’s center first, whichever way is pressed (%s)', (direction) => {
     expect(stickerName(stepSelection(undefined, direction))).toBe('F4')
@@ -135,7 +137,7 @@ describe('stepSelection', () => {
   })
 })
 
-function named(name: string): Sticker {
+function named(name: string): number {
   const position = Number(name[1])
   return stickerAt(name[0] as Face, Math.floor(position / 3), position % 3)
 }

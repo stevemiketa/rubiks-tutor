@@ -23,17 +23,7 @@ func algorithm(name, notation string) stage.Algorithm {
 
 // movesOf lists each Layer's and Puzzle rotation's Moves by its name, in the
 // order the definition lists them: clockwise, counterclockwise, then half.
-var movesOf = func() map[string][]engine.Move {
-	byName := map[string][]engine.Move{}
-	for _, m := range puzzle.Moves() {
-		name := m.Layer()
-		if m.IsRotation() {
-			name = m.Rotation()
-		}
-		byName[name] = append(byName[name], m)
-	}
-	return byName
-}()
+var movesOf = stage.MovesOf(puzzle)
 
 // setUp appends the one Move of a Layer or Puzzle rotation, such as "y", if
 // any, that makes ready hold: none, a clockwise, a counterclockwise or a
@@ -42,7 +32,7 @@ func setUp(b *stage.Builder, layer string, ready func(engine.State) bool, note s
 	b.SetUp(movesOf[layer], ready, note)
 }
 
-// rotate appends the Cube rotations that by gives for face f, such as up's
+// rotate appends the Puzzle rotations that by gives for face f, such as up's
 // that turn it to the top, each with a note that ends by saying what they
 // are for, such as "the white face is on the bottom".
 func rotate(b *stage.Builder, by [6][]engine.Move, f int, what string) {
@@ -55,7 +45,7 @@ func rotate(b *stage.Builder, by [6][]engine.Move, f int, what string) {
 	}
 }
 
-// up and down give, for each face, the Cube rotation that turns it to the
+// up and down give, for each face, the Puzzle rotation that turns it to the
 // top or to the bottom.
 var (
 	up   = rotationsFrom([6]string{faceU: "", faceD: "x2", faceF: "x", faceB: "x'", faceR: "z'", faceL: "z"})

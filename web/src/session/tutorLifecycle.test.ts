@@ -1,7 +1,6 @@
 // The Session lifecycle in the Tutor: a new Session plays its Scramble, "New
 // scramble" starts over, and the Session survives a reload.
 import { describe, expect, it } from 'vitest'
-import { stickerAt } from '../cube/index.ts'
 import { formatMoves, type Move } from '../engine/index.ts'
 import { PUZZLE as CUBE_2X2 } from '../puzzles/2x2/index.ts'
 import { PUZZLE } from '../puzzles/3x3/index.ts'
@@ -9,6 +8,10 @@ import { SessionStore, Tutor, type MoveQueue, type StorageLike } from './index.t
 
 // The 3x3's Moves, in its notation.
 const parseMoves = (notation: string): Move[] => PUZZLE.parseMoves(notation)
+
+// The 3×3's Sticker at a row and column of a face: face*9 + row*3 + col, as
+// laid out in internal/puzzles/cube3x3/doc.go.
+const stickerAt = (face: string, row: number, col: number): number => 'URFDLB'.indexOf(face) * 9 + row * 3 + col
 
 // Plays the queue the way the scene does, until nothing is left. Returns how
 // long it took, in ms.
@@ -45,6 +48,23 @@ describe('Tutor.open', () => {
     expect(elapsedMs).toBeGreaterThanOrEqual(1500)
     expect(elapsedMs).toBeLessThanOrEqual(2500)
     expect(tutor.getState().scrambling).toBe(false)
+    expect(tutor.queue.shown.toString()).toBe(session.state.toString())
+  })
+
+  it('plays the 2×2’s shorter Scramble in about two seconds too', () => {
+    const tutor = Tutor.open()
+    playAll(tutor.queue)
+    tutor.newPuzzle('2x2')
+    const { session } = tutor.getState()
+
+    expect(session.puzzle).toBe('2x2')
+    expect(session.scramble.length).toBeLessThan(25)
+    expect(tutor.queue.shown.isSolved()).toBe(true)
+
+    const elapsedMs = playAll(tutor.queue)
+
+    expect(elapsedMs).toBeGreaterThanOrEqual(1500)
+    expect(elapsedMs).toBeLessThanOrEqual(2500)
     expect(tutor.queue.shown.toString()).toBe(session.state.toString())
   })
 

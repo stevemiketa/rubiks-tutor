@@ -1,6 +1,6 @@
-// Command gendefs writes each Puzzle's definition, written in Go in its
-// module under internal/puzzles, as the JSON its web module imports from
-// web/src/puzzles/<id> (ADR 0005). Run it with go generate:
+// Command gendefs writes each registered Puzzle's definition, written in Go
+// in its module under internal/puzzles, as the JSON its web module imports
+// from web/src/puzzles/<id> (ADR 0005). Run it with go generate:
 //
 //	go generate ./internal/puzzles/gendefs
 //
@@ -16,8 +16,7 @@ import (
 	"path/filepath"
 
 	"github.com/stevemiketa/rubiks-tutor/internal/engine"
-	"github.com/stevemiketa/rubiks-tutor/internal/puzzles/cube2x2"
-	"github.com/stevemiketa/rubiks-tutor/internal/puzzles/cube3x3"
+	"github.com/stevemiketa/rubiks-tutor/internal/puzzles"
 )
 
 // root is the repository root, relative to this package's directory, where
@@ -32,11 +31,17 @@ type target struct {
 
 func (t target) path() string { return filepath.Join(root, t.file) }
 
-// targets lists every Puzzle with a web module.
-var targets = []target{
-	{cube3x3.Puzzle(), "web/src/puzzles/3x3/definition.json"},
-	{cube2x2.Puzzle(), "web/src/puzzles/2x2/definition.json"},
-}
+// targets lists every registered Puzzle, in registry order, with the file in
+// its web module, which every registered Puzzle has (ADR 0005). A Puzzle the
+// registry doesn't list, such as the definition-only Pyraminx, gets no JSON.
+var targets = func() []target {
+	var all []target
+	for _, id := range puzzles.IDs() {
+		p, _ := puzzles.Lookup(id)
+		all = append(all, target{p.Puzzle, "web/src/puzzles/" + id + "/definition.json"})
+	}
+	return all
+}()
 
 func main() {
 	for _, t := range targets {

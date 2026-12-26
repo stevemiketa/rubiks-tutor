@@ -17,3 +17,4 @@
 // Import only from here.
 export type { Color, Definition, Face, Layer, MoveDef, Piece, Rotation, Sticker, Vec } from './definition.ts'
 export { Move, ParseError, Puzzle, State, formatMoves, invert } from './puzzle.ts'
+export { add, cross, dot, length, scale, sub, unit, vec, type Vec3 } from './vec.ts'

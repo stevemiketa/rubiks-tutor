@@ -6,9 +6,9 @@
     {"name": "y turns as U and D' do", "start": "YOGR BWRB OYOW GGRW BWGY BORY", "a": "y", "b": "U D'"},
     {"name": "z turns as F and B' do", "start": "YOGR BWRB OYOW GGRW BWGY BORY", "a": "z", "b": "F B'"},
     {"name": "four quarter Turns are no Move", "start": "YOGR BWRB OYOW GGRW BWGY BORY", "a": "R R R R", "b": ""},
-    {"name": "four quarter Cube rotations are no Move", "start": "YOGR BWRB OYOW GGRW BWGY BORY", "a": "x x x x", "b": ""},
+    {"name": "four quarter Puzzle rotations are no Move", "start": "YOGR BWRB OYOW GGRW BWGY BORY", "a": "x x x x", "b": ""},
     {"name": "two quarter Turns make a half Turn", "start": "YOGR BWRB OYOW GGRW BWGY BORY", "a": "R R", "b": "R2"},
-    {"name": "two quarter Cube rotations make a half turn", "start": "YOGR BWRB OYOW GGRW BWGY BORY", "a": "y y", "b": "y2"},
+    {"name": "two quarter Puzzle rotations make a half turn", "start": "YOGR BWRB OYOW GGRW BWGY BORY", "a": "y y", "b": "y2"},
     {"name": "three quarter Turns make a counterclockwise Turn", "start": "YOGR BWRB OYOW GGRW BWGY BORY", "a": "U U U", "b": "U'"},
     {"name": "(R U R' U') six times returns to the start", "start": "YOGR BWRB OYOW GGRW BWGY BORY", "a": "R U R' U' R U R' U' R U R' U' R U R' U' R U R' U' R U R' U'", "b": ""},
     {"name": "opposite Layers commute", "start": "YOGR BWRB OYOW GGRW BWGY BORY", "a": "R L'", "b": "L' R"}

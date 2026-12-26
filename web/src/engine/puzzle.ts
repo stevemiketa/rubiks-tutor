@@ -240,6 +240,16 @@ export class Puzzle {
     this.solved = new State(tables, solved)
   }
 
+  /**
+   * The Turn of a Layer, by its name, by an angle in degrees, such as R by
+   * 90. Throws a RangeError if the Puzzle has no such Turn.
+   */
+  turn(layer: string, angle: number): Move {
+    const move = this.moves.find((m) => m.layer === layer && m.angle === angle)
+    if (move === undefined) throw new RangeError(`engine: no Move turns ${layer} by ${angle}°`)
+    return move
+  }
+
   /** Parses one Move token, such as R' on the 3×3. Throws a ParseError. */
   parseMove(token: string): Move {
     const move = this.#byName.get(token)
@@ -262,21 +272,6 @@ export class Puzzle {
       moves.push(move)
     }
     return moves
-  }
-
-  /**
-   * The State in which each Sticker s has color colors[s], an index into the
-   * definition's colors. Throws unless there is one known color per Sticker.
-   */
-  stateOf(colors: readonly number[]): State {
-    const { definition } = this.#tables
-    if (colors.length !== definition.stickers.length) {
-      throw new RangeError(`engine: ${colors.length} colors for ${definition.stickers.length} Stickers`)
-    }
-    colors.forEach((c, s) => {
-      if (definition.colors[c] === undefined) throw new RangeError(`engine: Sticker ${s} has unknown color ${c}`)
-    })
-    return new State(this.#tables, [...colors])
   }
 
   /**

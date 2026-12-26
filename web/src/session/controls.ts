@@ -1,26 +1,21 @@
 // The tutor's controls: which Layer an arrow turns through the selected
-// Sticker, which Cube rotation each rotation control makes, how keys move
-// the selection, and which Cube rotations a drag of the whole Cube records.
-// Each Puzzle's are worked out from its definition and the tutor's camera,
-// with its module's overrides (web/src/controls, ADR 0005). A Sticker is its
-// index in the Puzzle's definition, and each Move is one of the Puzzle's own.
-// The selection is a position on screen, not a Piece, so the mapping depends
-// only on where the Sticker is and never on the Cube's colors, and it still
-// holds after a Cube rotation.
-import type { Move } from '../engine/index.ts'
-import {
-  controlsFor,
-  type Controls,
-  type Direction,
-  type Orientation,
-  type RotationDirection,
-} from '../controls/index.ts'
-import { DEFAULT_PUZZLE, puzzleOf, type PuzzleId } from '../puzzles/registry.ts'
+// Sticker, which Puzzle rotation each rotation control makes, how keys move
+// the selection, and which Puzzle rotations a drag of the whole Puzzle
+// records. Each Puzzle's are worked out from its definition and the tutor's
+// camera, with its module's overrides (web/src/controls, ADR 0005), and
+// controlsOf gives them for a Puzzle by its id. A Sticker is its index in the
+// Puzzle's definition, and each Move is one of the Puzzle's own. The
+// selection is a position on screen, not a Piece, so the mapping depends only
+// on where the Sticker is and never on the Puzzle's colors, and it still
+// holds after a Puzzle rotation.
+import { controlsFor, type Controls, type Direction, type RotationDirection } from '../controls/index.ts'
+import { puzzleOf, type PuzzleId } from '../puzzles/registry.ts'
 import { CAMERA } from '../scene/look.ts'
 
 export {
   DIRECTIONS,
   ROTATION_DIRECTIONS,
+  type Controls,
   type Direction,
   type Orientation,
   type RotationDirection,
@@ -29,36 +24,21 @@ export {
 // Each registered Puzzle's controls, built the first time they are needed.
 const CONTROLS = new Map<PuzzleId, Controls>()
 
-function controlsOf(id: PuzzleId): Controls {
-  let controls = CONTROLS.get(id)
+/**
+ * The tutor's controls for a registered Puzzle, seen from the tutor's camera:
+ * whether a Sticker can be selected, the Turn an arrow makes, where the
+ * selection keys step, the Puzzle rotation each rotation control makes, and
+ * what a drag of the whole Puzzle records (see Controls). The Puzzle is the
+ * Session's, so a Move they give is one of its own.
+ */
+export function controlsOf(puzzle: PuzzleId): Controls {
+  let controls = CONTROLS.get(puzzle)
   if (controls === undefined) {
-    const { puzzle, controlOverrides } = puzzleOf(id)
-    controls = controlsFor(puzzle, CAMERA, controlOverrides)
-    CONTROLS.set(id, controls)
+    const entry = puzzleOf(puzzle)
+    controls = controlsFor(entry.puzzle, CAMERA, entry.controlOverrides)
+    CONTROLS.set(puzzle, controls)
   }
   return controls
-}
-
-/**
- * The Cube rotation that turns the whole Puzzle one way, the one that turns
- * it most nearly that way as the camera sees it. On the 3x3, y turns as U
- * does, so the front goes left; x turns as R does, so the front goes up; z
- * turns as F does. Shift + an arrow makes the first four.
- */
-export function rotationFor(direction: RotationDirection, puzzle: PuzzleId = DEFAULT_PUZZLE): Move {
-  return controlsOf(puzzle).rotationFor(direction)
-}
-
-/**
- * The Cube rotations to record when a drag of the empty space around the
- * Cube ends. The drag turns the whole Cube freely, and when it ends the Cube
- * snaps to the nearest square-on orientation; these are the fewest Cube
- * rotations, at most two, that turn it there from where the drag started, or
- * none if that is where it started. The 3D scene owns the dragging; this
- * works out what to record.
- */
-export function snapRotations(orientation: Orientation, puzzle: PuzzleId = DEFAULT_PUZZLE): Move[] {
-  return controlsOf(puzzle).snapRotations(orientation)
 }
 
 /** The parts of a keyboard event the controls read. A KeyboardEvent is one. */
@@ -119,40 +99,4 @@ export function commandForKey(press: KeyPress): Command | undefined {
   const step = SELECTION_KEYS[key]
   if (step !== undefined && !press.shiftKey) return { kind: 'step-selection', direction: step }
   return undefined
-}
-
-/**
- * Whether a Sticker can be selected on a Puzzle: it faces the camera, which
- * on a Cube means it is on the front, right or top face, unless its Puzzle's
- * controls rule it out.
- */
-export function isSelectable(sticker: number, puzzle: PuzzleId = DEFAULT_PUZZLE): boolean {
-  return controlsOf(puzzle).isSelectable(sticker)
-}
-
-/**
- * The Turn an arrow makes for the selected Sticker: the Turn of a Layer
- * through it that moves it most nearly the way the arrow points on screen,
- * which gives the control table in spec #3. Throws a RangeError for a
- * Sticker that isn't selectable.
- */
-export function turnFor(sticker: number, direction: Direction, puzzle: PuzzleId = DEFAULT_PUZZLE): Move {
-  return controlsOf(puzzle).turnFor(sticker, direction)
-}
-
-/**
- * The Sticker next to the selected one in a direction, for choosing a
- * Sticker from the keyboard: the nearest selectable Sticker that way on
- * screen, crossing between faces where they meet (on a Cube, top and front,
- * front and right, but not top and right, which the 3x3 and 2x2 keep apart)
- * and staying put at the outside edges. With nothing selected it starts at
- * the front face's center, or on the 2x2, which has no center, its top-left
- * Sticker. Throws a RangeError for a selected Sticker that isn't selectable.
- */
-export function stepSelection(
-  selected: number | undefined,
-  direction: Direction,
-  puzzle: PuzzleId = DEFAULT_PUZZLE,
-): number {
-  return controlsOf(puzzle).stepSelection(selected, direction)
 }

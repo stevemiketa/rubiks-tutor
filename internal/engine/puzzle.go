@@ -36,13 +36,13 @@ func New(def Definition) (*Puzzle, error) {
 	p.firstOn = make([]int, len(def.Faces))
 	p.stickersOn = make([]int, len(def.Faces))
 	for s, st := range def.Stickers {
-		f := indexOfFace(def.Faces, st.Face)
+		f := indexNamed(def.Faces, st.Face)
 		p.faceOf[s] = f
 		if p.stickersOn[f] == 0 {
 			p.firstOn[f] = s
 		}
 		p.stickersOn[f]++
-		solved[s] = byte(indexOfColor(def.Colors, def.Faces[f].Color))
+		solved[s] = byte(indexNamed(def.Colors, def.Faces[f].Color))
 	}
 	p.solved = string(solved)
 
@@ -56,11 +56,11 @@ func New(def Definition) (*Puzzle, error) {
 		var axis Vec
 		inLayer := func(int) bool { return true }
 		if md.Layer != "" {
-			l := def.Layers[indexOfLayer(def.Layers, md.Layer)]
+			l := def.Layers[indexNamed(def.Layers, md.Layer)]
 			axis = l.Axis
 			inLayer = func(s int) bool { return slices.Contains(l.Pieces, pieceOf[s]) }
 		} else {
-			axis = def.Rotations[indexOfRotation(def.Rotations, md.Rotation)].Axis
+			axis = def.Rotations[indexNamed(def.Rotations, md.Rotation)].Axis
 		}
 		perm, err := reordering(def.Stickers, axis, md.Angle, inLayer)
 		if err != nil {

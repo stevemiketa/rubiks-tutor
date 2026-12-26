@@ -2,20 +2,10 @@
 // picture, drawn as SVG and framed as the 3D view's camera frames them, with
 // only those facing the camera shown. It needs no WebGL and never moves, so
 // the splash page shows it under reduced motion.
-import type { State, Vec } from '../engine/index.ts'
+import { add, cross, dot, scale, unit, type State, type Vec } from '../engine/index.ts'
 import { CAMERA, PLASTIC, paintOf, type Look, type Outline } from './look.ts'
 
 type Point = readonly [number, number]
-
-const add = (a: Vec, b: Vec): Vec => [(a[0] ?? 0) + (b[0] ?? 0), (a[1] ?? 0) + (b[1] ?? 0), (a[2] ?? 0) + (b[2] ?? 0)]
-const scale = (v: Vec, s: number): Vec => [(v[0] ?? 0) * s, (v[1] ?? 0) * s, (v[2] ?? 0) * s]
-const dot = (a: Vec, b: Vec): number => (a[0] ?? 0) * (b[0] ?? 0) + (a[1] ?? 0) * (b[1] ?? 0) + (a[2] ?? 0) * (b[2] ?? 0)
-const cross = (a: Vec, b: Vec): Vec => [
-  (a[1] ?? 0) * (b[2] ?? 0) - (a[2] ?? 0) * (b[1] ?? 0),
-  (a[2] ?? 0) * (b[0] ?? 0) - (a[0] ?? 0) * (b[2] ?? 0),
-  (a[0] ?? 0) * (b[1] ?? 0) - (a[1] ?? 0) * (b[0] ?? 0),
-]
-const unit = (v: Vec): Vec => scale(v, 1 / Math.sqrt(dot(v, v)))
 
 // The camera looks from CAMERA.position at the Puzzle's center, with y up.
 const EYE: Vec = CAMERA.position

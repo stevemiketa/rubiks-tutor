@@ -2,11 +2,16 @@
 // Solution for it by the beginner's layer-by-layer Method. The splash page
 // starts on that scrambled Cube and plays only the Solution, so it never
 // animates the Scramble. Recorded once, so the splash page needs no server;
-// recording.test.ts checks it. The splash page is always the 3×3 (ADR 0005).
+// recording.test.ts checks it. The splash page is always the 3×3, which it
+// reaches through the registry like any other page (ADR 0005).
 import type { Move, State } from '../engine/index.ts'
-import { PUZZLE } from '../puzzles/3x3/index.ts'
+import { puzzleOf, type PuzzleId } from '../puzzles/registry.ts'
 
-const parseMoves = (notation: string): Move[] => PUZZLE.parseMoves(notation)
+/** The Puzzle the splash page shows solving itself: the 3×3, which the recording is of. */
+export const SPLASH_PUZZLE: PuzzleId = '3x3'
+
+const { puzzle } = puzzleOf(SPLASH_PUZZLE)
+const parseMoves = (notation: string): Move[] => puzzle.parseMoves(notation)
 
 /** 25 outer-layer Turns, following the tutor's Scramble rules. */
 export const SPLASH_SCRAMBLE: readonly Move[] = parseMoves(
@@ -33,7 +38,7 @@ const movesThrough = (stage: string): Move[] =>
   )
 
 /** The Cube every pass of the loop starts from: the one SPLASH_SCRAMBLE leaves. */
-export const SPLASH_START: State = PUZZLE.solved.apply(SPLASH_SCRAMBLE)
+export const SPLASH_START: State = puzzle.solved.apply(SPLASH_SCRAMBLE)
 
 /** The Solution for SPLASH_START. */
 export const SPLASH_SOLUTION: readonly Move[] = movesThrough('yellow-edges')

@@ -224,21 +224,18 @@ describe('Puzzle', () => {
   })
 })
 
-describe('Puzzle.stateOf', () => {
+describe('Puzzle.turn', () => {
   const puzzle = new Puzzle(definition)
 
-  it('gives the State with each Sticker the color at its index', () => {
-    // Colors are W Y G B R O, so this is a 3×3 whose U and D faces have
-    // swapped colors, and the rest solved.
-    const colors = [...Array(9).fill(1), ...Array(9).fill(4), ...Array(9).fill(2)]
-    colors.push(...Array(9).fill(0), ...Array(9).fill(5), ...Array(9).fill(3))
-    const state = puzzle.stateOf(colors)
-    expect(state.toString()).toBe('YYYYYYYYY RRRRRRRRR GGGGGGGGG WWWWWWWWW OOOOOOOOO BBBBBBBBB')
-    expect(state.colors).toEqual(colors)
+  it('gives the Move that turns a Layer by an angle', () => {
+    expect(puzzle.turn('R', 90).name).toBe('R')
+    expect(puzzle.turn('R', -90).name).toBe("R'")
+    expect(puzzle.turn('M', 180).name).toBe('M2')
   })
 
-  it('rejects the wrong number of colors, or an unknown color', () => {
-    expect(() => puzzle.stateOf(Array(53).fill(0))).toThrow(/53 colors for 54 Stickers/)
-    expect(() => puzzle.stateOf([6, ...Array(53).fill(0)])).toThrow(/Sticker 0 has unknown color 6/)
+  it('throws for a Layer the Puzzle lacks, an angle it never turns by, or a Puzzle rotation', () => {
+    expect(() => puzzle.turn('Rw', 90)).toThrow(RangeError)
+    expect(() => puzzle.turn('R', 45)).toThrow(RangeError)
+    expect(() => puzzle.turn('y', 90)).toThrow(RangeError)
   })
 })

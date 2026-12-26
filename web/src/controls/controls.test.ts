@@ -22,7 +22,7 @@ function selectableFaces(camera: Camera): string[] {
   return [...new Set(faces)]
 }
 
-/** A Sticker by face and position on it, such as "L7": 0 to 8 row by row (internal/cube/doc.go). */
+/** A Sticker by face and position on it, such as "L7": 0 to 8 row by row (internal/puzzles/cube3x3/doc.go). */
 function named(name: string): number {
   const onFace = definition.stickers.flatMap((st, s) => (st.face === name[0] ? [s] : []))
   const sticker = onFace[Number(name.slice(1))]

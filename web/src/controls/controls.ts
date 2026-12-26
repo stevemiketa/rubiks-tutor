@@ -1,21 +1,8 @@
 // The default controls, worked out from a Puzzle's definition and the camera
 // (ADR 0005), and how a Puzzle's module overrides them.
-import type { Move, Puzzle, Sticker } from '../engine/index.ts'
+import { add, cross, length, scale, sub, vec, type Move, type Puzzle, type Sticker, type Vec3 } from '../engine/index.ts'
 import { nearest, squareOn, type Orientation } from './orientation.ts'
-import {
-  View,
-  add,
-  along,
-  cross,
-  length,
-  likeness,
-  scale,
-  sub,
-  vec,
-  type Camera,
-  type ScreenDirection,
-  type Vec3,
-} from './view.ts'
+import { View, along, likeness, type Camera, type ScreenDirection } from './view.ts'
 
 /** An arrow, as seen on screen. */
 export type Direction = 'left' | 'right' | 'up' | 'down'
@@ -115,6 +102,28 @@ const EPSILON = 1e-9
 // A Sticker is that way if the way to it is within 45° of the arrow: nearer
 // the arrow than either arrow beside it.
 const WITHIN = Math.cos(Math.PI / 4)
+
+/**
+ * Overrides that never step the selection between two faces, named as the
+ * definition names them, though the camera sees them meet: a step that would
+ * cross from one to the other leaves the selection where it is. Everything
+ * else is the default.
+ */
+export function keepFacesApart(a: string, b: string): ControlOverrides {
+  const apart: ReadonlySet<string> = new Set([a, b])
+  return (defaults, puzzle) => {
+    const faceOf = (s: number): string | undefined => puzzle.definition.stickers[s]?.face
+    return {
+      stepSelection(selected, direction) {
+        const next = defaults.stepSelection(selected, direction)
+        if (selected === undefined) return next
+        const from = faceOf(selected)
+        const to = faceOf(next)
+        return from !== to && apart.has(from ?? '') && apart.has(to ?? '') ? selected : next
+      },
+    }
+  }
+}
 
 /** Works out the controls for a Puzzle seen from a camera, with the Puzzle's overrides, if it has any. */
 export function controlsFor(puzzle: Puzzle, camera: Camera, overrides?: ControlOverrides): Controls {

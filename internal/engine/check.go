@@ -61,7 +61,7 @@ func checkFaces(def Definition) error {
 		if !isUnit(f.Normal) {
 			return fmt.Errorf("engine: face %q's normal %v is not a unit vector", f.Name, f.Normal)
 		}
-		if indexOfColor(def.Colors, f.Color) < 0 {
+		if indexNamed(def.Colors, f.Color) < 0 {
 			return fmt.Errorf("engine: face %q is unknown color %q", f.Name, f.Color)
 		}
 	}
@@ -75,7 +75,7 @@ func checkStickers(def Definition) error {
 	count := make([]int, len(def.Faces))
 	last := 0
 	for s, st := range def.Stickers {
-		f := indexOfFace(def.Faces, st.Face)
+		f := indexNamed(def.Faces, st.Face)
 		if f < 0 {
 			return fmt.Errorf("engine: Sticker %d is on unknown face %q", s, st.Face)
 		}
@@ -211,13 +211,13 @@ func checkMoves(def Definition) error {
 		case m.Layer != "" && m.Rotation != "":
 			return fmt.Errorf("engine: Move %q names both Layer %q and Puzzle rotation %q", m.Name, m.Layer, m.Rotation)
 		case m.Layer != "":
-			l := indexOfLayer(def.Layers, m.Layer)
+			l := indexNamed(def.Layers, m.Layer)
 			if l < 0 {
 				return fmt.Errorf("engine: Move %q turns unknown Layer %q", m.Name, m.Layer)
 			}
 			angles = def.Layers[l].Angles
 		case m.Rotation != "":
-			r := indexOfRotation(def.Rotations, m.Rotation)
+			r := indexNamed(def.Rotations, m.Rotation)
 			if r < 0 {
 				return fmt.Errorf("engine: Move %q makes unknown Puzzle rotation %q", m.Name, m.Rotation)
 			}
@@ -267,7 +267,7 @@ func isToken(s string) bool {
 	return true
 }
 
-func isUnit(v Vec) bool { return math.Abs(v.dot(v)-1) < tolerance }
+func isUnit(v Vec) bool { return math.Abs(v.Dot(v)-1) < tolerance }
 
 // sameAngle reports whether two angles in degrees turn to the same place.
 func sameAngle(a, b int) bool { return (a-b)%360 == 0 }
@@ -276,38 +276,17 @@ func sameStickerPlace(a, b Sticker) bool {
 	return a.Position.near(b.Position) && a.Normal.near(b.Normal)
 }
 
-func indexOfColor(colors []Color, name string) int {
-	for i, c := range colors {
-		if c.Name == name {
-			return i
-		}
-	}
-	return -1
-}
+// named is an entry of a definition that others refer to by its name: a
+// Color, Face, Layer or Rotation.
+type named interface{ name() string }
 
-func indexOfFace(faces []Face, name string) int {
-	for i, f := range faces {
-		if f.Name == name {
-			return i
-		}
-	}
-	return -1
-}
+func (c Color) name() string    { return c.Name }
+func (f Face) name() string     { return f.Name }
+func (l Layer) name() string    { return l.Name }
+func (r Rotation) name() string { return r.Name }
 
-func indexOfLayer(layers []Layer, name string) int {
-	for i, l := range layers {
-		if l.Name == name {
-			return i
-		}
-	}
-	return -1
-}
-
-func indexOfRotation(rotations []Rotation, name string) int {
-	for i, r := range rotations {
-		if r.Name == name {
-			return i
-		}
-	}
-	return -1
+// indexNamed returns the index of the entry with this name, or -1 if there is
+// none.
+func indexNamed[T named](entries []T, name string) int {
+	return slices.IndexFunc(entries, func(e T) bool { return e.name() == name })
 }

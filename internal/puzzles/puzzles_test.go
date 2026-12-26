@@ -36,6 +36,12 @@ func TestLookupReadsNoIDAsThe3x3(t *testing.T) {
 	}
 }
 
+func TestTheDefaultIsThe3x3(t *testing.T) {
+	if got := puzzles.Default().ID(); got != "3x3" {
+		t.Errorf("Default() is %q, want the 3x3", got)
+	}
+}
+
 func TestLookupRejectsAnUnknownID(t *testing.T) {
 	// The ids replaced the older spellings, which name no Puzzle now.
 	for _, id := range []string{"4x4", "pyraminx", "cube", "pocket", "3X3", " 3x3"} {

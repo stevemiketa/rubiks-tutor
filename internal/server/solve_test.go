@@ -8,7 +8,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/stevemiketa/rubiks-tutor/internal/cube"
 	"github.com/stevemiketa/rubiks-tutor/internal/engine"
 	"github.com/stevemiketa/rubiks-tutor/internal/puzzles/cube2x2"
 )
@@ -85,7 +84,7 @@ func TestSolveRoutesTheTypeToThePuzzle(t *testing.T) {
 
 func TestSolveRejectsAnUnknownTypeAndSliceOrWideTurnsForA2x2(t *testing.T) {
 	// A 2x2 has no middle Layer, so slice Moves (M E S) and wide Turns are
-	// rejected; whole-Cube rotations (x y z) are accepted, as a fixed camera
+	// rejected; Puzzle rotations (x y z) are accepted, as a fixed camera
 	// needs them to see the other sides (ADR 0005).
 	h := newTestServer(t)
 	for _, tc := range []struct {
@@ -277,7 +276,7 @@ func TestSolveMakesTheWhiteCrossAsStage1(t *testing.T) {
 			t.Errorf("note %d is %+v, want a note on Move %d", i, n, i)
 		}
 	}
-	start := cube.Solved().Apply(cube.MustParseMoves(scramble)...)
+	start := stateAfter(scramble)
 	if end := start.Apply(moves...); !whiteCrossOnTop(end) {
 		t.Errorf("after Stage 1's Moves %q the Cube is %s, which has no white cross on top", st.Moves, end)
 	}
@@ -293,16 +292,16 @@ func TestSolveStartsByPuttingTheWhiteCenterOnTop(t *testing.T) {
 				t.Fatalf("got Stages %v, want the white cross first", s.Stages)
 			}
 
-			c := cube.Solved().Apply(cube.MustParseMoves(scramble + " " + history)...)
+			c := stateAfter(scramble + " " + history)
 			moves := s.Stages[0].moves(t)
 			i := 0
 			for ; i < len(moves) && moves[i].IsRotation(); i++ {
 				c = c.Apply(moves[i])
 			}
-			if c[cube.StickerAt(cube.U, 1, 1)] != cube.White {
-				t.Errorf("after the opening Cube rotations %s the white center is not on top", cube.FormatMoves(moves[:i]))
+			if centerOf(c, faceU) != white {
+				t.Errorf("after the opening Cube rotations %s the white center is not on top", engine.FormatMoves(moves[:i]))
 			}
-			if slices.ContainsFunc(moves[i:], cube.Move.IsRotation) {
+			if slices.ContainsFunc(moves[i:], engine.Move.IsRotation) {
 				t.Errorf("Stage 1 %q has Cube rotations after its first Turn", s.Stages[0].Moves)
 			}
 		})
@@ -336,12 +335,12 @@ func TestSolveFillsInTheWhiteCornersAsStage2(t *testing.T) {
 	// the Stage only rotates the Cube about y and turns the bottom Layer.
 	moves, inAlgorithm := st.moves(t), st.inAlgorithm(t)
 	for i, m := range moves {
-		if !inAlgorithm[i] && m.Letter != 'y' && m.Letter != 'D' {
+		if !inAlgorithm[i] && letterOf(m) != "y" && letterOf(m) != "D" {
 			t.Errorf("Stage 2 Move %d is %v, outside the corner trigger; want only y and D", i, m)
 		}
 	}
 
-	start := cube.Solved().Apply(cube.MustParseMoves(scramble + " " + s.Stages[0].Moves)...)
+	start := stateAfter(scramble + " " + s.Stages[0].Moves)
 	if end := start.Apply(moves...); !whiteLayerOnTop(end) {
 		t.Errorf("after Stage 2's Moves %q the Cube is %s, which has no white layer on top", st.Moves, end)
 	}
@@ -363,9 +362,9 @@ func TestSolveRotatesWhiteToTheBottomAndPlacesTheMiddleEdgesAsStage3(t *testing.
 		t.Errorf("Stage 3 Pieces = %v, want the four middle-layer edges", st.Pieces)
 	}
 
-	start := cube.Solved().Apply(cube.MustParseMoves(scramble + " " + s.Stages[0].Moves + " " + s.Stages[1].Moves)...)
+	start := stateAfter(scramble + " " + s.Stages[0].Moves + " " + s.Stages[1].Moves)
 	moves, inAlgorithm := st.moves(t), st.inAlgorithm(t)
-	if len(moves) == 0 || !moves[0].IsRotation() || inAlgorithm[0] || start.Apply(moves[0])[cube.StickerAt(cube.D, 1, 1)] != cube.White {
+	if len(moves) == 0 || !moves[0].IsRotation() || inAlgorithm[0] || centerOf(start.Apply(moves[0]), faceD) != white {
 		t.Fatalf("Stage 3 %q doesn't start with a Cube rotation that turns white to the bottom", st.Moves)
 	}
 	if len(st.Notes) == 0 || st.Notes[0].At != 0 {
@@ -384,7 +383,7 @@ func TestSolveRotatesWhiteToTheBottomAndPlacesTheMiddleEdgesAsStage3(t *testing.
 	// After that rotation, outside the inserts the Stage only rotates the Cube
 	// about y and turns the top Layer.
 	for i, m := range moves[1:] {
-		if !inAlgorithm[i+1] && m.Letter != 'y' && m.Letter != 'U' {
+		if !inAlgorithm[i+1] && letterOf(m) != "y" && letterOf(m) != "U" {
 			t.Errorf("Stage 3 Move %d is %v, outside the inserts; want only y and U", i+1, m)
 		}
 	}
@@ -451,7 +450,7 @@ func TestSolveNotesEachTurnOfTheTopInTheYellowStages(t *testing.T) {
 				}
 				inAlgorithm := st.inAlgorithm(t)
 				for i, m := range st.moves(t) {
-					if m.Letter != 'U' || inAlgorithm[i] {
+					if letterOf(m) != "U" || inAlgorithm[i] {
 						continue
 					}
 					turns++

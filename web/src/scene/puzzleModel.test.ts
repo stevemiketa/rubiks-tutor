@@ -1,6 +1,5 @@
 import * as THREE from 'three'
 import { describe, expect, it } from 'vitest'
-import { Cube, SLOTS } from '../cube/index.ts'
 import { Puzzle, type Definition } from '../engine/index.ts'
 import { LOOK } from '../puzzles/3x3/look.ts'
 import type { Theme } from '../theme/theme.ts'
@@ -223,6 +222,12 @@ const chroma = (hex: string): number => {
   return Math.max(r, g, b) - Math.min(r, g, b)
 }
 
+/** The name of the color of a Sticker of the solved 3×3, such as 'white'. */
+function solvedColor(sticker: number): string {
+  const { puzzle } = LOOK
+  return puzzle.definition.colors[puzzle.solved.colors[sticker] ?? -1]?.name ?? ''
+}
+
 /** A solved 3×3 whose Pieces are all dimmed but one, faded toward background as theme fades them. */
 function highlightedCube(background: string, theme: Theme): PuzzleModel {
   const model = new PuzzleModel(LOOK, background, theme)
@@ -236,18 +241,17 @@ describe('PuzzleModel, drawing the 3×3', () => {
     ['dark', DARK],
     ['light', LIGHT],
   ])('fades dimmed Pieces toward the %s background behind the Cube, and leaves the highlighted Piece its paint', (theme, background) => {
-    const cube = Cube.solved()
     const stickers = [...drawn(highlightedCube(background, theme)).values()].filter((mesh) => mesh.sticker !== undefined)
     const isHighlighted = (sticker: number): boolean =>
-      cube.pieceAt(SLOTS.find((slot) => slot.stickers.includes(sticker))!.name) === HIGHLIGHTED
+      LOOK.puzzle.definition.pieces.find((piece) => piece.stickers.includes(sticker))?.name === HIGHLIGHTED
 
     const painted = stickers.filter(({ sticker }) => isHighlighted(sticker!))
     expect(painted).toHaveLength(2) // The highlighted edge's two Stickers.
-    for (const { sticker, color } of painted) expect(`#${color}`).toBe(paintOf(cube.at(sticker!)))
+    for (const { sticker, color } of painted) expect(`#${color}`).toBe(paintOf(solvedColor(sticker!)))
     for (const { sticker, color } of stickers.filter((mesh) => !painted.includes(mesh))) {
       // On light, white is all but the background already: it has nowhere to fade.
-      if (theme === 'light' && cube.at(sticker!) === 'white') continue
-      expect(distance(color, background)).toBeLessThan(distance(paintOf(cube.at(sticker!)).slice(1), background))
+      if (theme === 'light' && solvedColor(sticker!) === 'white') continue
+      expect(distance(color, background)).toBeLessThan(distance(paintOf(solvedColor(sticker!)).slice(1), background))
     }
   })
 
@@ -255,10 +259,9 @@ describe('PuzzleModel, drawing the 3×3', () => {
     ['dark', DARK],
     ['light', LIGHT],
   ])('keeps a quarter of each dimmed Sticker’s color in the %s theme, so the color still reads', (theme, background) => {
-    const cube = Cube.solved()
     for (const { sticker, color } of drawn(highlightedCube(background, theme)).values()) {
-      if (sticker === undefined || cube.at(sticker) === 'white') continue // White has no color to keep.
-      expect(chroma(`#${color}`)).toBeGreaterThanOrEqual(chroma(paintOf(cube.at(sticker))) / 4)
+      if (sticker === undefined || solvedColor(sticker) === 'white') continue // White has no color to keep.
+      expect(chroma(`#${color}`)).toBeGreaterThanOrEqual(chroma(paintOf(solvedColor(sticker))) / 4)
     }
   })
 

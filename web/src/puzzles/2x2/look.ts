@@ -4,8 +4,9 @@
 // The shared scene does the rest from the definition.
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
-import type { Vec } from '../../engine/index.ts'
+import { scale } from '../../engine/index.ts'
 import type { Look, PictureShapes, Shapes } from '../../scene/look.ts'
+import { roundedSquare, square } from '../../scene/shapes.ts'
 import { PUZZLE } from './index.ts'
 
 const { definition } = PUZZLE
@@ -28,24 +29,6 @@ const STICKER_SIZE = 0.8
 // just proud of its body, the marker prouder still.
 const STICKER_LIFT = PIECE_SIZE / 2 + 0.002
 const MARKER_LIFT = PIECE_SIZE / 2 + 0.006
-
-function roundedSquare(size: number, radius: number): THREE.Shape {
-  const h = size / 2
-  const shape = new THREE.Shape()
-  shape.moveTo(-h + radius, -h)
-  shape.lineTo(h - radius, -h)
-  shape.quadraticCurveTo(h, -h, h, -h + radius)
-  shape.lineTo(h, h - radius)
-  shape.quadraticCurveTo(h, h, h - radius, h)
-  shape.lineTo(-h + radius, h)
-  shape.quadraticCurveTo(-h, h, -h, h - radius)
-  shape.lineTo(-h, -h + radius)
-  shape.quadraticCurveTo(-h, -h, -h + radius, -h)
-  return shape
-}
-
-const add = (a: Vec, b: Vec): Vec => a.map((n, i) => n + (b[i] ?? 0))
-const scale = (v: Vec, s: number): Vec => v.map((n) => n * s)
 
 /**
  * The 3D view's shapes: each Piece where the definition has it, scaled up,
@@ -72,15 +55,6 @@ function shapes(): Shapes {
       markerPosition: scale(normal, MARKER_LIFT),
     })),
   }
-}
-
-/** The corners of a square of side size centered on c, facing along normal (one of the axes), in order round it. */
-function square(c: Vec, normal: Vec, size: number): Vec[] {
-  const axis = normal.findIndex((n) => n !== 0)
-  const e = (i: number): Vec => [i === 0 ? 1 : 0, i === 1 ? 1 : 0, i === 2 ? 1 : 0]
-  const a = scale(e((axis + 1) % 3), size / 2)
-  const b = scale(e((axis + 2) % 3), size / 2)
-  return [add(a, b), add(a, scale(b, -1)), scale(add(a, b), -1), add(scale(a, -1), b)].map((k) => add(c, k))
 }
 
 /** How much the still picture shades each side the camera sees, as if lit from above and in front. */

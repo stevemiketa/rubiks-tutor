@@ -128,7 +128,7 @@ describe('the 2×2’s rotations', () => {
     expect(controls.rotationFor(direction).name).toBe(move)
   })
 
-  it('offer all six Cube rotations', () => {
+  it('offer all six Puzzle rotations', () => {
     expect(ROTATION_DIRECTIONS.map((d) => controls.rotationFor(d).name).sort()).toEqual(['x', "x'", 'y', "y'", 'z', "z'"])
   })
 })
@@ -147,13 +147,13 @@ describe('the 2×2’s drag snapping', () => {
     z: b.w * a.z + b.x * a.y - b.y * a.x + b.z * a.w,
   })
 
-  it('records the 2×2’s own Cube rotations', () => {
+  it('records the 2×2’s own Puzzle rotations', () => {
     const rotations = controls.snapRotations(about([0, 1, 0], -80))
     expect(rotations.map((m) => m.name)).toEqual(['y'])
     expect(rotations.every((m) => m.puzzle === PUZZLE)).toBe(true)
   })
 
-  it('snaps to each of its 24 rotations, with at most two Cube rotations', () => {
+  it('snaps to each of its 24 rotations, with at most two Puzzle rotations', () => {
     const seen = new Set<string>()
     const turns = [0, 90, 180, 270]
     for (const a of turns) for (const b of turns) for (const c of turns) {

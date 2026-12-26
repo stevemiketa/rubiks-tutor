@@ -1,12 +1,12 @@
 import { MotionConfig, motion } from 'motion/react'
-import { LOOK } from '../puzzles/3x3/look.ts'
 import { PUZZLE_IDS, puzzleOf } from '../puzzles/registry.ts'
+import { viewOf } from '../puzzles/views.ts'
 import { Link } from '../routing/Link.tsx'
 import { pathOf } from '../routing/route.ts'
 import { PuzzlePicture } from '../scene/PuzzlePicture.tsx'
 import { PuzzleView } from '../scene/PuzzleView.tsx'
 import { usePrefersReducedMotion } from '../scene/usePrefersReducedMotion.ts'
-import { SPLASH_STILL } from '../splash/recording.ts'
+import { SPLASH_PUZZLE, SPLASH_STILL } from '../splash/recording.ts'
 import { useSplashLoop } from '../splash/useSplashLoop.ts'
 
 const rise = (from: number, delay = 0) => ({
@@ -14,6 +14,9 @@ const rise = (from: number, delay = 0) => ({
   animate: { opacity: 1, y: 0 },
   transition: { duration: 0.7, delay, ease: 'easeOut' },
 } as const)
+
+// How the splash page draws its Puzzle, in 3D and in the still picture.
+const { look } = viewOf(SPLASH_PUZZLE)
 
 // The Puzzles the splash picker offers, each a way into the tutor at that
 // Puzzle's address: every registered Puzzle, in the registry's order.
@@ -78,7 +81,7 @@ function LoopingCube() {
       transition={{ duration: 0.3, ease: 'easeInOut' }}
       onAnimationComplete={fadeFinished}
     >
-      <PuzzleView look={LOOK} queue={queue} label="The Cube solving itself" className="splash-cube" />
+      <PuzzleView look={look} queue={queue} label="The Cube solving itself" className="splash-cube" />
     </motion.div>
   )
 }
@@ -87,7 +90,7 @@ function LoopingCube() {
 function StillCube() {
   return (
     <PuzzlePicture
-      look={LOOK}
+      look={look}
       state={SPLASH_STILL}
       label="The Cube partway through being solved, with its white layer finished"
       className="splash-cube"

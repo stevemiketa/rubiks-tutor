@@ -24,10 +24,7 @@ func TestPostgresStoresStartingTogetherShareOneDatabase(t *testing.T) {
 
 func TestPostgresURLsTakeEitherScheme(t *testing.T) {
 	_, rest, _ := strings.Cut(pgtest.EmptySchema(t), "://")
-	s, err := snapshot.Parse("R U", "")
-	if err != nil {
-		t.Fatal(err)
-	}
+	s := storetest.MustParse(t, "R U", "")
 	id, err := open(t, "postgres://"+rest).Save(t.Context(), s)
 	if err != nil {
 		t.Fatal(err)

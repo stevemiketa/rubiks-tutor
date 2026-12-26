@@ -7,7 +7,7 @@ import { CONTROL_OVERRIDES, PUZZLE } from './index.ts'
 
 const { stickers } = PUZZLE.definition
 
-/** A Sticker by face and position on it, such as "U5": 0 to 8 row by row (internal/cube/doc.go). */
+/** A Sticker by face and position on it, such as "U5": 0 to 8 row by row (internal/puzzles/cube3x3/doc.go). */
 function named(name: string): number {
   const sticker = stickers.flatMap((st, s) => (st.face === name[0] ? [s] : []))[Number(name.slice(1))]
   if (sticker === undefined) throw new Error(`no Sticker ${name}`)

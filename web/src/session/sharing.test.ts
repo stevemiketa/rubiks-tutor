@@ -1,7 +1,6 @@
 // Sharing: a Session's Snapshot, the share link, and opening a Snapshot
 // from a link.
 import { describe, expect, it } from 'vitest'
-import { stickerAt } from '../cube/index.ts'
 import { formatMoves, type Move } from '../engine/index.ts'
 import { PUZZLE } from '../puzzles/3x3/index.ts'
 import {
@@ -17,6 +16,10 @@ import {
 
 // The 3x3's Moves, in its notation.
 const parseMoves = (notation: string): Move[] => PUZZLE.parseMoves(notation)
+
+// The 3×3's Sticker at a row and column of a face: face*9 + row*3 + col, as
+// laid out in internal/puzzles/cube3x3/doc.go.
+const stickerAt = (face: string, row: number, col: number): number => 'URFDLB'.indexOf(face) * 9 + row * 3 + col
 
 function play(session: Session, notation: string): Session {
   return parseMoves(notation).reduce((s, move) => s.move(move), session)
@@ -97,6 +100,10 @@ describe("a Session's Snapshot", () => {
 
   it("can't be opened from invalid notation", () => {
     expect(() => Session.fromSnapshot({ scramble: 'R Rw', moves: '' })).toThrow()
+  })
+
+  it("can't be opened for a type that names no Puzzle", () => {
+    expect(() => Session.fromSnapshot({ scramble: 'R', moves: '', type: '4x4' })).toThrow()
   })
 })
 
@@ -466,6 +473,14 @@ describe('Tutor.open with a share link', () => {
     await server.settle()
     expect(tutor.getState().opening).toBeUndefined()
     expect(formatMoves(tutor.getState().session.history)).toBe('U')
+  })
+
+  it('says the Snapshot could not be opened when its type names no Puzzle, and keeps the saved Session', async () => {
+    const { tutor, server, store } = openingTutor({ scramble: 'R', moves: 'U', type: '4x4' })
+    await server.settle()
+
+    expect(tutor.getState().opening).toBe('failed')
+    expect(formatMoves(store.load()?.history ?? [])).toBe('R R R')
   })
 
   it('opens nothing if a new Session was started while the Snapshot loaded', async () => {

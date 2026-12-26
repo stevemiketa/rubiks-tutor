@@ -2,7 +2,6 @@
 // Turns make it stale, Cube rotations go into it, undo and redo step through
 // it, closing it keeps the Cube, and it is saved and shared with the Session.
 import { describe, expect, it } from 'vitest'
-import { stickerAt } from '../cube/index.ts'
 import { formatMoves, type Move } from '../engine/index.ts'
 import { PUZZLE } from '../puzzles/3x3/index.ts'
 import {
@@ -18,6 +17,10 @@ import {
 
 // The 3x3's Moves, in its notation.
 const parseMoves = (notation: string): Move[] => PUZZLE.parseMoves(notation)
+
+// The 3×3's Sticker at a row and column of a face: face*9 + row*3 + col, as
+// laid out in internal/puzzles/cube3x3/doc.go.
+const stickerAt = (face: string, row: number, col: number): number => 'URFDLB'.indexOf(face) * 9 + row * 3 + col
 
 const move = (notation: string): Move => parseMoves(notation)[0]!
 
@@ -508,6 +511,18 @@ describe('saving a loaded Solution in browser storage', () => {
     const storage = memoryStorage()
     storage.setItem('cubular.session', saved(good))
     expect(new SessionStore(storage).load()?.position).toBe(1)
+  })
+
+  it('restores a Solution saved in version 4, from before a Session knew its puzzle, as the 3×3’s', () => {
+    const storage = memoryStorage()
+    storage.setItem(
+      'cubular.session',
+      JSON.stringify({ version: 4, scramble: 'R U', history: '', undone: '', solution: good, snapshotId: null }),
+    )
+    const restored = new SessionStore(storage).load()
+    expect(restored?.position).toBe(1)
+    expect(formatMoves(restored?.solution?.moves ?? [])).toBe("U' R'")
+    expect(restored?.state.toString()).toBe(PUZZLE.solved.apply(parseMoves("R U U'")).toString())
   })
 
   it.each([
