@@ -2,6 +2,7 @@
 // internal/engine (ADR 0005). A Puzzle is made from the definition JSON its
 // Go module generates, which already holds how each Move reorders the
 // Stickers, so this engine needs no geometry of its own.
+import { check } from './check.ts'
 import type { Definition } from './definition.ts'
 
 // What a Puzzle works out from its definition once, shared by its Moves and
@@ -189,9 +190,13 @@ export class Puzzle {
   readonly #tables: Tables
   readonly #byName: ReadonlyMap<string, Move>
 
-  /** Makes a Puzzle from its definition. */
+  /**
+   * Makes a Puzzle from its definition. Throws an Error naming the problem
+   * if the definition is not one the engine can work with.
+   */
   constructor(definition: Definition) {
     const def = deepFreeze(structuredClone(definition))
+    check(def)
     this.id = def.id
     this.definition = def
 
@@ -218,7 +223,11 @@ export class Puzzle {
         moves.map((m) => {
           // Undo r, make m, then make r again.
           const want = undo.map((_, s) => r.perm[m.perm[undo[s] as number] as number] as number)
-          return byPerm.get(want.join(',')) as number
+          const relabel = byPerm.get(want.join(','))
+          if (relabel === undefined) {
+            throw new Error(`engine: no Move does what "${m.name}" does once the Puzzle is rotated by "${r.name}"`)
+          }
+          return relabel
         }),
       )
     })
