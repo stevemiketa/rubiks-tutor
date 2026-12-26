@@ -1,0 +1,16 @@
+{
+  "kind": "inverse",
+  "description": "Inverting Moves. Each case's moves must invert to inverse (printed as notation), and applying moves then inverse to start (a solved Pyraminx when start is absent) must return to start. A state is the 36 Stickers as seen: four groups of nine color letters (G Y R B), one group per face in the order F D L R, each in the Sticker order the internal/puzzles/pyraminx package doc gives, which is the image layout of TNoodle's PyraminxPuzzle. A solved Pyraminx has green on F, yellow on D, red on L and blue on R (WCA Regulation 4d2).",
+  "cases": [
+    {"name": "no Moves", "moves": "", "inverse": ""},
+    {"name": "a clockwise Turn", "moves": "U", "inverse": "U'"},
+    {"name": "a counterclockwise Turn", "moves": "B'", "inverse": "B"},
+    {"name": "a tip Turn", "moves": "l", "inverse": "l'"},
+    {"name": "a counterclockwise tip Turn", "moves": "r'", "inverse": "r"},
+    {"name": "a Puzzle rotation", "moves": "[R]", "inverse": "[R']"},
+    {"name": "a counterclockwise Puzzle rotation", "moves": "[U']", "inverse": "[U]"},
+    {"name": "a sequence is inverted in reverse order", "moves": "R U R' U'", "inverse": "U R U' R'"},
+    {"name": "every kind of Move", "moves": "U L' u [B] r'", "inverse": "r [B'] u' L U'"},
+    {"name": "the Scramble from a scrambled Pyraminx", "start": "RGGBGYRGR GYRGYRRYG BRBBRGYRY GBYYBBYBB", "moves": "U' L R' B U L' B' R u' l r' b", "inverse": "b' r l' u R' B L U' B' R L' U"}
+  ]
+}
