@@ -103,7 +103,6 @@ export class PuzzleModel extends THREE.Group {
       // The whole Piece (body and Stickers) scales about its center.
       place.position.copy(toVector(shape.position))
       place.scale.setScalar(shape.scale)
-      place.visible = shape.visible
       place.add(new THREE.Mesh(shape.body, plastic))
       this.#places.push(place)
       this.#pieces.add(place)

@@ -33,7 +33,8 @@ func TestThe2x2IsEightCornersWithFaceTurnsAndRotations(t *testing.T) {
 	if len(def.Stickers) != 24 {
 		t.Errorf("%d Stickers, want 24", len(def.Stickers))
 	}
-	// The Pieces are named as the web's corners-only 2×2 highlights them.
+	// The Pieces have the 3×3's corner names, by which the Stages name the
+	// Pieces they work on.
 	var names []string
 	for _, p := range def.Pieces {
 		names = append(names, p.Name)

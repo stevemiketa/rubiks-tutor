@@ -116,38 +116,6 @@ export function moveAxis(move: Move): MoveAxis {
   return AXES.get(em.layer ?? em.rotation ?? '') as MoveAxis
 }
 
-/** Where each Sticker goes: the Sticker at index i moves to perm[i]. */
-export type Perm = readonly Sticker[]
-
-/**
- * Whether a Sticker is one of the 24 corner Stickers: positions 0, 2, 6 and 8
- * on each face. The other 30 are Phantom Stickers (edges and centers), which a
- * 2x2 Pocket Cube leaves frozen.
- */
-export const isCornerSticker = (s: Sticker): boolean => [0, 2, 6, 8].includes(s % 9)
-
-// Each Move's permutation restricted to the corner Stickers: it permutes the 24
-// corner Stickers exactly as the full 3x3 does and is the identity on every
-// Phantom Sticker, so any sequence leaves all 30 Phantom Stickers where they
-// started (ADR 0005).
-const CORNER_PERMS: ReadonlyMap<string, Perm> = new Map(
-  PUZZLE.moves.map((m) => [m.name, m.perm.map((to, s) => (isCornerSticker(s) ? to : s))]),
-)
-
-/** How a Move permutes only the 24 corner Stickers (2x2 Pocket Cube). */
-export function cornerMovePerm(move: Move): Perm {
-  return CORNER_PERMS.get(toEngine(move).name) as Perm
-}
-
-/** Applies a permutation to 54 values indexed by Sticker. */
-export function permute<T>(state: readonly T[], perm: Perm): T[] {
-  const next = new Array<T>(state.length)
-  perm.forEach((to, from) => {
-    next[to] = state[from] as T
-  })
-  return next
-}
-
 /**
  * The Move that does physically what a Move did, once the Cube has been
  * rotated by a Cube rotation: applying move then rotation gives the same

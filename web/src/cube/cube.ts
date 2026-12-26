@@ -2,7 +2,7 @@
 // shared engine (ADR 0005). Matches internal/cube.
 import type { State } from '../engine/index.ts'
 import { PUZZLE, toEngine } from './engine.ts'
-import { COLORS, cornerMovePerm, permute, type Color, type Sticker } from './geometry.ts'
+import { COLORS, type Color, type Sticker } from './geometry.ts'
 import type { Move } from './notation.ts'
 import { locate, pieceAt, type Location } from './pieces.ts'
 
@@ -30,11 +30,6 @@ export class Cube {
     return new Cube(PUZZLE.parseState(state))
   }
 
-  /** The Cube as a State of the 3×3 on the shared engine, which the scene draws. */
-  get state(): State {
-    return this.#state
-  }
-
   /** The color of a Sticker. */
   at(sticker: Sticker): Color {
     const color = COLORS[this.#state.colors[sticker] ?? -1]
@@ -45,20 +40,6 @@ export class Cube {
   /** The Cube after the Moves, in order. */
   apply(moves: readonly Move[]): Cube {
     return new Cube(this.#state.apply(moves.map(toEngine)))
-  }
-
-  /**
-   * The Cube after the Moves, in order, applied with corner-only (2x2 Pocket
-   * Cube) semantics: each Move permutes only the 24 corner Stickers and leaves
-   * the 30 Phantom Stickers (edges and centers) frozen. A Move's corner
-   * permutation is exactly its 3x3 permutation, so the 2x2 shares the 3x3
-   * engine (ADR 0005). Only the face Turns R L U D F B and their primes and
-   * doubles make sense for a 2x2.
-   */
-  applyPocket(moves: readonly Move[]): Cube {
-    let colors = this.#state.colors
-    for (const move of moves) colors = permute(colors, cornerMovePerm(move))
-    return new Cube(PUZZLE.stateOf(colors))
   }
 
   /** Whether every face is a single color, in any orientation. */

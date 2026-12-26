@@ -118,17 +118,17 @@ func TestASharedSnapshotLoadsBackByItsID(t *testing.T) {
 	}
 }
 
-func TestAPocketSnapshotRoundTripsItsType(t *testing.T) {
+func TestA2x2SnapshotRoundTripsItsType(t *testing.T) {
 	h := newTestServer(t)
 
-	// A Pocket Cube Snapshot carries type "2x2"; its Moves are face Turns only.
+	// A 2×2 Snapshot carries type "2x2".
 	got := mustShare(t, h, `{"scramble": "R U R' U'", "moves": "R", "type": "2x2"}`)
 
-	// The type is part of the hashed body, so a Pocket Snapshot can't share an
-	// ID with the otherwise-identical Cube one.
+	// The type is part of the hashed body, so a 2×2 Snapshot can't share an
+	// ID with the otherwise-identical 3×3 one.
 	cube3x3 := mustShare(t, h, `{"scramble": "R U R' U'", "moves": "R"}`)
 	if got.ID == cube3x3.ID {
-		t.Errorf("the Pocket and Cube Snapshots got the same ID %q", got.ID)
+		t.Errorf("the 2×2 and 3×3 Snapshots got the same ID %q", got.ID)
 	}
 
 	snap := decode[loaded](t, get(t, h, "/api/snapshots/"+got.ID))

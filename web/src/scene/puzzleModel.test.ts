@@ -96,7 +96,7 @@ const TOWER_LOOK: Look = {
     const surface = new THREE.PlaneGeometry(0.8, 0.8)
     const marker = new THREE.RingGeometry(0.4, 0.45)
     return {
-      pieces: TOWER.pieces.map((piece) => ({ body, position: piece.position, scale: 1, visible: true })),
+      pieces: TOWER.pieces.map((piece) => ({ body, position: piece.position, scale: 1 })),
       stickers: STICKERS.map(([, , normal]) => ({
         surface,
         position: normal.map((n) => n * LIFT),
@@ -226,7 +226,7 @@ const chroma = (hex: string): number => {
 /** A solved 3×3 whose Pieces are all dimmed but one, faded toward background as theme fades them. */
 function highlightedCube(background: string, theme: Theme): PuzzleModel {
   const model = new PuzzleModel(LOOK, background, theme)
-  model.show(Cube.solved().state)
+  model.show(LOOK.puzzle.solved)
   model.highlight([HIGHLIGHTED])
   return model
 }

@@ -63,7 +63,6 @@ function shapes(): Shapes {
       body,
       position: scale(position, SCALE),
       scale: SCALE,
-      visible: true,
     })),
     stickers: definition.stickers.map(({ normal }) => ({
       surface,
