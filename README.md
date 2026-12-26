@@ -136,13 +136,13 @@ Cubular ships as one container image, published to GHCR from every push to `mast
 | `web/` | The React frontend (Vite, TypeScript) |
 | `web/embed.go` | Embeds the built frontend (`web/dist/site/`) into the binary |
 | `web/src/engine/` | The shared Puzzle engine in TypeScript, the twin of `internal/engine`: it makes a Puzzle from its definition JSON, checks it, and applies, inverts, relabels, parses and prints its Moves |
-| `web/src/puzzles/<id>/` | One Puzzle's web module, such as `3x3`, which makes the Puzzle on the engine from its definition, with any control overrides. `sharedCases.test.ts` runs each module's definition against its shared test cases |
-| `web/src/controls/` | The controls every Puzzle gets by default, worked out from its definition and the camera: the Turn an arrow makes, where the selection keys step, the Puzzle rotation each rotation control makes, and where a drag snaps to. A Puzzle's module overrides them only where they feel wrong |
+| `web/src/puzzles/<id>/` | One Puzzle's web module, such as `3x3`, which makes the Puzzle on the engine from its definition. `sharedCases.test.ts` runs each module's definition against its shared test cases |
 | `web/src/cube/` | The TypeScript cube model, a thin 3×3 layer over the engine, the same as the Go one |
 | `web/src/puzzles/<id>/definition.json` | A Puzzle's definition, generated from its Go module: don't edit it, run `go generate ./internal/puzzles/gendefs`. `make test-go` fails when one is out of date |
 | `web/src/session/` | The Session model, with no rendering code: the Session with undo and redo, Scrambles, saving the Session in browser storage, the turning, rotating and selection controls, snapping a drag to Cube rotations, the queue of Moves to animate, Solutions from the solver and Playback through them, what Playback teaches at each position (the Stage, the Algorithm being performed, and each Move's note), sharing and opening Snapshots, and `Tutor`, which the tutor page reads |
 | `web/src/scene/` | The 3D Cube (react-three-fiber), which animates a queue of Moves and can highlight some Pieces and dim the rest, shared by the tutor and the splash page; and a still SVG picture of the Cube from the same angle, which needs no WebGL, for the splash page under reduced motion |
 | `web/src/tutor/` | The tutor page's controls and panels |
+| `web/src/controls/` | What the controls do for any Puzzle, worked out by default from its definition and the camera: the Turn an arrow makes, where the selection keys step, the Puzzle rotation each rotation control makes, and where a drag snaps to. A Puzzle's module overrides them only where they feel wrong, as `web/src/puzzles/3x3/controls.ts` does |
 | `web/src/splash/` | The splash page's prerecorded Scramble and Solution, and the loop that plays it |
 | `web/src/routing/` | Client-side routing between the splash page and the tutor |
 | `web/e2e/` | Playwright journeys |
