@@ -23,7 +23,7 @@ const WITHOUT_WEBGL = `{
   }
 }`
 
-const NO_WEBGL_EXPLANATION = /can.t show the 3D Cube/
+const NO_WEBGL_EXPLANATION = /can.t show the 3D view/
 
 test('the splash page shows the Cube solving itself, without calling the server', async ({ page, baseURL }) => {
   const requests: URL[] = []

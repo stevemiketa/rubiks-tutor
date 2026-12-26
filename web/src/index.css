@@ -39,7 +39,7 @@ a {
   font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
 }
 
-/* Without WebGL: the explanation that takes the 3D Cube's place */
+/* Without WebGL: the explanation that takes the 3D view's place */
 
 .cube-unavailable {
   display: flex;

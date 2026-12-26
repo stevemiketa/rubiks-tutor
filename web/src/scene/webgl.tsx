@@ -45,12 +45,12 @@ class RendererFailed extends Component<{ fallback: ReactNode; children: ReactNod
   }
 }
 
-/** The explanation shown instead of the 3D view. Its copy says "Cube": every Puzzle the tutor has is one. */
+/** The explanation shown instead of the 3D view, whichever Puzzle it would have shown. */
 export function NoWebGL({ className }: { className?: string }) {
   return (
     <div className={['cube-unavailable', className].filter(Boolean).join(' ')} role="note">
       <p>
-        <strong>Your browser can't show the 3D Cube.</strong> WebGL is turned off or not supported. Try a current
+        <strong>Your browser can't show the 3D view.</strong> WebGL is turned off or not supported. Try a current
         version of Chrome, Firefox, Safari or Edge, or turn on hardware acceleration in your browser's settings.
       </p>
     </div>
