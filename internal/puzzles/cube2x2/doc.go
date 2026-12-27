@@ -1,6 +1,7 @@
 // Package cube2x2 is the 2×2 Puzzle's module (ADR 0005). It defines the 2×2
-// on the shared engine in internal/engine; `go generate` writes that
-// definition as JSON for the 2×2's web module in web/src/puzzles/2x2. It also
+// on the shared engine in internal/engine, with the geometry every Cube
+// shares from internal/cube; `go generate` writes that definition as JSON for
+// the 2×2's web module in web/src/puzzles/2x2. It also
 // holds the 2×2's Method, on the shared Stage machinery in internal/stage.
 //
 // # Stickers

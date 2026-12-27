@@ -1,6 +1,7 @@
 // Package cube3x3 is the 3×3 Puzzle's module (ADR 0005). It defines the 3×3
-// on the shared engine in internal/engine; `go generate` writes that
-// definition as JSON for the 3×3's web module in web/src/puzzles/3x3. It also
+// on the shared engine in internal/engine, with the geometry every Cube
+// shares from internal/cube; `go generate` writes that definition as JSON for
+// the 3×3's web module in web/src/puzzles/3x3. It also
 // holds the 3×3's Method, on the shared Stage machinery in internal/stage.
 //
 // # Stickers
