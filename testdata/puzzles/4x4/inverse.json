@@ -1,0 +1,18 @@
+{
+  "kind": "inverse",
+  "description": "Inverting Moves. Each case's moves must invert to inverse (printed as notation), and applying moves then inverse to start (a solved 4x4 when start is absent) must return to start. A state is the 96 Stickers as seen: six groups of sixteen color letters (W Y G B R O), one group per face in the order U R F D L B, each read row by row as laid out in the internal/puzzles/cube4x4 package doc.",
+  "cases": [
+    {"name": "no Moves", "moves": "", "inverse": ""},
+    {"name": "an Inner slab", "moves": "2R", "inverse": "2R'"},
+    {"name": "a counterclockwise Inner slab", "moves": "2L'", "inverse": "2L"},
+    {"name": "an Inner slab half Turn", "moves": "2U2", "inverse": "2U2"},
+    {"name": "a Wide Turn", "moves": "Rw", "inverse": "Rw'"},
+    {"name": "a counterclockwise Wide Turn three slabs deep", "moves": "3Rw'", "inverse": "3Rw"},
+    {"name": "a Wide Turn three slabs deep, half", "moves": "3Fw2", "inverse": "3Fw2"},
+    {"name": "both Inner slabs", "moves": "M", "inverse": "M'"},
+    {"name": "both Inner slabs, half", "moves": "E2", "inverse": "E2"},
+    {"name": "a Puzzle rotation", "moves": "x", "inverse": "x'"},
+    {"name": "a sequence reverses its order", "start": "YWROGWBRBBGYYBBG OGBWWWRRRBWRBWGB BYYWYOYROBOGROOW GGBRRRGBOGOWGBYR GYOOGRYOWROGOWYW BGORYYGWBWYRYOWY", "moves": "2R U 2R'", "inverse": "2R U' 2R'"},
+    {"name": "a sequence of every kind", "start": "YWROGWBRBBGYYBBG OGBWWWRRRBWRBWGB BYYWYOYROBOGROOW GGBRRRGBOGOWGBYR GYOOGRYOWROGOWYW BGORYYGWBWYRYOWY", "moves": "Rw U2 x 3Lw' 2D M2 S' y2", "inverse": "y2 S M2 2D' 3Lw x' U2 Rw'"}
+  ]
+}

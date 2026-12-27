@@ -1,0 +1,27 @@
+{
+  "kind": "equivalences",
+  "description": "Sequences with the same effect. Applying a or b to start (a solved 4x4 when start is absent) must give the same state. A state is the 96 Stickers as seen: six groups of sixteen color letters (W Y G B R O), one group per face in the order U R F D L B, each read row by row as laid out in the internal/puzzles/cube4x4 package doc. Each pair was checked to move every Sticker the same way in a reference model ported from TNoodle's CubePuzzle, the WCA's scramble program, not in the engine under test; see moves.json.",
+  "cases": [
+    {"name": "Rw turns R and the Inner slab next to it", "start": "YWROGWBRBBGYYBBG OGBWWWRRRBWRBWGB BYYWYOYROBOGROOW GGBRRRGBOGOWGBYR GYOOGRYOWROGOWYW BGORYYGWBWYRYOWY", "a": "Rw", "b": "R 2R"},
+    {"name": "Lw turns L and the Inner slab next to it", "start": "YWROGWBRBBGYYBBG OGBWWWRRRBWRBWGB BYYWYOYROBOGROOW GGBRRRGBOGOWGBYR GYOOGRYOWROGOWYW BGORYYGWBWYRYOWY", "a": "Lw", "b": "L 2L"},
+    {"name": "Uw2 is two half Turns", "start": "YWROGWBRBBGYYBBG OGBWWWRRRBWRBWGB BYYWYOYROBOGROOW GGBRRRGBOGOWGBYR GYOOGRYOWROGOWYW BGORYYGWBWYRYOWY", "a": "Uw2", "b": "U2 2U2"},
+    {"name": "3Rw turns three slabs", "start": "YWROGWBRBBGYYBBG OGBWWWRRRBWRBWGB BYYWYOYROBOGROOW GGBRRRGBOGOWGBYR GYOOGRYOWROGOWYW BGORYYGWBWYRYOWY", "a": "3Rw", "b": "Rw 2L'"},
+    {"name": "3Lw turns three slabs", "start": "YWROGWBRBBGYYBBG OGBWWWRRRBWRBWGB BYYWYOYROBOGROOW GGBRRRGBOGOWGBYR GYOOGRYOWROGOWYW BGORYYGWBWYRYOWY", "a": "3Lw", "b": "Lw 2R'"},
+    {"name": "3Uw is y and D", "start": "YWROGWBRBBGYYBBG OGBWWWRRRBWRBWGB BYYWYOYROBOGROOW GGBRRRGBOGOWGBYR GYOOGRYOWROGOWYW BGORYYGWBWYRYOWY", "a": "3Uw", "b": "y D"},
+    {"name": "M turns both Inner slabs as L does", "start": "YWROGWBRBBGYYBBG OGBWWWRRRBWRBWGB BYYWYOYROBOGROOW GGBRRRGBOGOWGBYR GYOOGRYOWROGOWYW BGORYYGWBWYRYOWY", "a": "M", "b": "2L 2R'"},
+    {"name": "E turns both Inner slabs as D does", "start": "YWROGWBRBBGYYBBG OGBWWWRRRBWRBWGB BYYWYOYROBOGROOW GGBRRRGBOGOWGBYR GYOOGRYOWROGOWYW BGORYYGWBWYRYOWY", "a": "E", "b": "2D 2U'"},
+    {"name": "S turns both Inner slabs as F does", "start": "YWROGWBRBBGYYBBG OGBWWWRRRBWRBWGB BYYWYOYROBOGROOW GGBRRRGBOGOWGBYR GYOOGRYOWROGOWYW BGORYYGWBWYRYOWY", "a": "S", "b": "2F 2B'"},
+    {"name": "x turns as R does", "start": "YWROGWBRBBGYYBBG OGBWWWRRRBWRBWGB BYYWYOYROBOGROOW GGBRRRGBOGOWGBYR GYOOGRYOWROGOWYW BGORYYGWBWYRYOWY", "a": "x", "b": "R M' L'"},
+    {"name": "x is 3Rw and L'", "start": "YWROGWBRBBGYYBBG OGBWWWRRRBWRBWGB BYYWYOYROBOGROOW GGBRRRGBOGOWGBYR GYOOGRYOWROGOWYW BGORYYGWBWYRYOWY", "a": "x", "b": "3Rw L'"},
+    {"name": "x is Rw and Lw'", "start": "YWROGWBRBBGYYBBG OGBWWWRRRBWRBWGB BYYWYOYROBOGROOW GGBRRRGBOGOWGBYR GYOOGRYOWROGOWYW BGORYYGWBWYRYOWY", "a": "x", "b": "Rw Lw'"},
+    {"name": "y is Uw and Dw'", "start": "YWROGWBRBBGYYBBG OGBWWWRRRBWRBWGB BYYWYOYROBOGROOW GGBRRRGBOGOWGBYR GYOOGRYOWROGOWYW BGORYYGWBWYRYOWY", "a": "y", "b": "Uw Dw'"},
+    {"name": "z is Fw and Bw'", "start": "YWROGWBRBBGYYBBG OGBWWWRRRBWRBWGB BYYWYOYROBOGROOW GGBRRRGBOGOWGBYR GYOOGRYOWROGOWYW BGORYYGWBWYRYOWY", "a": "z", "b": "Fw Bw'"},
+    {"name": "four quarter Turns of an Inner slab are no Move", "start": "YWROGWBRBBGYYBBG OGBWWWRRRBWRBWGB BYYWYOYROBOGROOW GGBRRRGBOGOWGBYR GYOOGRYOWROGOWYW BGORYYGWBWYRYOWY", "a": "2R 2R 2R 2R", "b": ""},
+    {"name": "four quarter Wide Turns are no Move", "start": "YWROGWBRBBGYYBBG OGBWWWRRRBWRBWGB BYYWYOYROBOGROOW GGBRRRGBOGOWGBYR GYOOGRYOWROGOWYW BGORYYGWBWYRYOWY", "a": "3Fw 3Fw 3Fw 3Fw", "b": ""},
+    {"name": "two quarter Turns make a half Turn", "start": "YWROGWBRBBGYYBBG OGBWWWRRRBWRBWGB BYYWYOYROBOGROOW GGBRRRGBOGOWGBYR GYOOGRYOWROGOWYW BGORYYGWBWYRYOWY", "a": "2U 2U", "b": "2U2"},
+    {"name": "the two Inner slabs of an axis turn independently", "start": "YWROGWBRBBGYYBBG OGBWWWRRRBWRBWGB BYYWYOYROBOGROOW GGBRRRGBOGOWGBYR GYOOGRYOWROGOWYW BGORYYGWBWYRYOWY", "a": "2R 2L", "b": "2L 2R"},
+    {"name": "the checkerboard, by face Turns or by both Inner slabs", "start": "YWROGWBRBBGYYBBG OGBWWWRRRBWRBWGB BYYWYOYROBOGROOW GGBRRRGBOGOWGBYR GYOOGRYOWROGOWYW BGORYYGWBWYRYOWY", "a": "R2 L2 U2 D2 F2 B2", "b": "M2 E2 S2"},
+    {"name": "Wide half Turns on every face are no Move", "start": "YWROGWBRBBGYYBBG OGBWWWRRRBWRBWGB BYYWYOYROBOGROOW GGBRRRGBOGOWGBYR GYOOGRYOWROGOWYW BGORYYGWBWYRYOWY", "a": "Rw2 Lw2 Uw2 Dw2 Fw2 Bw2", "b": ""},
+    {"name": "2R turned through y2 is 2L", "start": "YWROGWBRBBGYYBBG OGBWWWRRRBWRBWGB BYYWYOYROBOGROOW GGBRRRGBOGOWGBYR GYOOGRYOWROGOWYW BGORYYGWBWYRYOWY", "a": "2R y2", "b": "y2 2L"}
+  ]
+}
