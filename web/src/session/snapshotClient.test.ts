@@ -53,7 +53,7 @@ describe('snapshotApi.load', () => {
   })
 
   it('rejects a Snapshot whose type names no Puzzle, as it does any answer it doesn’t understand', async () => {
-    stubFetch(Response.json({ scramble: 'R U', moves: "F'", type: '4x4' }))
+    stubFetch(Response.json({ scramble: 'R U', moves: "F'", type: 'no-such-puzzle' }))
 
     await expect(snapshotApi.load('id1')).rejects.toThrow('The server sent an answer the tutor doesn’t understand.')
   })

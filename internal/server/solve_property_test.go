@@ -1,6 +1,7 @@
 package server_test
 
 import (
+	"cmp"
 	"flag"
 	"math/rand/v2"
 	"net/http"
@@ -11,6 +12,7 @@ import (
 
 	"github.com/stevemiketa/rubiks-tutor/internal/engine"
 	"github.com/stevemiketa/rubiks-tutor/internal/puzzles/cube2x2"
+	"github.com/stevemiketa/rubiks-tutor/internal/puzzles/cube4x4"
 )
 
 // Solver property tests, through POST /api/solve with seeded random inputs.
@@ -97,6 +99,56 @@ func TestA2x2sSolutionsSolveItTheSameWayEachTime(t *testing.T) {
 			t.Errorf("solving the 2×2 %q then %q twice gave different Solutions", scramble, history)
 		}
 	}
+}
+
+// solveTimeLimit4x4 is the 95th-percentile time a 4×4's Solve must stay
+// under.
+const solveTimeLimit4x4 = 250 * time.Millisecond
+
+func TestA4x4sSolutionsFollowTheMethod(t *testing.T) {
+	// As TestSolutionsFollowTheMethod does for the 3×3: each Solution is
+	// checked against the Method's 14 Stages, the same input gives the same
+	// bytes, and solving again after playing some Stages skips exactly the
+	// Stages finished by then.
+	h := newTestServer(t)
+	timer := &solveTimer{puzzleType: "4x4", limit: solveTimeLimit4x4}
+	var scrambleTurns, every []engine.Move
+	for _, m := range the4x4.Moves() {
+		every = append(every, m)
+		if cube4x4.InScramble(m) {
+			scrambleTurns = append(scrambleTurns, m)
+		}
+	}
+	r := rand.New(rand.NewPCG(*solveSeed, 74))
+
+	for range propertyCases {
+		// A Scramble of 40 Turns, as the tutor makes, then up to 40 Moves
+		// of all 90, Inner slabs and Puzzle rotations included.
+		scramble, history := pick(r, scrambleTurns, 40), pick(r, every, r.IntN(41))
+		s := timer.solve(t, h, scramble, history)
+		check4x4Solution(t, scramble, history, s)
+
+		first := body(t, post(t, h, "/api/solve", solveBodyFor(t, scramble, history, "4x4")))
+		if again := body(t, post(t, h, "/api/solve", solveBodyFor(t, scramble, history, "4x4"))); again != first {
+			t.Errorf("solving the 4×4 %q then %q twice gave different Solutions", scramble, history)
+		}
+
+		played := history
+		for k, st := range s.Stages {
+			played = join(played, st.Moves)
+			rest := timer.solve(t, h, scramble, played)
+			check4x4Solution(t, scramble, played, rest)
+			later, c := s.Stages[k+1:], fourByFourAfter(scramble+" "+played)
+			for len(later) > 0 && finished4x4Anywhere(method4x4[method4x4Index(later[0].ID)], c) {
+				later = later[1:]
+			}
+			if got, want := stageIDs(rest), stageIDs(solutionBody{Stages: later}); !slices.Equal(got, want) {
+				t.Errorf("solving the 4×4 %q then %q after playing %d Stage(s): got Stages %v, want %v",
+					scramble, history, k+1, got, want)
+			}
+		}
+	}
+	timer.check(t)
 }
 
 func TestSolveSkipsStagesThatAreAlreadyFinished(t *testing.T) {
@@ -289,13 +341,24 @@ func solutionJSON(t *testing.T, h http.Handler, scramble, history string) string
 
 func quote(notation string) string { return `"` + notation + `"` }
 
-// solveTimer times each solve and checks the 95th percentile.
-type solveTimer struct{ times []time.Duration }
+// solveTimer times each solve and checks the 95th percentile. It solves the
+// Puzzle puzzleType names, or the 3×3 if that is empty, and its 95th
+// percentile must stay under limit, or solveTimeLimit if that is zero.
+type solveTimer struct {
+	puzzleType string
+	limit      time.Duration
+	times      []time.Duration
+}
 
 func (st *solveTimer) solve(t *testing.T, h http.Handler, scramble, history string) solutionBody {
 	t.Helper()
 	start := time.Now()
-	s := solve(t, h, scramble, history)
+	var s solutionBody
+	if st.puzzleType == "" {
+		s = solve(t, h, scramble, history)
+	} else {
+		s = solveTyped(t, h, scramble, history, st.puzzleType)
+	}
 	st.times = append(st.times, time.Since(start))
 	return s
 }
@@ -305,8 +368,8 @@ func (st *solveTimer) check(t *testing.T) {
 	slices.Sort(st.times)
 	p95 := st.times[len(st.times)*95/100]
 	t.Logf("%d solves: median %v, 95th percentile %v, slowest %v", len(st.times), st.times[len(st.times)/2], p95, st.times[len(st.times)-1])
-	if p95 >= solveTimeLimit {
-		t.Errorf("Solve took %v at the 95th percentile, want under %v", p95, solveTimeLimit)
+	if limit := cmp.Or(st.limit, solveTimeLimit); p95 >= limit {
+		t.Errorf("Solve took %v at the 95th percentile, want under %v", p95, limit)
 	}
 }
 

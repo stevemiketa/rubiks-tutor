@@ -11,6 +11,9 @@ import { Notation as Cube2x2Notation } from './2x2/Notation.tsx'
 import { describeSticker as describe3x3Sticker } from './3x3/describe.ts'
 import { LOOK as CUBE_3X3_LOOK } from './3x3/look.ts'
 import { Notation as Cube3x3Notation } from './3x3/Notation.tsx'
+import { describeSticker as describe4x4Sticker } from './4x4/describe.ts'
+import { LOOK as CUBE_4X4_LOOK } from './4x4/look.ts'
+import { Notation as Cube4x4Notation } from './4x4/Notation.tsx'
 import type { PuzzleId } from './registry.ts'
 
 /** What a Puzzle's module registers for the page. */
@@ -26,6 +29,7 @@ export interface View {
 const VIEWS: { readonly [Id in PuzzleId]: View } = {
   '3x3': { look: CUBE_3X3_LOOK, Notation: Cube3x3Notation, describeSticker: describe3x3Sticker },
   '2x2': { look: CUBE_2X2_LOOK, Notation: Cube2x2Notation, describeSticker: describe2x2Sticker },
+  '4x4': { look: CUBE_4X4_LOOK, Notation: Cube4x4Notation, describeSticker: describe4x4Sticker },
 }
 
 /** The view a registered Puzzle registers. */

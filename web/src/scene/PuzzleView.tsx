@@ -18,10 +18,16 @@ export interface PuzzleViewProps {
   readonly look: Look
   /** What to show and animate. */
   readonly queue: MoveQueue
-  /** The selected Sticker's position, by its index in the Puzzle's definition, marked on the Puzzle. */
-  readonly selected?: number
-  /** Called when the learner clicks or taps a Sticker. Omit for a Puzzle that can't be clicked. */
-  readonly onSelect?: (sticker: number) => void
+  /**
+   * The selected Sticker's position, by its index in the Puzzle's
+   * definition, or every selected Sticker's, each marked on the Puzzle.
+   */
+  readonly selected?: number | readonly number[]
+  /**
+   * Called when the learner clicks or taps a Sticker, with whether Alt (⌥
+   * Option on a Mac) was held. Omit for a Puzzle that can't be clicked.
+   */
+  readonly onSelect?: (sticker: number, alt: boolean) => void
   /** Which Stickers onSelect accepts, for the pointer cursor. All of them if omitted. */
   readonly selectable?: (sticker: number) => boolean
   /**
@@ -307,7 +313,7 @@ function AnimatedPuzzle({
           // Only the nearest thing under the pointer counts.
           event.stopPropagation()
           const sticker = stickerAt(event)
-          if (sticker !== undefined) onSelect(sticker)
+          if (sticker !== undefined) onSelect(sticker, event.nativeEvent.altKey)
         }}
         onPointerMove={(event: ThreeEvent<PointerEvent>) => {
           event.stopPropagation()

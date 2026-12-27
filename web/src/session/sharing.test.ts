@@ -103,7 +103,7 @@ describe("a Session's Snapshot", () => {
   })
 
   it("can't be opened for a type that names no Puzzle", () => {
-    expect(() => Session.fromSnapshot({ scramble: 'R', moves: '', type: '4x4' })).toThrow()
+    expect(() => Session.fromSnapshot({ scramble: 'R', moves: '', type: 'no-such-puzzle' })).toThrow()
   })
 })
 
@@ -476,7 +476,7 @@ describe('Tutor.open with a share link', () => {
   })
 
   it('says the Snapshot could not be opened when its type names no Puzzle, and keeps the saved Session', async () => {
-    const { tutor, server, store } = openingTutor({ scramble: 'R', moves: 'U', type: '4x4' })
+    const { tutor, server, store } = openingTutor({ scramble: 'R', moves: 'U', type: 'no-such-puzzle' })
     await server.settle()
 
     expect(tutor.getState().opening).toBe('failed')

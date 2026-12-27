@@ -13,6 +13,7 @@ import {
   type Direction,
   type KeyPress,
   type RotationDirection,
+  type Selection,
 } from './controls.ts'
 import { MoveQueue, moveDuration } from './moveQueue.ts'
 import { SCRAMBLE_MS } from './scramble.ts'
@@ -48,8 +49,15 @@ export interface TutorState {
   /**
    * The selected Sticker, by its index in the Puzzle's definition: a
    * position on screen, which stays put through Turns and Puzzle rotations.
+   * In a grown selection, it is the Sticker selected first.
    */
   readonly selected: number | undefined
+  /**
+   * Every selected Sticker, the arrows turning the Layers through them all:
+   * the selected one, then any more that Alt has grown the selection by, on
+   * a Puzzle that grows selections. Empty with nothing selected.
+   */
+  readonly selection: Selection
   readonly hint: Hint | undefined
   /**
    * Whether a new Session's Scramble is still playing. Moves wait until it
@@ -112,7 +120,7 @@ export class Tutor {
     this.queue = new MoveQueue(session.state)
     this.#state = {
       session,
-      selected: undefined,
+      ...NOTHING_SELECTED,
       hint: undefined,
       scrambling: false,
       confirming: undefined,
@@ -215,7 +223,7 @@ export class Tutor {
     // The Snapshot carries its own puzzle, which may differ from the one the
     // Tutor opened on, and then the selection goes with the Puzzle it was on.
     this.queue.jump(session.state)
-    this.#update({ session, selected: this.#selectionFor(session.puzzle), opening: undefined, scrambling: false, hint: undefined })
+    this.#update({ session, ...this.#selectionFor(session.puzzle), opening: undefined, scrambling: false, hint: undefined })
   }
 
   /**
@@ -256,33 +264,63 @@ export class Tutor {
 
   /**
    * Selects a Sticker the Session's Puzzle lets the learner select, one facing
-   * the camera, by its index in the Puzzle's definition; ignores any other.
+   * the camera, by its index in the Puzzle's definition, on its own; ignores
+   * any other.
    */
   select(sticker: number): void {
     if (!controlsOf(this.#state.session.puzzle).isSelectable(sticker)) return
-    this.#update({ selected: sticker, hint: undefined })
+    this.#update({ selected: sticker, selection: [sticker], hint: undefined })
   }
 
   /**
-   * Moves the selection to the next Sticker one way, or selects the first one,
-   * as the Session's Puzzle's controls say: see Controls.stepSelection.
+   * Moves the selection to the next Sticker one way, from the selected one,
+   * or selects the first one, as the Session's Puzzle's controls say: see
+   * Controls.stepSelection. A grown selection goes back to one Sticker.
    */
   stepSelection(direction: Direction): void {
     this.select(controlsOf(this.#state.session.puzzle).stepSelection(this.#state.selected, direction))
   }
 
-  clearSelection(): void {
-    if (this.#state.selected !== undefined) this.#update({ selected: undefined })
+  /**
+   * Grows the selection by a row or column of Stickers one way, on a Puzzle
+   * that grows selections (see Controls.growSelection), or selects the first
+   * Sticker if there is none, as stepSelection does. Does nothing on any
+   * other Puzzle.
+   */
+  growSelection(direction: Direction): void {
+    const { growSelection } = controlsOf(this.#state.session.puzzle)
+    if (growSelection === undefined) return
+    if (this.#state.selected === undefined) return this.stepSelection(direction)
+    this.#select(growSelection(this.#state.selection, direction))
   }
 
-  /** Turns the Layer through the selected Sticker, or asks for a selection. */
+  /**
+   * Extends the selection to a Sticker the learner Alt-clicks, on a Puzzle
+   * that grows selections (see Controls.extendSelection). On any other
+   * Puzzle, or with nothing selected yet, it selects the Sticker as select
+   * does, and it ignores one the learner can't select.
+   */
+  extendSelection(sticker: number): void {
+    const controls = controlsOf(this.#state.session.puzzle)
+    if (controls.extendSelection === undefined || this.#state.selected === undefined) return this.select(sticker)
+    if (controls.isSelectable(sticker)) this.#select(controls.extendSelection(this.#state.selection, sticker))
+  }
+
+  /** Clears the selection, as Esc does; a grown selection goes back to the Sticker selected first. */
+  clearSelection(): void {
+    const { selected, selection } = this.#state
+    if (selected !== undefined && selection.length > 1) this.#select([selected])
+    else if (selected !== undefined) this.#update(NOTHING_SELECTED)
+  }
+
+  /** Turns the Layers through the selected Stickers, or asks for a selection. */
   turn(direction: Direction): void {
-    const { selected } = this.#state
-    if (selected === undefined) {
+    const { selection } = this.#state
+    if (selection.length === 0) {
       this.#update({ hint: 'select-sticker' })
       return
     }
-    this.#move(controlsOf(this.#state.session.puzzle).turnFor(selected, direction))
+    this.#move(controlsOf(this.#state.session.puzzle).turnFor(selection, direction))
   }
 
   /** Rotates the whole Cube one way. The selection stays on the same spot on screen. */
@@ -453,6 +491,9 @@ export class Tutor {
       case 'step-selection':
         this.stepSelection(command.direction)
         return
+      case 'grow-selection':
+        this.growSelection(command.direction)
+        return
       case 'clear-selection':
         this.clearSelection()
         return
@@ -482,11 +523,15 @@ export class Tutor {
   /**
    * The Command a key asks the tutor for now, if any. Space is the tutor's
    * only while a Solution it can play is loaded, one that isn't stale;
-   * otherwise it stays the browser's.
+   * otherwise it stays the browser's. Alt + W, A, S or D is the tutor's only
+   * on a Puzzle that grows selections; on any other, Alt does nothing.
    */
   commandFor(key: KeyPress): Command | undefined {
     const command = commandForKey(key)
     if (command?.kind === 'play-pause' && !this.#state.session.playable) return undefined
+    if (command?.kind === 'grow-selection' && controlsOf(this.#state.session.puzzle).growSelection === undefined) {
+      return undefined
+    }
     return command
   }
 
@@ -569,7 +614,7 @@ export class Tutor {
     const session = Session.start(scramble, puzzle)
     const changes = {
       session,
-      selected: this.#selectionFor(puzzle),
+      ...this.#selectionFor(puzzle),
       hint: undefined,
       confirming: undefined,
       solveStatus: this.#settledSolveStatus(),
@@ -589,8 +634,19 @@ export class Tutor {
 
   // The selection, for a Session of a Puzzle: kept for the same Puzzle, and
   // dropped for another, whose Stickers are other Stickers.
-  #selectionFor(puzzle: PuzzleId): number | undefined {
-    return puzzle === this.#state.session.puzzle ? this.#state.selected : undefined
+  #selectionFor(puzzle: PuzzleId): Pick<TutorState, 'selected' | 'selection'> {
+    const { selected, selection } = this.#state
+    return puzzle === this.#state.session.puzzle ? { selected, selection } : NOTHING_SELECTED
+  }
+
+  // Selects these Stickers, the first the selected one, as the Puzzle's
+  // controls grew or extended the selection.
+  #select(selection: Selection): void {
+    const [selected] = selection
+    if (selected === undefined) return
+    const { selection: before } = this.#state
+    if (selection.length === before.length && selection.every((s, i) => s === before[i])) return
+    this.#update({ selected, selection, hint: undefined })
   }
 
   #client(): SnapshotClient {
@@ -612,6 +668,8 @@ export class Tutor {
     for (const listener of this.#listeners) listener()
   }
 }
+
+const NOTHING_SELECTED: Pick<TutorState, 'selected' | 'selection'> = { selected: undefined, selection: [] }
 
 /** How a Solve that rejected with error went: see SolveStatus. */
 function failedSolveStatus(error: unknown): SolveStatus {

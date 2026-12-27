@@ -19,8 +19,10 @@ const (
 	// together, at what a Snapshot holds: any Session that can be solved
 	// can be shared, and the other way round.
 	maxMoves = snapshot.MaxMoves
-	// maxBodyBytes caps a request body. maxMoves Moves in notation take at
-	// most 3 bytes each ("R2 "), so this leaves room for JSON and whitespace.
+	// maxBodyBytes caps a request body. A Move's name runs up to 4 bytes,
+	// such as the 4×4's "3Rw'", so maxMoves Moves in notation take at most 5
+	// bytes each with the space after them, 50,000 in all, and this leaves
+	// room for JSON and whitespace.
 	maxBodyBytes = 64 << 10
 )
 

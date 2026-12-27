@@ -184,6 +184,27 @@ describe('PuzzleModel, on a Puzzle it knows nothing of', () => {
     expect(marker.visible).toBe(false)
   })
 
+  it('marks every Sticker of a selection of several, and only those', () => {
+    const model = tower()
+    const markers = () =>
+      model.children
+        .filter((child): child is THREE.Mesh => child instanceof THREE.Mesh && child.visible)
+        .map((marker) => marker.getWorldPosition(new THREE.Vector3()))
+    model.select([1, 2, 3]) // The front's two Stickers and the top's right one.
+    model.updateMatrixWorld(true)
+    const marked = markers()
+    expect(marked).toHaveLength(3)
+    near(marked[0]!, [0, 0.5, 0.47])
+    near(marked[1]!, [0, -0.5, 0.47])
+    near(marked[2]!, [0.47, 0.5, 0])
+    model.select([4])
+    model.updateMatrixWorld(true)
+    expect(markers()).toHaveLength(1)
+    near(markers()[0]!, [0.47, -0.5, 0])
+    model.select([])
+    expect(markers()).toHaveLength(0)
+  })
+
   it('refuses a State or a Move of another Puzzle', () => {
     const model = tower()
     const other = new Puzzle({ ...TOWER, id: 'other tower' })
