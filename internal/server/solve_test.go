@@ -90,7 +90,7 @@ func TestSolveRejectsAnUnknownTypeAndSliceOrWideTurnsForA2x2(t *testing.T) {
 	for _, tc := range []struct {
 		name, body, code, field string
 	}{
-		{"an unknown type", `{"scramble":"R","moves":"","type":"4x4"}`, "invalid-type", "type"},
+		{"an unknown type", `{"scramble":"R","moves":"","type":"no-such-puzzle"}`, "invalid-type", "type"},
 		{"a middle-Layer Turn in a 2x2 Scramble", `{"scramble":"R M","moves":"","type":"2x2"}`, "invalid-notation", "scramble"},
 		{"an S slice in a 2x2 history", `{"scramble":"R","moves":"S","type":"2x2"}`, "invalid-notation", "moves"},
 		{"an E slice in a 2x2 history", `{"scramble":"R","moves":"E'","type":"2x2"}`, "invalid-notation", "moves"},

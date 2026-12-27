@@ -137,6 +137,20 @@ func TestA2x2SnapshotRoundTripsItsType(t *testing.T) {
 	}
 }
 
+func TestA4x4SnapshotRoundTripsItsType(t *testing.T) {
+	h := newTestServer(t)
+
+	// A 4×4 Snapshot carries type "4x4", and its Moves are the 4×4's own:
+	// Wide Turns in the Scramble, and Inner slabs and Wide Turns three slabs
+	// deep after it.
+	got := mustShare(t, h, `{"scramble": "Rw U Fw' R2", "moves": "2R 3Uw' M", "type": "4x4"}`)
+
+	snap := decode[loaded](t, get(t, h, "/api/snapshots/"+got.ID))
+	if snap.Type != "4x4" || snap.Scramble != "Rw U Fw' R2" || snap.Moves != "2R 3Uw' M" {
+		t.Errorf("loaded %+v, want a 4x4 Snapshot", snap)
+	}
+}
+
 func TestTheSameSnapshotAlwaysGetsTheSameID(t *testing.T) {
 	h := newTestServer(t)
 
@@ -318,6 +332,35 @@ func TestA2x2SnapshotIsCheckedWithItsOwnMovesAndScrambleRules(t *testing.T) {
 				t.Errorf("error %+v, want code %s, field %q", e, tc.code, tc.field)
 			}
 		})
+	}
+}
+
+func TestA4x4SnapshotsScrambleHoldsOnlyItsScrambleTurns(t *testing.T) {
+	// The tutor scrambles a 4×4 with R L U D F B Rw Uw Fw, so a Scramble with
+	// any other Move, though the 4×4 has it, is no Scramble the tutor made.
+	for _, scramble := range []string{"R Lw U", "R 2R U", "R 3Rw U", "R M U", "R x U", "R Dw U", "R Bw' U"} {
+		t.Run(scramble, func(t *testing.T) {
+			res := postSnapshot(t, newTestServer(t), `{"scramble": "`+scramble+`", "moves": "", "type": "4x4"}`)
+
+			if res.StatusCode != http.StatusBadRequest {
+				t.Errorf("status %d, want 400", res.StatusCode)
+			}
+			if e := decode[apiError](t, res); e.Code != "invalid-scramble" {
+				t.Errorf("error %+v, want code invalid-scramble", e)
+			}
+		})
+	}
+}
+
+func TestA4x4SnapshotHoldsUpTo10000OfItsLongestMoves(t *testing.T) {
+	// A 4×4's Move names run up to four bytes, such as 3Rw', and 10,000 of
+	// them still fit in a request body.
+	h := newTestServer(t)
+	moves := strings.TrimSpace(strings.Repeat("3Rw' ", 10_000-40))
+	got := mustShare(t, h, `{"scramble": "`+strings.TrimSpace(strings.Repeat("Rw' ", 40))+`", "moves": "`+moves+`", "type": "4x4"}`)
+
+	if snap := decode[loaded](t, get(t, h, "/api/snapshots/"+got.ID)); snap.Moves != moves {
+		t.Errorf("loaded %d characters of Moves, want %d", len(snap.Moves), len(moves))
 	}
 }
 

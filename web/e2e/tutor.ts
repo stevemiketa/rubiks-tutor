@@ -40,11 +40,15 @@ export async function clickFrontCenter(page: Page): Promise<void> {
 export const moveHistory = (page: Page): Locator =>
   page.getByRole('list', { name: 'Move history' }).getByRole('listitem')
 
-/** The Scramble, as outer-Layer Turns in standard notation: 25 of them, as the 3×3's Scrambles have. */
+// A Turn a Scramble can hold, in standard notation: an outer Layer's, or on
+// the 4×4 the Wide Turns Rw, Uw and Fw too.
+const SCRAMBLE_TURN = `(?:[RLUDFB]|[RUF]w)[2']?`
+
+/** The Scramble, as Turns in standard notation: 25 of them, as the 3×3's Scrambles have. */
 export const scramble = (page: Page, turns = 25): Locator =>
   page
     .getByRole('region', { name: 'Scramble' })
-    .getByText(new RegExp(`^(?:[RLUDFB][2']? ){${turns - 1}}[RLUDFB][2']?$`))
+    .getByText(new RegExp(`^(?:${SCRAMBLE_TURN} ){${turns - 1}}${SCRAMBLE_TURN}$`))
 
 /** The Share button in the tutor's header. It waits for the Scramble to finish. */
 export const shareButton = (page: Page): Locator => page.getByRole('button', { name: 'Share', exact: true })

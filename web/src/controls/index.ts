@@ -8,10 +8,12 @@ export {
   ROTATION_DIRECTIONS,
   controlsFor,
   keepFacesApart,
+  selectionOf,
   type ControlOverrides,
   type Controls,
   type Direction,
   type RotationDirection,
+  type Selection,
 } from './controls.ts'
 export type { Orientation } from './orientation.ts'
 export type { Camera } from './view.ts'

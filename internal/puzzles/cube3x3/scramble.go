@@ -1,13 +1,17 @@
 package cube3x3
 
-import "github.com/stevemiketa/rubiks-tutor/internal/engine"
+import (
+	"slices"
+
+	"github.com/stevemiketa/rubiks-tutor/internal/engine"
+)
 
 // outerLayers names the outer Layers, the ones a Scramble turns.
 var outerLayers = func() map[string]bool {
 	outer := map[string]bool{}
 	for _, l := range layers {
-		if l.depth == 1 {
-			outer[l.name] = true
+		if slices.Equal(l.Depths, []int{1}) {
+			outer[l.Name] = true
 		}
 	}
 	return outer

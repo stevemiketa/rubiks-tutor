@@ -19,6 +19,7 @@ export {
   type Direction,
   type Orientation,
   type RotationDirection,
+  type Selection,
 } from '../controls/index.ts'
 
 // Each registered Puzzle's controls, built the first time they are needed.
@@ -44,6 +45,8 @@ export function controlsOf(puzzle: PuzzleId): Controls {
 /** The parts of a keyboard event the controls read. A KeyboardEvent is one. */
 export interface KeyPress {
   readonly key: string
+  /** Where the key is on the keyboard, such as 'KeyW', whatever it types. */
+  readonly code?: string
   readonly shiftKey?: boolean
   readonly ctrlKey?: boolean
   readonly metaKey?: boolean
@@ -55,6 +58,7 @@ export type Command =
   | { readonly kind: 'turn'; readonly direction: Direction }
   | { readonly kind: 'rotate'; readonly direction: RotationDirection }
   | { readonly kind: 'step-selection'; readonly direction: Direction }
+  | { readonly kind: 'grow-selection'; readonly direction: Direction }
   | { readonly kind: 'clear-selection' }
   | { readonly kind: 'undo' }
   | { readonly kind: 'redo' }
@@ -71,19 +75,30 @@ const ARROWS: Readonly<Record<string, Direction>> = {
 // The arrows are taken by Turns, so these sit where the left hand rests.
 const SELECTION_KEYS: Readonly<Record<string, Direction>> = { w: 'up', a: 'left', s: 'down', d: 'right' }
 
+// The same keys with Alt, which grow the selection, by where they are on the
+// keyboard (KeyboardEvent.code): on a Mac, Option + W types "∑", not "w".
+const GROW_KEYS: Readonly<Record<string, Direction>> = { KeyW: 'up', KeyA: 'left', KeyS: 'down', KeyD: 'right' }
+
 /**
  * The Command a key asks for, if any:
  * - an arrow turns a Layer through the selected Sticker, and Shift + an
  *   arrow rotates the whole Cube
  * - W, A, S and D move the selection, and Esc clears it
+ * - Alt + W, A, S or D grows the selection, on a Puzzle that grows
+ *   selections (Tutor.commandFor leaves it to the browser on the others)
  * - Ctrl/Cmd+Z undoes and Shift+Ctrl/Cmd+Z redoes
  * - Space plays or pauses Playback
  *
  * Other keys held with Ctrl, Cmd or Alt are left to the browser, which uses
- * them for its own shortcuts.
+ * them for its own shortcuts. Alt + an arrow is one of them: Alt + ← is Back
+ * on Windows and Linux.
  */
 export function commandForKey(press: KeyPress): Command | undefined {
-  if (press.altKey) return undefined
+  if (press.altKey) {
+    const grow = GROW_KEYS[press.code ?? '']
+    if (grow === undefined || press.shiftKey || press.ctrlKey || press.metaKey) return undefined
+    return { kind: 'grow-selection', direction: grow }
+  }
   // Letters arrive in upper case with Shift or Caps Lock.
   const key = press.key.length === 1 ? press.key.toLowerCase() : press.key
   if (press.ctrlKey || press.metaKey) {

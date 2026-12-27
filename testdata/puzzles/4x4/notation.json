@@ -1,0 +1,29 @@
+{
+  "kind": "notation",
+  "description": "Parsing and printing the 4x4's Move notation (ADR 0007): WCA notation for face Turns, Wide Turns and Puzzle rotations, SiGN's for a single Inner slab such as 2R, and M E S for both Inner slabs together, with no lowercase names. A case with no printed or error field must parse and print back unchanged. A case with printed must parse and print as that. A case with error must be rejected: offset is the 0-based character offset of the first invalid token, and token is its text.",
+  "cases": [
+    { "name": "an empty sequence", "input": "" },
+    { "name": "one face Turn", "input": "R" },
+    { "name": "every face Turn, every suffix", "input": "R L U D F B R' L' U' D' F' B' R2 L2 U2 D2 F2 B2" },
+    { "name": "every Inner slab, every suffix", "input": "2R 2L 2U 2D 2F 2B 2R' 2L' 2U' 2D' 2F' 2B' 2R2 2L2 2U2 2D2 2F2 2B2" },
+    { "name": "every Wide Turn two slabs deep, every suffix", "input": "Rw Lw Uw Dw Fw Bw Rw' Lw' Uw' Dw' Fw' Bw' Rw2 Lw2 Uw2 Dw2 Fw2 Bw2" },
+    { "name": "every Wide Turn three slabs deep, every suffix", "input": "3Rw 3Lw 3Uw 3Dw 3Fw 3Bw 3Rw' 3Lw' 3Uw' 3Dw' 3Fw' 3Bw' 3Rw2 3Lw2 3Uw2 3Dw2 3Fw2 3Bw2" },
+    { "name": "both Inner slabs together, every suffix", "input": "M E S M' E' S' M2 E2 S2" },
+    { "name": "every Puzzle rotation, every suffix", "input": "x y z x' y' z' x2 y2 z2" },
+    { "name": "a mixed sequence", "input": "Rw U2 x Rw U2 Rw U2 Rw' U2 Lw U2 Rw' U2 Rw U2 Rw' U2 Rw'" },
+    { "name": "extra whitespace is dropped", "input": "  2R   U\t2R'\n 3Uw  ", "printed": "2R U 2R' 3Uw" },
+    { "name": "a lowercase wide Turn", "input": "r", "error": { "offset": 0, "token": "r" } },
+    { "name": "a lowercase wide Turn after valid Moves", "input": "R U r U'", "error": { "offset": 4, "token": "r" } },
+    { "name": "a lowercase Wide Turn with w", "input": "rw", "error": { "offset": 0, "token": "rw" } },
+    { "name": "a lowercase M", "input": "m", "error": { "offset": 0, "token": "m" } },
+    { "name": "an Inner slab three slabs in", "input": "3R", "error": { "offset": 0, "token": "3R" } },
+    { "name": "2Rw, which names Rw", "input": "2Rw", "error": { "offset": 0, "token": "2Rw" } },
+    { "name": "2Rw after valid Moves", "input": "Rw U 2Rw", "error": { "offset": 5, "token": "2Rw" } },
+    { "name": "a Wide Turn four slabs deep", "input": "4Rw", "error": { "offset": 0, "token": "4Rw" } },
+    { "name": "a half Turn with a prime", "input": "R2'", "error": { "offset": 0, "token": "R2'" } },
+    { "name": "a Wide Turn with its suffixes swapped", "input": "Rw'2", "error": { "offset": 0, "token": "Rw'2" } },
+    { "name": "a depth on both Inner slabs", "input": "3M", "error": { "offset": 0, "token": "3M" } },
+    { "name": "a depth on a Puzzle rotation", "input": "2x", "error": { "offset": 0, "token": "2x" } },
+    { "name": "an uppercase Puzzle rotation", "input": "X", "error": { "offset": 0, "token": "X" } }
+  ]
+}

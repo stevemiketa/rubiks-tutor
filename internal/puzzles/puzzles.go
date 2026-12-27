@@ -5,7 +5,10 @@
 // Puzzle's own module checks which Puzzle it is handling.
 //
 // The Puzzle modules are under this directory, one package each, such as
-// internal/puzzles/cube3x3.
+// internal/puzzles/cube3x3. Puzzles share components, never each other's
+// modules (ADR 0006): no module imports another's, which a test here checks,
+// and code more than one Puzzle uses lives outside this directory, in a
+// shared component such as internal/cube.
 package puzzles
 
 import (
@@ -14,6 +17,7 @@ import (
 	"github.com/stevemiketa/rubiks-tutor/internal/engine"
 	"github.com/stevemiketa/rubiks-tutor/internal/puzzles/cube2x2"
 	"github.com/stevemiketa/rubiks-tutor/internal/puzzles/cube3x3"
+	"github.com/stevemiketa/rubiks-tutor/internal/puzzles/cube4x4"
 	"github.com/stevemiketa/rubiks-tutor/internal/stage"
 )
 
@@ -43,6 +47,7 @@ type Method interface {
 var registered = []Puzzle{
 	{Puzzle: cube3x3.Puzzle(), Method: cube3x3.Method(), InScramble: cube3x3.InScramble},
 	{Puzzle: cube2x2.Puzzle(), Method: cube2x2.Method(), InScramble: cube2x2.InScramble},
+	{Puzzle: cube4x4.Puzzle(), Method: cube4x4.Method(), InScramble: cube4x4.InScramble},
 }
 
 // byID is registered by id.

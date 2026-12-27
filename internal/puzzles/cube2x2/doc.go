@@ -1,7 +1,8 @@
 // Package cube2x2 is the 2×2 Puzzle's module (ADR 0005). It defines the 2×2
-// on the shared engine in internal/engine; `go generate` writes that
-// definition as JSON for the 2×2's web module in web/src/puzzles/2x2. It also
-// holds the 2×2's Method, on the shared Stage machinery in internal/stage.
+// on the shared engine in internal/engine, with the geometry every Cube
+// shares from internal/cube; `go generate` writes that definition as JSON for
+// the 2×2's web module in web/src/puzzles/2x2. It also
+// configures the 2×2's Method from the Stage library in internal/stage.
 //
 // # Stickers
 //
@@ -50,12 +51,13 @@
 // # Method
 //
 // Method is the beginner's layer-by-layer Method (ADR 0001) in three Stages,
-// the 3×3's corner Stages: the white corners with the corner trigger
-// (corners.go), then the yellow face with Sune and the yellow corners with
-// the A-perm (lastlayer.go). Its Solutions include Puzzle rotations, as the
-// 3×3's do. A 2×2 has no centers, so a Piece is in place relative to the
-// white layer the Method builds (slots.go): the first Stage picks a white
-// corner to build round, and the rest read where each Piece belongs off the
-// white layer. A solved 2×2 is solved whichever way it faces, so a Solution
-// may leave it facing another way than the Solved State does.
+// the same layer-by-layer components the 3×3's corner Stages are configured
+// from (ADR 0006, method.go): the white corners with the corner trigger, then
+// the yellow face with Sune and the yellow corners with the A-perm. Its
+// Solutions include Puzzle rotations, as the 3×3's do. A 2×2 has no centers,
+// so a Piece is in place relative to the white layer the Method builds
+// (stage.ByAnchorCorner): the first Stage picks a white corner to build
+// round, and the rest read where each Piece belongs off the white layer. A
+// solved 2×2 is solved whichever way it faces, so a Solution may leave it
+// facing another way than the Solved State does.
 package cube2x2

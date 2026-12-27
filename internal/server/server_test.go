@@ -126,7 +126,7 @@ func TestPageRoutesServeTheEntryPageUncached(t *testing.T) {
 
 func TestEachPuzzleHasItsOwnAppRoute(t *testing.T) {
 	// A hard load of /app/<id> gets the app, as /app does (ADR 0005).
-	for _, path := range []string{"/app/3x3", "/app/2x2"} {
+	for _, path := range []string{"/app/3x3", "/app/2x2", "/app/4x4"} {
 		t.Run(path, func(t *testing.T) {
 			res := get(t, newTestServer(t), path)
 
@@ -144,7 +144,7 @@ func TestEachPuzzleHasItsOwnAppRoute(t *testing.T) {
 }
 
 func TestAnAppRouteForNoRegisteredPuzzleIsNotFound(t *testing.T) {
-	for _, path := range []string{"/app/4x4", "/app/pyraminx", "/app/cube", "/app/pocket", "/app/3x3/extra", "/app/2x2/"} {
+	for _, path := range []string{"/app/no-such-puzzle", "/app/pyraminx", "/app/cube", "/app/pocket", "/app/3x3/extra", "/app/2x2/"} {
 		t.Run(path, func(t *testing.T) {
 			res := get(t, newTestServer(t), path)
 

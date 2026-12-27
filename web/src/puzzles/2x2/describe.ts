@@ -1,17 +1,9 @@
 // How the tutor names the 2×2's Stickers for people (ADR 0005, "Views"),
 // such as "front face, top-left", the way the 3×3 names its corners.
+import { FACE_NAMES } from '../../cube/faces.ts'
 import { PUZZLE } from './puzzle.ts'
 
 const { stickers } = PUZZLE.definition
-
-const FACE_NAMES: Readonly<Record<string, string>> = {
-  U: 'top',
-  R: 'right',
-  F: 'front',
-  D: 'bottom',
-  L: 'left',
-  B: 'back',
-}
 
 // Sticker s is face*4 + row*2 + col, each face read as laid out in
 // internal/puzzles/cube2x2/doc.go: the sides seen from outside with the top

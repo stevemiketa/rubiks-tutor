@@ -132,7 +132,7 @@ describe('SessionStore', () => {
     ['a number', '42'],
     ['a list', '[1, "R U"]'],
     ['no puzzle', '{"version":6,"scramble":"R","history":"","undone":"","solution":null,"snapshotId":null}'],
-    ['a puzzle that isn’t a Puzzle', '{"version":6,"puzzle":"4x4","scramble":"R","history":"","undone":"","solution":null,"snapshotId":null}'],
+    ['a puzzle that isn’t a Puzzle', '{"version":6,"puzzle":"no-such-puzzle","scramble":"R","history":"","undone":"","solution":null,"snapshotId":null}'],
     ['a puzzle by its old name', '{"version":6,"puzzle":"cube","scramble":"R","history":"","undone":"","solution":null,"snapshotId":null}'],
     ['no Scramble', '{"version":6,"puzzle":"3x3","history":"R","undone":"","solution":null,"snapshotId":null}'],
     ['no Move history', '{"version":6,"puzzle":"3x3","scramble":"R","undone":"","solution":null,"snapshotId":null}'],

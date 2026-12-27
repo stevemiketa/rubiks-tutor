@@ -11,7 +11,7 @@ import (
 )
 
 func TestLookupFindsEachPuzzleByItsID(t *testing.T) {
-	for _, id := range []string{"3x3", "2x2"} {
+	for _, id := range []string{"3x3", "2x2", "4x4"} {
 		p, ok := puzzles.Lookup(id)
 		if !ok {
 			t.Fatalf("Lookup(%q) found no Puzzle", id)
@@ -23,7 +23,7 @@ func TestLookupFindsEachPuzzleByItsID(t *testing.T) {
 }
 
 func TestIDsListsEveryRegisteredPuzzle(t *testing.T) {
-	if got, want := puzzles.IDs(), []string{"3x3", "2x2"}; !slices.Equal(got, want) {
+	if got, want := puzzles.IDs(), []string{"3x3", "2x2", "4x4"}; !slices.Equal(got, want) {
 		t.Errorf("IDs() = %q, want %q", got, want)
 	}
 }
@@ -44,7 +44,7 @@ func TestTheDefaultIsThe3x3(t *testing.T) {
 
 func TestLookupRejectsAnUnknownID(t *testing.T) {
 	// The ids replaced the older spellings, which name no Puzzle now.
-	for _, id := range []string{"4x4", "pyraminx", "cube", "pocket", "3X3", " 3x3"} {
+	for _, id := range []string{"no-such-puzzle", "pyraminx", "cube", "pocket", "3X3", " 3x3"} {
 		if _, ok := puzzles.Lookup(id); ok {
 			t.Errorf("Lookup(%q) found a Puzzle, want none", id)
 		}
@@ -62,6 +62,16 @@ func TestEachPuzzleParsesOnlyItsOwnMoveNames(t *testing.T) {
 		{"2x2", "R M", false},
 		{"2x2", "E'", false},
 		{"2x2", "S2", false},
+		{"4x4", "R 2R' Rw2 3Rw L 2L Lw 3Lw' M E2 S' x y' z2", true},
+		// The 4x4 has no lowercase Turns, and no Layer deeper than three
+		// slabs (ADR 0007).
+		{"4x4", "r", false},
+		{"4x4", "R 4Rw", false},
+		{"4x4", "3R", false},
+		{"4x4", "2Rw", false},
+		// A 3x3 has no Wide Turns, and no Inner slabs.
+		{"3x3", "Rw", false},
+		{"3x3", "2R", false},
 	} {
 		p, _ := puzzles.Lookup(tc.id)
 		_, err := p.ParseMoves(tc.notation)

@@ -403,3 +403,148 @@ describe('Tutor on the 2x2', () => {
     expect(tutor.getState().session.history[0]?.puzzle).toBe(CUBE_2X2)
   })
 })
+
+// The 4x4's Stickers by face and place on it, such as "F5": face*16 + row*4 +
+// col, as laid out in internal/puzzles/cube4x4/doc.go.
+const sticker4x4 = (name: string): number => 'URFDLB'.indexOf(name[0] ?? '') * 16 + Number(name.slice(1))
+const name4x4 = (s: number): string => `${'URFDLB'[Math.floor(s / 16)] ?? '?'}${s % 16}`
+// Alt + a selection key, matched by where the key is: on a Mac, Option + D
+// types "∂", not "d".
+const alt = (code: string, modifiers: Partial<KeyPress> = {}): KeyPress => ({
+  key: { KeyW: '∑', KeyA: 'å', KeyS: 'ß', KeyD: '∂' }[code] ?? code,
+  code,
+  altKey: true,
+  ...modifiers,
+})
+
+describe('Tutor on the 4x4', () => {
+  const solved4x4 = () => new Tutor(Session.start([], '4x4'))
+  const selection = (tutor: Tutor): string[] => tutor.getState().selection.map(name4x4)
+
+  it('selects the top-left Sticker of the front face’s Center block first, and turns the thinnest Layer through it', () => {
+    const tutor = solved4x4()
+    tutor.press(arrow('d'))
+    expect(selection(tutor)).toEqual(['F5'])
+    for (const key of ['ArrowUp', 'ArrowDown', 'ArrowRight', 'ArrowLeft']) tutor.press(arrow(key))
+    expect(history(tutor)).toBe("2L' 2L 2U' 2U")
+    expect(tutor.getState().session.history.every((m) => m.puzzle === tutor.getState().session.state.puzzle)).toBe(true)
+  })
+
+  it('grows the selection with Alt + W, A, S or D, by where the key is, and turns every slab it covers as one Move', () => {
+    const tutor = solved4x4()
+    tutor.select(sticker4x4('F5'))
+    expect(tutor.press(alt('KeyD'))).toBe(true)
+    expect(selection(tutor)).toEqual(['F5', 'F6'])
+    tutor.press(arrow('ArrowUp'))
+    expect(tutor.press(alt('KeyD'))).toBe(true)
+    expect(selection(tutor)).toEqual(['F5', 'F6', 'F7'])
+    tutor.press(arrow('ArrowUp'))
+    tutor.press(alt('KeyS'))
+    tutor.press(arrow('ArrowRight'))
+    expect(history(tutor)).toBe("M' 3Rw E")
+    // The Sticker selected first stays the selected one.
+    expect(name4x4(tutor.getState().selected ?? -1)).toBe('F5')
+  })
+
+  it('grows the selection to three rows or columns and no further', () => {
+    const tutor = solved4x4()
+    tutor.select(sticker4x4('F4'))
+    for (let i = 0; i < 4; i++) tutor.press(alt('KeyD'))
+    expect(selection(tutor)).toEqual(['F4', 'F5', 'F6'])
+    tutor.press(arrow('ArrowDown'))
+    expect(history(tutor)).toBe('3Lw')
+  })
+
+  it('starts a selection with Alt as with the key alone, when nothing is selected', () => {
+    const tutor = solved4x4()
+    expect(tutor.press(alt('KeyW'))).toBe(true)
+    expect(selection(tutor)).toEqual(['F5'])
+  })
+
+  it('extends the selection to an Alt-clicked Sticker on its face', () => {
+    const tutor = solved4x4()
+    tutor.select(sticker4x4('F10'))
+    tutor.extendSelection(sticker4x4('F15'))
+    expect(selection(tutor)).toEqual(['F10', 'F11', 'F14', 'F15'])
+    tutor.turn('up')
+    tutor.turn('left')
+    expect(history(tutor)).toBe('Rw Dw\'')
+    // On another face, it selects the clicked Sticker alone.
+    tutor.extendSelection(sticker4x4('R0'))
+    expect(selection(tutor)).toEqual(['R0'])
+  })
+
+  it('selects an Alt-clicked Sticker when nothing is selected, and ignores one the camera can’t see', () => {
+    const tutor = solved4x4()
+    tutor.extendSelection(sticker4x4('U3'))
+    expect(selection(tutor)).toEqual(['U3'])
+    tutor.extendSelection(sticker4x4('D3'))
+    expect(selection(tutor)).toEqual(['U3'])
+  })
+
+  it('collapses a grown selection back to one Sticker with a click, with W, A, S or D, or with Esc', () => {
+    const tutor = solved4x4()
+    const grown = () => {
+      tutor.select(sticker4x4('F5'))
+      tutor.press(alt('KeyD'))
+      tutor.press(alt('KeyS'))
+      expect(selection(tutor)).toEqual(['F5', 'F6', 'F9', 'F10'])
+    }
+    grown()
+    tutor.select(sticker4x4('F15'))
+    expect(selection(tutor)).toEqual(['F15'])
+
+    grown()
+    tutor.press(arrow('d'))
+    expect(selection(tutor)).toEqual(['F6'])
+
+    grown()
+    expect(tutor.press(arrow('Escape'))).toBe(true)
+    expect(selection(tutor)).toEqual(['F5'])
+    expect(name4x4(tutor.getState().selected ?? -1)).toBe('F5')
+    // Esc again clears it.
+    tutor.press(arrow('Escape'))
+    expect(tutor.getState().selection).toEqual([])
+    expect(tutor.getState().selected).toBeUndefined()
+  })
+
+  it('leaves Alt + an arrow, and Alt with other modifiers, to the browser', () => {
+    const tutor = solved4x4()
+    tutor.select(sticker4x4('F5'))
+    const unhandled = [
+      arrow('ArrowLeft', { code: 'ArrowLeft', altKey: true }),
+      arrow('ArrowUp', { code: 'ArrowUp', altKey: true }),
+      alt('KeyW', { shiftKey: true }),
+      alt('KeyW', { ctrlKey: true }),
+      alt('KeyW', { metaKey: true }),
+      alt('KeyQ'),
+    ]
+    expect(unhandled.map((key) => tutor.press(key))).toEqual(unhandled.map(() => false))
+    expect(selection(tutor)).toEqual(['F5'])
+    expect(tutor.getState().session.history).toEqual([])
+  })
+})
+
+// Only a Puzzle whose controls grow selections takes Alt.
+describe('Alt on the 3x3 and the 2x2', () => {
+  it.each(['3x3', '2x2'] as const)('leaves Alt + W, A, S and D to the browser on the %s', (puzzle) => {
+    const tutor = new Tutor(Session.start([], puzzle))
+    tutor.press(arrow('w'))
+    const before = tutor.getState()
+    for (const code of ['KeyW', 'KeyA', 'KeyS', 'KeyD']) expect(tutor.press(alt(code))).toBe(false)
+    expect(tutor.getState()).toBe(before)
+    expect(tutor.getState().selection).toEqual([before.selected])
+  })
+
+  it.each(['3x3', '2x2'] as const)('selects an Alt-clicked Sticker as a click does on the %s', (puzzle) => {
+    const tutor = new Tutor(Session.start([], puzzle))
+    tutor.press(arrow('w'))
+    const [first] = tutor.getState().selection
+    tutor.press(arrow('d'))
+    const next = tutor.getState().selected ?? -1
+    tutor.select(first ?? -1)
+    tutor.extendSelection(next)
+    expect(tutor.getState().selection).toEqual([next])
+    expect(tutor.getState().selected).toBe(next)
+  })
+})

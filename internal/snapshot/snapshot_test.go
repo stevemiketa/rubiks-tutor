@@ -8,9 +8,9 @@ import (
 )
 
 // The Snapshot body carries the Puzzle's id as its type (ADR 0005): the 3x3
-// by default, the 2x2 when the Session is a 2x2. The body format is versioned
-// so that old, type-less bodies still read back as the 3x3 and keep the same
-// content-addressed ID (ADR 0003).
+// by default, the 2x2 or the 4x4 when the Session is one. The body format is
+// versioned so that old, type-less bodies still read back as the 3x3 and keep
+// the same content-addressed ID (ADR 0003).
 
 // lookup returns the registered Puzzle with this id.
 func lookup(t *testing.T, id string) puzzles.Puzzle {
@@ -30,6 +30,7 @@ func TestBodyCarriesPuzzleType(t *testing.T) {
 	}{
 		{"the 3x3", "3x3", "3x3"},
 		{"the 2x2", "2x2", "2x2"},
+		{"the 4x4", "4x4", "4x4"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			s, err := ParseFor("R U", "R' U'", lookup(t, tc.id))
@@ -87,7 +88,7 @@ func TestFromBodyReadsAMissingTypeAsThe3x3(t *testing.T) {
 
 func TestFromBodyRejectsATypeNoPuzzleHas(t *testing.T) {
 	for _, stored := range []string{
-		`{"version":2,"type":"4x4","scramble":"R U","moves":""}`,
+		`{"version":2,"type":"no-such-puzzle","scramble":"R U","moves":""}`,
 		`{"version":2,"type":"cube","scramble":"R U","moves":""}`,
 	} {
 		if _, err := FromBody([]byte(stored)); err == nil {

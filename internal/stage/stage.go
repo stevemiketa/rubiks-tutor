@@ -1,18 +1,29 @@
-// Package stage is the Stage machinery every Puzzle's Method is built on
-// (ADR 0001, ADR 0005). A Method is a list of Stages, each with a goal. Its
-// Solution lists the Stages that solve a particular Puzzle, each with its
-// Moves (with short notes), the Algorithms it uses and the Pieces it works
-// on.
+// Package stage is the Stage library every Puzzle's Method is configured
+// from (ADR 0001, ADR 0005, ADR 0006). A Method is a list of Stages, each
+// with a goal. Its Solution lists the Stages that solve a particular Puzzle,
+// each with its Moves (with short notes), the Algorithms it uses and the
+// Pieces it works on.
 //
 // Solving runs the Method's Stages in order as a pipeline. Each Stage starts
 // from the State the earlier ones leave and appends its Moves through a
 // Builder. A Stage is skipped only if it and every earlier Stage are already
 // finished. The same State always gets the same Solution.
 //
-// The package knows no Puzzle. A Puzzle's module writes its Method with the
-// Moves and Pieces of its own definition on the shared engine: [MovesOf]
-// gives its Stages the Moves to set up with, and [Pieces] finds its Pieces
-// and Slots on a State. What "in place" means is each Method's own.
+// The package knows no particular Puzzle. It is a shared component, outside
+// internal/puzzles: Puzzles share components, never each other's modules.
+// Its Stage components are the layer-by-layer Method's Stages for any Cube,
+// from the white cross to the yellow edges (cross.go, corners.go, middle.go,
+// lastlayer.go), and Reduction's for a Cube whose places hold several
+// Pieces: the Center blocks (centers.go), the Edge pairs (edgepairs.go) and
+// the two Parities (parity.go). Only the 4×4 uses Reduction's so far, but
+// they live here so that every Method has the same shape: a list of
+// components. A Cube's module configures them through a [Cube]: its
+// Puzzle on the engine, where each side's color comes from ([Sides]), what it
+// calls the Pieces a place holds ([Names]), each Stage's name and goal, and
+// its list of Stages. Each component owns the rest. The components work out
+// what they need from the definition: places, the Slots grouped by the faces
+// they touch, which [Pieces] finds; layers, by the faces a place touches;
+// and Moves, by name on the Puzzle.
 package stage
 
 import "github.com/stevemiketa/rubiks-tutor/internal/engine"
