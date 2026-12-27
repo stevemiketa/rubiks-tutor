@@ -20,6 +20,11 @@ import {
   PUZZLE as CUBE_3X3,
   generateScramble as scramble3x3,
 } from './3x3/index.ts'
+import {
+  CONTROL_OVERRIDES as CONTROLS_4X4,
+  PUZZLE as CUBE_4X4,
+  generateScramble as scramble4x4,
+} from './4x4/index.ts'
 
 /** What a Puzzle's module registers for the session. */
 export interface PuzzleModule {
@@ -47,6 +52,12 @@ const MODULES = {
     puzzle: CUBE_2X2,
     scramble: scramble2x2,
     controlOverrides: CONTROLS_2X2,
+  },
+  '4x4': {
+    name: '4×4',
+    puzzle: CUBE_4X4,
+    scramble: scramble4x4,
+    controlOverrides: CONTROLS_4X4,
   },
 } as const satisfies Readonly<Record<string, PuzzleModule>>
 

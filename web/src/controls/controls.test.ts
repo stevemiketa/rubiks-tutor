@@ -70,12 +70,48 @@ describe('turnFor', () => {
     expect(() => controlsFor(PUZZLE, FRONT_TOP_LEFT).turnFor(named('R4'), 'up')).toThrow(RangeError)
   })
 
+  // A Puzzle that grows selections (see growSelection) hands turnFor several
+  // Stickers. The Layer it turns holds them all.
+  it.each([
+    [['L0', 'L3', 'L6'], 'up', "B'"],
+    [['L6', 'L3'], 'down', 'B'],
+    [['L4', 'L5'], 'right', 'E'],
+    [['L4'], 'left', "E'"],
+  ] as const)('turns a Layer through every selected Sticker: %j, %s: %s', (selection, direction, move) => {
+    expect(controlsFor(PUZZLE, FRONT_TOP_LEFT).turnFor(selection.map(named), direction).name).toBe(move)
+  })
+
+  it('rejects a selection with a Sticker the camera can’t see, or with none', () => {
+    const controls = controlsFor(PUZZLE, FRONT_TOP_LEFT)
+    expect(() => controls.turnFor([named('L4'), named('R4')], 'up')).toThrow(RangeError)
+    expect(() => controls.turnFor([], 'up')).toThrow(RangeError)
+  })
+
   it('makes the Turn an override gives, and the default everywhere else', () => {
     const controls = controlsFor(PUZZLE, FRONT_TOP_LEFT, (defaults, puzzle) => ({
       turnFor: (s, direction) => (s === named('F4') ? puzzle.parseMove('S') : defaults.turnFor(s, direction)),
     }))
     expect(controls.turnFor(named('F4'), 'up').name).toBe('S')
     expect(controls.turnFor(named('F1'), 'up').name).toBe("M'")
+  })
+})
+
+describe('growSelection and extendSelection', () => {
+  // Only a Puzzle whose arrows turn several slabs at once grows selections,
+  // with Alt, through its overrides.
+  it('are no control by default, so Alt does nothing', () => {
+    const controls = controlsFor(PUZZLE, FRONT_TOP_LEFT)
+    expect(controls.growSelection).toBeUndefined()
+    expect(controls.extendSelection).toBeUndefined()
+  })
+
+  it('are an override’s', () => {
+    const controls = controlsFor(PUZZLE, FRONT_TOP_LEFT, () => ({
+      growSelection: (selection) => [...selection, named('F5')],
+      extendSelection: (selection, sticker) => [...selection, sticker],
+    }))
+    expect(controls.growSelection?.([named('F4')], 'right').map(nameOf)).toEqual(['F4', 'F5'])
+    expect(controls.extendSelection?.([named('F4')], named('F3')).map(nameOf)).toEqual(['F4', 'F3'])
   })
 })
 

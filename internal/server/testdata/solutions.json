@@ -912,5 +912,1869 @@
     "solution": {
       "solved": true
     }
+  },
+  {
+    "type": "4x4",
+    "scramble": "Fw2 U R2 L2 Fw2 Rw2 F2 Rw2 L2 F2 D B2 B Uw' D U2 B' D L2 D D2 Uw F' U2 L Rw2 Fw' B F2 Rw' Rw' Rw' Rw' D F' F' U' R R B2",
+    "moves": "U' Uw2 Rw L' y2 3Rw2 2D2 3Uw F' E2 2L' 2F2 y2 D' 3Bw' 3Bw' x' Dw2",
+    "solution": {
+      "solved": false,
+      "stages": [
+        {
+          "id": "white-center-block",
+          "name": "White center block",
+          "goal": "Build the white Center block on top.",
+          "moves": "F2 2R U 2R' x' U F' 2R U 2R'",
+          "notes": [
+            {
+              "at": 0,
+              "text": "turn the front so a white center is at its bottom-right, where the Center insert brings one up"
+            },
+            {
+              "at": 4,
+              "text": "rotate so the white Center block is on top and a side with a white center is in front"
+            },
+            {
+              "at": 5,
+              "text": "turn the top so a center that isn't white is at its back-left, where the Center insert takes one out"
+            },
+            {
+              "at": 6,
+              "text": "turn the front so a white center is at its bottom-right, where the Center insert brings one up"
+            }
+          ],
+          "algorithms": [
+            {
+              "name": "Center insert",
+              "notation": "2R U 2R'",
+              "start": 1,
+              "length": 3
+            },
+            {
+              "name": "Center insert",
+              "notation": "2R U 2R'",
+              "start": 7,
+              "length": 3
+            }
+          ],
+          "pieces": [
+            "white center at (-0.5, 1.5, -0.5)",
+            "white center at (0.5, 1.5, -0.5)",
+            "white center at (-0.5, 1.5, 0.5)",
+            "white center at (0.5, 1.5, 0.5)"
+          ]
+        },
+        {
+          "id": "yellow-center-block",
+          "name": "Yellow center block",
+          "goal": "Build the yellow Center block on the bottom, opposite white.",
+          "moves": "z2 F2 2R U 2R' y2 F' 2R U 2R' y U F 2R U 2R' x2",
+          "notes": [
+            {
+              "at": 0,
+              "text": "rotate so the yellow Center block is on top and a side with a yellow center is in front"
+            },
+            {
+              "at": 1,
+              "text": "turn the front so a yellow center is at its bottom-right, where the Center insert brings one up"
+            },
+            {
+              "at": 5,
+              "text": "rotate so a side with a yellow center is in front"
+            },
+            {
+              "at": 6,
+              "text": "turn the front so a yellow center is at its bottom-right, where the Center insert brings one up"
+            },
+            {
+              "at": 10,
+              "text": "rotate so a side with a yellow center is in front"
+            },
+            {
+              "at": 11,
+              "text": "turn the top so a center that isn't yellow is at its back-left, where the Center insert takes one out"
+            },
+            {
+              "at": 12,
+              "text": "turn the front so a yellow center is at its bottom-right, where the Center insert brings one up"
+            },
+            {
+              "at": 16,
+              "text": "turn the Cube over so the white Center block is on top"
+            }
+          ],
+          "algorithms": [
+            {
+              "name": "Center insert",
+              "notation": "2R U 2R'",
+              "start": 2,
+              "length": 3
+            },
+            {
+              "name": "Center insert",
+              "notation": "2R U 2R'",
+              "start": 7,
+              "length": 3
+            },
+            {
+              "name": "Center insert",
+              "notation": "2R U 2R'",
+              "start": 13,
+              "length": 3
+            }
+          ],
+          "pieces": [
+            "yellow center at (-0.5, -1.5, 0.5)",
+            "yellow center at (0.5, -1.5, 0.5)",
+            "yellow center at (-0.5, -1.5, -0.5)",
+            "yellow center at (0.5, -1.5, -0.5)"
+          ]
+        },
+        {
+          "id": "side-center-blocks",
+          "name": "Side center blocks",
+          "goal": "Build the other four Center blocks in color-scheme order: with white on top and green in front, red goes on the right.",
+          "moves": "z' U F' 2R U 2R' y2 F2 2R U 2R' x 2R U 2R' x' U2 F' 2R U 2R' x F 2R U 2R' x 2R U 2R' 2R U 2R' x' F' 2R U 2R' U' F' 2R U 2R' x U' 2R U 2R' U' F2 2R U 2R'",
+          "notes": [
+            {
+              "at": 0,
+              "text": "rotate so the green Center block is on top and a side with a green center is in front"
+            },
+            {
+              "at": 1,
+              "text": "turn the top so a center that isn't green is at its back-left, where the Center insert takes one out"
+            },
+            {
+              "at": 2,
+              "text": "turn the front so a green center is at its bottom-right, where the Center insert brings one up"
+            },
+            {
+              "at": 6,
+              "text": "rotate so a side with a green center is in front"
+            },
+            {
+              "at": 7,
+              "text": "turn the front so a green center is at its bottom-right, where the Center insert brings one up"
+            },
+            {
+              "at": 11,
+              "text": "rotate so the side opposite the green Center block is in front: its green centers go to the side on top first, then on to the block"
+            },
+            {
+              "at": 15,
+              "text": "rotate so the green Center block is on top and a side with a green center is in front"
+            },
+            {
+              "at": 16,
+              "text": "turn the top so a center that isn't green is at its back-left, where the Center insert takes one out"
+            },
+            {
+              "at": 17,
+              "text": "turn the front so a green center is at its bottom-right, where the Center insert brings one up"
+            },
+            {
+              "at": 21,
+              "text": "rotate so the red Center block is on top and a side with a red center is in front"
+            },
+            {
+              "at": 22,
+              "text": "turn the front so a red center is at its bottom-right, where the Center insert brings one up"
+            },
+            {
+              "at": 26,
+              "text": "rotate so the side opposite the red Center block is in front: its red centers go to the side on top first, then on to the block"
+            },
+            {
+              "at": 33,
+              "text": "rotate so the red Center block is on top and a side with a red center is in front"
+            },
+            {
+              "at": 34,
+              "text": "turn the front so a red center is at its bottom-right, where the Center insert brings one up"
+            },
+            {
+              "at": 38,
+              "text": "turn the top so a center that isn't red is at its back-left, where the Center insert takes one out"
+            },
+            {
+              "at": 39,
+              "text": "turn the front so a red center is at its bottom-right, where the Center insert brings one up"
+            },
+            {
+              "at": 43,
+              "text": "rotate so the blue Center block is on top and a side with a blue center is in front"
+            },
+            {
+              "at": 44,
+              "text": "turn the top so a center that isn't blue is at its back-left, where the Center insert takes one out"
+            },
+            {
+              "at": 48,
+              "text": "turn the top so a center that isn't blue is at its back-left, where the Center insert takes one out"
+            },
+            {
+              "at": 49,
+              "text": "turn the front so a blue center is at its bottom-right, where the Center insert brings one up"
+            }
+          ],
+          "algorithms": [
+            {
+              "name": "Center insert",
+              "notation": "2R U 2R'",
+              "start": 3,
+              "length": 3
+            },
+            {
+              "name": "Center insert",
+              "notation": "2R U 2R'",
+              "start": 8,
+              "length": 3
+            },
+            {
+              "name": "Center insert",
+              "notation": "2R U 2R'",
+              "start": 12,
+              "length": 3
+            },
+            {
+              "name": "Center insert",
+              "notation": "2R U 2R'",
+              "start": 18,
+              "length": 3
+            },
+            {
+              "name": "Center insert",
+              "notation": "2R U 2R'",
+              "start": 23,
+              "length": 3
+            },
+            {
+              "name": "Center insert",
+              "notation": "2R U 2R'",
+              "start": 27,
+              "length": 3
+            },
+            {
+              "name": "Center insert",
+              "notation": "2R U 2R'",
+              "start": 30,
+              "length": 3
+            },
+            {
+              "name": "Center insert",
+              "notation": "2R U 2R'",
+              "start": 35,
+              "length": 3
+            },
+            {
+              "name": "Center insert",
+              "notation": "2R U 2R'",
+              "start": 40,
+              "length": 3
+            },
+            {
+              "name": "Center insert",
+              "notation": "2R U 2R'",
+              "start": 45,
+              "length": 3
+            },
+            {
+              "name": "Center insert",
+              "notation": "2R U 2R'",
+              "start": 50,
+              "length": 3
+            }
+          ],
+          "pieces": [
+            "red center at (1.5, 0.5, 0.5)",
+            "red center at (1.5, 0.5, -0.5)",
+            "red center at (1.5, -0.5, 0.5)",
+            "red center at (1.5, -0.5, -0.5)",
+            "green center at (-0.5, 0.5, 1.5)",
+            "green center at (0.5, 0.5, 1.5)",
+            "green center at (-0.5, -0.5, 1.5)",
+            "green center at (0.5, -0.5, 1.5)",
+            "orange center at (-1.5, 0.5, -0.5)",
+            "orange center at (-1.5, 0.5, 0.5)",
+            "orange center at (-1.5, -0.5, -0.5)",
+            "orange center at (-1.5, -0.5, 0.5)",
+            "blue center at (0.5, 0.5, -1.5)",
+            "blue center at (-0.5, 0.5, -1.5)",
+            "blue center at (0.5, -0.5, -1.5)",
+            "blue center at (-0.5, -0.5, -1.5)"
+          ]
+        },
+        {
+          "id": "edge-pairs",
+          "name": "Edge pairs",
+          "goal": "Pair up the edges, two of the same colors side by side, until two Edge pairs are left.",
+          "moves": "Uw R U R' F R' F' R Uw' F L Uw' R U R' F R' F' R Uw R L Dw R U R' F R' F' R Dw' R' B' Uw R U R' F R' F' R Uw' R' U' B' Dw' R U R' F R' F' R Dw R' Uw' R U R' F R' F' R Uw F B2 Uw R U R' F R' F' R Uw'",
+          "notes": [
+            {
+              "at": 0,
+              "text": "turn the top two slabs to bring the other yellow-blue edge to front-right"
+            },
+            {
+              "at": 8,
+              "text": "turn the top two slabs back, which pairs the yellow-blue edges at front-right"
+            },
+            {
+              "at": 9,
+              "text": "bring the white-red and white-orange edges, which don't match, to front-right"
+            },
+            {
+              "at": 10,
+              "text": "move the other white-red edge to front-left, level with the one at front-right"
+            },
+            {
+              "at": 11,
+              "text": "turn the top two slabs to bring the other white-red edge to front-right"
+            },
+            {
+              "at": 19,
+              "text": "turn the top two slabs back, which pairs the white-red edges at front-right"
+            },
+            {
+              "at": 20,
+              "text": "bring the white-green and blue-red edges, which don't match, to front-right"
+            },
+            {
+              "at": 21,
+              "text": "move the other blue-red edge to front-left, level with the one at front-right"
+            },
+            {
+              "at": 22,
+              "text": "turn the bottom two slabs to bring the other blue-red edge to front-right"
+            },
+            {
+              "at": 30,
+              "text": "turn the bottom two slabs back, which pairs the blue-red edges at front-right"
+            },
+            {
+              "at": 31,
+              "text": "bring the yellow-red and yellow-orange edges, which don't match, to front-right"
+            },
+            {
+              "at": 32,
+              "text": "move the other yellow-red edge to back-right, level with the one at front-right"
+            },
+            {
+              "at": 33,
+              "text": "turn the top two slabs to bring the other yellow-red edge to front-right"
+            },
+            {
+              "at": 41,
+              "text": "turn the top two slabs back, which pairs the yellow-red edges at front-right"
+            },
+            {
+              "at": 42,
+              "text": "bring the white-green and yellow-orange edges, which don't match, to front-right"
+            },
+            {
+              "at": 43,
+              "text": "move the other yellow-orange edge to back-right, level with the one at front-right"
+            },
+            {
+              "at": 44,
+              "text": "move the other yellow-orange edge to back-right, level with the one at front-right"
+            },
+            {
+              "at": 45,
+              "text": "turn the bottom two slabs to bring the other yellow-orange edge to front-right"
+            },
+            {
+              "at": 53,
+              "text": "turn the bottom two slabs back, which pairs the yellow-orange edges at front-right"
+            },
+            {
+              "at": 54,
+              "text": "bring the yellow-green and white-blue edges, which don't match, to front-right"
+            },
+            {
+              "at": 55,
+              "text": "turn the top two slabs to bring the other yellow-green edge to front-right"
+            },
+            {
+              "at": 63,
+              "text": "turn the top two slabs back, which pairs the yellow-green edges at front-right"
+            },
+            {
+              "at": 64,
+              "text": "bring the green-red and white-green edges, which don't match, to front-right"
+            },
+            {
+              "at": 65,
+              "text": "move the other green-red edge to back-right, level with the one at front-right"
+            },
+            {
+              "at": 66,
+              "text": "turn the top two slabs to bring the other green-red edge to front-right"
+            },
+            {
+              "at": 74,
+              "text": "turn the top two slabs back, which pairs the green-red edges at front-right"
+            }
+          ],
+          "algorithms": [
+            {
+              "name": "Pairing flip",
+              "notation": "R U R' F R' F' R",
+              "start": 1,
+              "length": 7
+            },
+            {
+              "name": "Pairing flip",
+              "notation": "R U R' F R' F' R",
+              "start": 12,
+              "length": 7
+            },
+            {
+              "name": "Pairing flip",
+              "notation": "R U R' F R' F' R",
+              "start": 23,
+              "length": 7
+            },
+            {
+              "name": "Pairing flip",
+              "notation": "R U R' F R' F' R",
+              "start": 34,
+              "length": 7
+            },
+            {
+              "name": "Pairing flip",
+              "notation": "R U R' F R' F' R",
+              "start": 46,
+              "length": 7
+            },
+            {
+              "name": "Pairing flip",
+              "notation": "R U R' F R' F' R",
+              "start": 56,
+              "length": 7
+            },
+            {
+              "name": "Pairing flip",
+              "notation": "R U R' F R' F' R",
+              "start": 67,
+              "length": 7
+            }
+          ],
+          "pieces": [
+            "white-green edge at (-0.5, 1.5, 1.5)",
+            "white-green edge at (0.5, 1.5, 1.5)",
+            "white-red edge at (1.5, 1.5, -0.5)",
+            "white-red edge at (1.5, 1.5, 0.5)",
+            "white-blue edge at (-0.5, 1.5, -1.5)",
+            "white-blue edge at (0.5, 1.5, -1.5)",
+            "white-orange edge at (-1.5, 1.5, -0.5)",
+            "white-orange edge at (-1.5, 1.5, 0.5)",
+            "yellow-green edge at (-0.5, -1.5, 1.5)",
+            "yellow-green edge at (0.5, -1.5, 1.5)",
+            "yellow-red edge at (1.5, -1.5, 0.5)",
+            "yellow-red edge at (1.5, -1.5, -0.5)",
+            "yellow-blue edge at (-0.5, -1.5, -1.5)",
+            "yellow-blue edge at (0.5, -1.5, -1.5)",
+            "yellow-orange edge at (-1.5, -1.5, 0.5)",
+            "yellow-orange edge at (-1.5, -1.5, -0.5)",
+            "green-red edge at (1.5, 0.5, 1.5)",
+            "green-red edge at (1.5, -0.5, 1.5)",
+            "green-orange edge at (-1.5, 0.5, 1.5)",
+            "green-orange edge at (-1.5, -0.5, 1.5)",
+            "blue-red edge at (1.5, 0.5, -1.5)",
+            "blue-red edge at (1.5, -0.5, -1.5)",
+            "blue-orange edge at (-1.5, 0.5, -1.5)",
+            "blue-orange edge at (-1.5, -0.5, -1.5)"
+          ]
+        },
+        {
+          "id": "last-two-edge-pairs",
+          "name": "Last two edge pairs",
+          "goal": "Pair up the last two Edge pairs together.",
+          "moves": "y U' L Dw R F' U R' F Dw'",
+          "notes": [
+            {
+              "at": 0,
+              "text": "set up the last unpaired edges at front-right and front-left, with the two white-blue edges below the others"
+            },
+            {
+              "at": 1,
+              "text": "set up the last unpaired edges at front-right and front-left, with the two white-blue edges below the others"
+            },
+            {
+              "at": 2,
+              "text": "set up the last unpaired edges at front-right and front-left, with the two white-blue edges below the others"
+            }
+          ],
+          "algorithms": [
+            {
+              "name": "Last two edges",
+              "notation": "Dw R F' U R' F Dw'",
+              "start": 3,
+              "length": 7
+            }
+          ],
+          "pieces": [
+            "white-green edge at (-0.5, 1.5, 1.5)",
+            "white-green edge at (0.5, 1.5, 1.5)",
+            "white-red edge at (1.5, 1.5, -0.5)",
+            "white-red edge at (1.5, 1.5, 0.5)",
+            "white-blue edge at (-0.5, 1.5, -1.5)",
+            "white-blue edge at (0.5, 1.5, -1.5)",
+            "white-orange edge at (-1.5, 1.5, -0.5)",
+            "white-orange edge at (-1.5, 1.5, 0.5)",
+            "yellow-green edge at (-0.5, -1.5, 1.5)",
+            "yellow-green edge at (0.5, -1.5, 1.5)",
+            "yellow-red edge at (1.5, -1.5, 0.5)",
+            "yellow-red edge at (1.5, -1.5, -0.5)",
+            "yellow-blue edge at (-0.5, -1.5, -1.5)",
+            "yellow-blue edge at (0.5, -1.5, -1.5)",
+            "yellow-orange edge at (-1.5, -1.5, 0.5)",
+            "yellow-orange edge at (-1.5, -1.5, -0.5)",
+            "green-red edge at (1.5, 0.5, 1.5)",
+            "green-red edge at (1.5, -0.5, 1.5)",
+            "green-orange edge at (-1.5, 0.5, 1.5)",
+            "green-orange edge at (-1.5, -0.5, 1.5)",
+            "blue-red edge at (1.5, 0.5, -1.5)",
+            "blue-red edge at (1.5, -0.5, -1.5)",
+            "blue-orange edge at (-1.5, 0.5, -1.5)",
+            "blue-orange edge at (-1.5, -0.5, -1.5)"
+          ]
+        },
+        {
+          "id": "white-cross",
+          "name": "White cross",
+          "goal": "Make a white cross on top, with each Edge pair matching the Center block beside it.",
+          "moves": "x R B L F U' F U",
+          "notes": [
+            {
+              "at": 0,
+              "text": "rotate the Cube so the white Center block is on top"
+            },
+            {
+              "at": 1,
+              "text": "put the white-red Edge pair in place, white on top, next to the red Center block"
+            },
+            {
+              "at": 2,
+              "text": "put the white-blue Edge pair in place, white on top, next to the blue Center block"
+            },
+            {
+              "at": 3,
+              "text": "move the white-green Edge pair toward its place next to the green Center block"
+            },
+            {
+              "at": 4,
+              "text": "put the white-green Edge pair in place, white on top, next to the green Center block"
+            },
+            {
+              "at": 5,
+              "text": "move the cross out of the way so the white-orange Edge pair can go in; it comes back in a moment"
+            },
+            {
+              "at": 6,
+              "text": "move the white-orange Edge pair toward its place next to the orange Center block"
+            },
+            {
+              "at": 7,
+              "text": "put the white-orange Edge pair in place next to the orange Center block, and bring back the cross"
+            }
+          ],
+          "algorithms": [],
+          "pieces": [
+            "white-green edge at (-0.5, 1.5, 1.5)",
+            "white-green edge at (0.5, 1.5, 1.5)",
+            "white-red edge at (1.5, 1.5, -0.5)",
+            "white-red edge at (1.5, 1.5, 0.5)",
+            "white-blue edge at (-0.5, 1.5, -1.5)",
+            "white-blue edge at (0.5, 1.5, -1.5)",
+            "white-orange edge at (-1.5, 1.5, -0.5)",
+            "white-orange edge at (-1.5, 1.5, 0.5)"
+          ]
+        },
+        {
+          "id": "white-corners",
+          "name": "White corners",
+          "goal": "Fill in the white corners to finish the first layer.",
+          "moves": "y2 D' R' D' R D y R' D' R D y2 D R' D' R D y' D2 R' D' R D",
+          "notes": [
+            {
+              "at": 0,
+              "text": "rotate so the white-blue-orange corner's place is at front-right"
+            },
+            {
+              "at": 1,
+              "text": "turn the bottom so the white-blue-orange corner is below its place"
+            },
+            {
+              "at": 6,
+              "text": "rotate so the white-green-orange corner's place is at front-right"
+            },
+            {
+              "at": 11,
+              "text": "rotate so the white-blue-red corner's place is at front-right"
+            },
+            {
+              "at": 12,
+              "text": "turn the bottom so the white-blue-red corner is below its place"
+            },
+            {
+              "at": 17,
+              "text": "rotate so the white-green-red corner's place is at front-right"
+            },
+            {
+              "at": 18,
+              "text": "turn the bottom so the white-green-red corner is below its place"
+            }
+          ],
+          "algorithms": [
+            {
+              "name": "Corner trigger",
+              "notation": "R' D' R D",
+              "start": 2,
+              "length": 4
+            },
+            {
+              "name": "Corner trigger",
+              "notation": "R' D' R D",
+              "start": 7,
+              "length": 4
+            },
+            {
+              "name": "Corner trigger",
+              "notation": "R' D' R D",
+              "start": 13,
+              "length": 4
+            },
+            {
+              "name": "Corner trigger",
+              "notation": "R' D' R D",
+              "start": 19,
+              "length": 4
+            }
+          ],
+          "pieces": [
+            "white-green-red corner at (1.5, 1.5, 1.5)",
+            "white-green-orange corner at (-1.5, 1.5, 1.5)",
+            "white-blue-red corner at (1.5, 1.5, -1.5)",
+            "white-blue-orange corner at (-1.5, 1.5, -1.5)"
+          ]
+        },
+        {
+          "id": "middle-edges",
+          "name": "Middle layer",
+          "goal": "Rotate the Cube so white is on the bottom, then place the four middle-layer Edge pairs.",
+          "moves": "x2 y2 U2 U' L' U L U F U' F' y U' U R U' R' U' F' U F y2 U' L' U L U F U' F' y U U R U' R' U' F' U F",
+          "notes": [
+            {
+              "at": 0,
+              "text": "turn the Cube over so the white Center block is on the bottom"
+            },
+            {
+              "at": 1,
+              "text": "rotate so the green Center block is in front, for the green-red Edge pair"
+            },
+            {
+              "at": 2,
+              "text": "turn the top so the green-red Edge pair is above the green Center block"
+            },
+            {
+              "at": 11,
+              "text": "rotate so the orange Center block is in front, for the blue-orange Edge pair"
+            },
+            {
+              "at": 12,
+              "text": "turn the top so the blue-orange Edge pair is above the orange Center block"
+            },
+            {
+              "at": 21,
+              "text": "rotate so the red Center block is in front, for the blue-red Edge pair"
+            },
+            {
+              "at": 30,
+              "text": "rotate so the green Center block is in front, for the green-orange Edge pair"
+            },
+            {
+              "at": 31,
+              "text": "turn the top so the green-orange Edge pair is above the green Center block"
+            }
+          ],
+          "algorithms": [
+            {
+              "name": "Left insert",
+              "notation": "U' L' U L U F U' F'",
+              "start": 3,
+              "length": 8
+            },
+            {
+              "name": "Right insert",
+              "notation": "U R U' R' U' F' U F",
+              "start": 13,
+              "length": 8
+            },
+            {
+              "name": "Left insert",
+              "notation": "U' L' U L U F U' F'",
+              "start": 22,
+              "length": 8
+            },
+            {
+              "name": "Right insert",
+              "notation": "U R U' R' U' F' U F",
+              "start": 32,
+              "length": 8
+            }
+          ],
+          "pieces": [
+            "green-red edge at (1.5, 0.5, 1.5)",
+            "green-red edge at (1.5, -0.5, 1.5)",
+            "green-orange edge at (-1.5, 0.5, 1.5)",
+            "green-orange edge at (-1.5, -0.5, 1.5)",
+            "blue-red edge at (1.5, 0.5, -1.5)",
+            "blue-red edge at (1.5, -0.5, -1.5)",
+            "blue-orange edge at (-1.5, 0.5, -1.5)",
+            "blue-orange edge at (-1.5, -0.5, -1.5)"
+          ]
+        },
+        {
+          "id": "edge-flip-parity",
+          "name": "Edge-flip parity",
+          "goal": "If an odd number of the top Edge pairs have yellow facing up, which a 3×3 never has, flip one so the yellow cross can be made.",
+          "moves": "Rw U2 x Rw U2 Rw U2 Rw' U2 Lw U2 Rw' U2 Rw U2 Rw' U2 Rw'",
+          "notes": [],
+          "algorithms": [
+            {
+              "name": "Edge-flip parity",
+              "notation": "Rw U2 x Rw U2 Rw U2 Rw' U2 Lw U2 Rw' U2 Rw U2 Rw' U2 Rw'",
+              "start": 0,
+              "length": 18
+            }
+          ],
+          "pieces": [
+            "yellow-green edge at (-0.5, -1.5, 1.5)",
+            "yellow-green edge at (0.5, -1.5, 1.5)",
+            "yellow-red edge at (1.5, -1.5, 0.5)",
+            "yellow-red edge at (1.5, -1.5, -0.5)",
+            "yellow-blue edge at (-0.5, -1.5, -1.5)",
+            "yellow-blue edge at (0.5, -1.5, -1.5)",
+            "yellow-orange edge at (-1.5, -1.5, 0.5)",
+            "yellow-orange edge at (-1.5, -1.5, -0.5)"
+          ]
+        },
+        {
+          "id": "yellow-cross",
+          "name": "Yellow cross",
+          "goal": "Make a yellow cross on top.",
+          "moves": "U2 F R U R' U' F' F R U R' U' F'",
+          "notes": [
+            {
+              "at": 0,
+              "text": "turn the top so the yellow L is at the back and left"
+            }
+          ],
+          "algorithms": [
+            {
+              "name": "Edge flip",
+              "notation": "F R U R' U' F'",
+              "start": 1,
+              "length": 6
+            },
+            {
+              "name": "Edge flip",
+              "notation": "F R U R' U' F'",
+              "start": 7,
+              "length": 6
+            }
+          ],
+          "pieces": [
+            "yellow-green edge at (-0.5, -1.5, 1.5)",
+            "yellow-green edge at (0.5, -1.5, 1.5)",
+            "yellow-red edge at (1.5, -1.5, 0.5)",
+            "yellow-red edge at (1.5, -1.5, -0.5)",
+            "yellow-blue edge at (-0.5, -1.5, -1.5)",
+            "yellow-blue edge at (0.5, -1.5, -1.5)",
+            "yellow-orange edge at (-1.5, -1.5, 0.5)",
+            "yellow-orange edge at (-1.5, -1.5, -0.5)"
+          ]
+        },
+        {
+          "id": "yellow-face",
+          "name": "Yellow face",
+          "goal": "Twist the top corners until the whole top is yellow.",
+          "moves": "R U R' U R U2 R' U R U R' U R U2 R' U2 R U R' U R U2 R'",
+          "notes": [
+            {
+              "at": 7,
+              "text": "turn the top so the one corner with yellow on top is at front-left"
+            },
+            {
+              "at": 15,
+              "text": "turn the top so the one corner with yellow on top is at front-left"
+            }
+          ],
+          "algorithms": [
+            {
+              "name": "Sune",
+              "notation": "R U R' U R U2 R'",
+              "start": 0,
+              "length": 7
+            },
+            {
+              "name": "Sune",
+              "notation": "R U R' U R U2 R'",
+              "start": 8,
+              "length": 7
+            },
+            {
+              "name": "Sune",
+              "notation": "R U R' U R U2 R'",
+              "start": 16,
+              "length": 7
+            }
+          ],
+          "pieces": [
+            "yellow-green-red corner at (1.5, -1.5, 1.5)",
+            "yellow-green-orange corner at (-1.5, -1.5, 1.5)",
+            "yellow-blue-red corner at (1.5, -1.5, -1.5)",
+            "yellow-blue-orange corner at (-1.5, -1.5, -1.5)"
+          ]
+        },
+        {
+          "id": "yellow-corners",
+          "name": "Yellow corners",
+          "goal": "Move the top corners to their correct spots.",
+          "moves": "U y R' F R' B2 R F' R' B2 R2",
+          "notes": [
+            {
+              "at": 0,
+              "text": "turn the top so the yellow-green-orange corner is in place"
+            },
+            {
+              "at": 1,
+              "text": "rotate so the yellow-green-orange corner, which is in place, is at front-left"
+            }
+          ],
+          "algorithms": [
+            {
+              "name": "A-perm",
+              "notation": "R' F R' B2 R F' R' B2 R2",
+              "start": 2,
+              "length": 9
+            }
+          ],
+          "pieces": [
+            "yellow-green-red corner at (1.5, -1.5, 1.5)",
+            "yellow-green-orange corner at (-1.5, -1.5, 1.5)",
+            "yellow-blue-red corner at (1.5, -1.5, -1.5)",
+            "yellow-blue-orange corner at (-1.5, -1.5, -1.5)"
+          ]
+        },
+        {
+          "id": "edge-swap-parity",
+          "name": "Edge-swap parity",
+          "goal": "If the top Edge pairs need an odd number of swaps to reach their spots, which a 3×3 never does, swap two so the yellow edges can be finished.",
+          "moves": "2R2 U2 2R2 Uw2 2R2 2U2",
+          "notes": [],
+          "algorithms": [
+            {
+              "name": "Edge-swap parity",
+              "notation": "2R2 U2 2R2 Uw2 2R2 2U2",
+              "start": 0,
+              "length": 6
+            }
+          ],
+          "pieces": [
+            "yellow-green edge at (-0.5, -1.5, 1.5)",
+            "yellow-green edge at (0.5, -1.5, 1.5)",
+            "yellow-red edge at (1.5, -1.5, 0.5)",
+            "yellow-red edge at (1.5, -1.5, -0.5)",
+            "yellow-blue edge at (-0.5, -1.5, -1.5)",
+            "yellow-blue edge at (0.5, -1.5, -1.5)",
+            "yellow-orange edge at (-1.5, -1.5, 0.5)",
+            "yellow-orange edge at (-1.5, -1.5, -0.5)"
+          ]
+        },
+        {
+          "id": "yellow-edges",
+          "name": "Yellow edges",
+          "goal": "Move the top Edge pairs to their correct spots to finish the Cube.",
+          "moves": "y' R U' R U R U R U' R' U' R2 R U' R U R U R U' R' U' R2",
+          "notes": [
+            {
+              "at": 0,
+              "text": "rotate so the yellow-blue Edge pair, which is in place, is at the back"
+            }
+          ],
+          "algorithms": [
+            {
+              "name": "U-perm",
+              "notation": "R U' R U R U R U' R' U' R2",
+              "start": 1,
+              "length": 11
+            },
+            {
+              "name": "U-perm",
+              "notation": "R U' R U R U R U' R' U' R2",
+              "start": 12,
+              "length": 11
+            }
+          ],
+          "pieces": [
+            "yellow-green edge at (-0.5, -1.5, 1.5)",
+            "yellow-green edge at (0.5, -1.5, 1.5)",
+            "yellow-red edge at (1.5, -1.5, 0.5)",
+            "yellow-red edge at (1.5, -1.5, -0.5)",
+            "yellow-blue edge at (-0.5, -1.5, -1.5)",
+            "yellow-blue edge at (0.5, -1.5, -1.5)",
+            "yellow-orange edge at (-1.5, -1.5, 0.5)",
+            "yellow-orange edge at (-1.5, -1.5, -0.5)"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "type": "4x4",
+    "scramble": "D' F R Uw Fw L' Rw2 Rw Uw' B R L' F' R2 B' L B2 R' Uw2 Rw U2 D2 D' B Rw Fw' Uw Uw' D R' F Fw' Uw' R2 Uw2 L' F2 B Rw2 Rw'",
+    "moves": "D 2D2 3Dw' D' 3Rw2 3Lw E",
+    "solution": {
+      "solved": false,
+      "stages": [
+        {
+          "id": "white-center-block",
+          "name": "White center block",
+          "goal": "Build the white Center block on top.",
+          "moves": "x2 z 2R U 2R' x F 2R U 2R' x' U2 F' 2R U 2R'",
+          "notes": [
+            {
+              "at": 0,
+              "text": "rotate so the white Center block is on top and a side with a white center is in front"
+            },
+            {
+              "at": 1,
+              "text": "rotate so the white Center block is on top and a side with a white center is in front"
+            },
+            {
+              "at": 5,
+              "text": "rotate so the side opposite the white Center block is in front: its white centers go to the side on top first, then on to the block"
+            },
+            {
+              "at": 6,
+              "text": "turn the front so a white center is at its bottom-right, where the Center insert brings one up"
+            },
+            {
+              "at": 10,
+              "text": "rotate so the white Center block is on top and a side with a white center is in front"
+            },
+            {
+              "at": 11,
+              "text": "turn the top so a center that isn't white is at its back-left, where the Center insert takes one out"
+            },
+            {
+              "at": 12,
+              "text": "turn the front so a white center is at its bottom-right, where the Center insert brings one up"
+            }
+          ],
+          "algorithms": [
+            {
+              "name": "Center insert",
+              "notation": "2R U 2R'",
+              "start": 2,
+              "length": 3
+            },
+            {
+              "name": "Center insert",
+              "notation": "2R U 2R'",
+              "start": 7,
+              "length": 3
+            },
+            {
+              "name": "Center insert",
+              "notation": "2R U 2R'",
+              "start": 13,
+              "length": 3
+            }
+          ],
+          "pieces": [
+            "white center at (-0.5, 1.5, -0.5)",
+            "white center at (0.5, 1.5, -0.5)",
+            "white center at (-0.5, 1.5, 0.5)",
+            "white center at (0.5, 1.5, 0.5)"
+          ]
+        },
+        {
+          "id": "yellow-center-block",
+          "name": "Yellow center block",
+          "goal": "Build the yellow Center block on the bottom, opposite white.",
+          "moves": "x2 F2 2R U 2R' y' U 2R U 2R' y2 F 2R U 2R' x2",
+          "notes": [
+            {
+              "at": 0,
+              "text": "rotate so the yellow Center block is on top and a side with a yellow center is in front"
+            },
+            {
+              "at": 1,
+              "text": "turn the front so a yellow center is at its bottom-right, where the Center insert brings one up"
+            },
+            {
+              "at": 5,
+              "text": "rotate so a side with a yellow center is in front"
+            },
+            {
+              "at": 6,
+              "text": "turn the top so a center that isn't yellow is at its back-left, where the Center insert takes one out"
+            },
+            {
+              "at": 10,
+              "text": "rotate so a side with a yellow center is in front"
+            },
+            {
+              "at": 11,
+              "text": "turn the front so a yellow center is at its bottom-right, where the Center insert brings one up"
+            },
+            {
+              "at": 15,
+              "text": "turn the Cube over so the white Center block is on top"
+            }
+          ],
+          "algorithms": [
+            {
+              "name": "Center insert",
+              "notation": "2R U 2R'",
+              "start": 2,
+              "length": 3
+            },
+            {
+              "name": "Center insert",
+              "notation": "2R U 2R'",
+              "start": 7,
+              "length": 3
+            },
+            {
+              "name": "Center insert",
+              "notation": "2R U 2R'",
+              "start": 12,
+              "length": 3
+            }
+          ],
+          "pieces": [
+            "yellow center at (-0.5, -1.5, 0.5)",
+            "yellow center at (0.5, -1.5, 0.5)",
+            "yellow center at (-0.5, -1.5, -0.5)",
+            "yellow center at (0.5, -1.5, -0.5)"
+          ]
+        },
+        {
+          "id": "side-center-blocks",
+          "name": "Side center blocks",
+          "goal": "Build the other four Center blocks in color-scheme order: with white on top and green in front, red goes on the right.",
+          "moves": "z U F 2R U 2R' y2 U2 F2 2R U 2R' x z2 F' 2R U 2R' x F2 2R U 2R' x' U' F' 2R U 2R' x 2R U 2R' 2R U 2R' U' F' 2R U 2R'",
+          "notes": [
+            {
+              "at": 0,
+              "text": "rotate so the green Center block is on top and a side with a green center is in front"
+            },
+            {
+              "at": 1,
+              "text": "turn the top so a center that isn't green is at its back-left, where the Center insert takes one out"
+            },
+            {
+              "at": 2,
+              "text": "turn the front so a green center is at its bottom-right, where the Center insert brings one up"
+            },
+            {
+              "at": 6,
+              "text": "rotate so a side with a green center is in front"
+            },
+            {
+              "at": 7,
+              "text": "turn the top so a center that isn't green is at its back-left, where the Center insert takes one out"
+            },
+            {
+              "at": 8,
+              "text": "turn the front so a green center is at its bottom-right, where the Center insert brings one up"
+            },
+            {
+              "at": 12,
+              "text": "rotate so the red Center block is on top and a side with a red center is in front"
+            },
+            {
+              "at": 13,
+              "text": "rotate so the red Center block is on top and a side with a red center is in front"
+            },
+            {
+              "at": 14,
+              "text": "turn the front so a red center is at its bottom-right, where the Center insert brings one up"
+            },
+            {
+              "at": 18,
+              "text": "rotate so the side opposite the red Center block is in front: its red centers go to the side on top first, then on to the block"
+            },
+            {
+              "at": 19,
+              "text": "turn the front so a red center is at its bottom-right, where the Center insert brings one up"
+            },
+            {
+              "at": 23,
+              "text": "rotate so the red Center block is on top and a side with a red center is in front"
+            },
+            {
+              "at": 24,
+              "text": "turn the top so a center that isn't red is at its back-left, where the Center insert takes one out"
+            },
+            {
+              "at": 25,
+              "text": "turn the front so a red center is at its bottom-right, where the Center insert brings one up"
+            },
+            {
+              "at": 29,
+              "text": "rotate so the blue Center block is on top and a side with a blue center is in front"
+            },
+            {
+              "at": 36,
+              "text": "turn the top so a center that isn't blue is at its back-left, where the Center insert takes one out"
+            },
+            {
+              "at": 37,
+              "text": "turn the front so a blue center is at its bottom-right, where the Center insert brings one up"
+            }
+          ],
+          "algorithms": [
+            {
+              "name": "Center insert",
+              "notation": "2R U 2R'",
+              "start": 3,
+              "length": 3
+            },
+            {
+              "name": "Center insert",
+              "notation": "2R U 2R'",
+              "start": 9,
+              "length": 3
+            },
+            {
+              "name": "Center insert",
+              "notation": "2R U 2R'",
+              "start": 15,
+              "length": 3
+            },
+            {
+              "name": "Center insert",
+              "notation": "2R U 2R'",
+              "start": 20,
+              "length": 3
+            },
+            {
+              "name": "Center insert",
+              "notation": "2R U 2R'",
+              "start": 26,
+              "length": 3
+            },
+            {
+              "name": "Center insert",
+              "notation": "2R U 2R'",
+              "start": 30,
+              "length": 3
+            },
+            {
+              "name": "Center insert",
+              "notation": "2R U 2R'",
+              "start": 33,
+              "length": 3
+            },
+            {
+              "name": "Center insert",
+              "notation": "2R U 2R'",
+              "start": 38,
+              "length": 3
+            }
+          ],
+          "pieces": [
+            "red center at (1.5, 0.5, 0.5)",
+            "red center at (1.5, 0.5, -0.5)",
+            "red center at (1.5, -0.5, 0.5)",
+            "red center at (1.5, -0.5, -0.5)",
+            "green center at (-0.5, 0.5, 1.5)",
+            "green center at (0.5, 0.5, 1.5)",
+            "green center at (-0.5, -0.5, 1.5)",
+            "green center at (0.5, -0.5, 1.5)",
+            "orange center at (-1.5, 0.5, -0.5)",
+            "orange center at (-1.5, 0.5, 0.5)",
+            "orange center at (-1.5, -0.5, -0.5)",
+            "orange center at (-1.5, -0.5, 0.5)",
+            "blue center at (0.5, 0.5, -1.5)",
+            "blue center at (-0.5, 0.5, -1.5)",
+            "blue center at (0.5, -0.5, -1.5)",
+            "blue center at (-0.5, -0.5, -1.5)"
+          ]
+        },
+        {
+          "id": "edge-pairs",
+          "name": "Edge pairs",
+          "goal": "Pair up the edges, two of the same colors side by side, until two Edge pairs are left.",
+          "moves": "B' Uw R U R' F R' F' R Uw' F U' B' Uw R U R' F R' F' R Uw' R' L2 Dw R U R' F R' F' R Dw' F U2 B' Uw R U R' F R' F' R Uw' R' B2 Uw R U R' F R' F' R Uw' F Uw R U R' F R' F' R Uw' F D L' Uw' R U R' F R' F' R Uw F Uw R U R' F R' F' R Uw'",
+          "notes": [
+            {
+              "at": 0,
+              "text": "move the other yellow-red edge to back-right, level with the one at front-right"
+            },
+            {
+              "at": 1,
+              "text": "turn the top two slabs to bring the other yellow-red edge to front-right"
+            },
+            {
+              "at": 9,
+              "text": "turn the top two slabs back, which pairs the yellow-red edges at front-right"
+            },
+            {
+              "at": 10,
+              "text": "bring the white-blue and yellow-green edges, which don't match, to front-right"
+            },
+            {
+              "at": 11,
+              "text": "move the other white-blue edge to back-right, level with the one at front-right"
+            },
+            {
+              "at": 12,
+              "text": "move the other white-blue edge to back-right, level with the one at front-right"
+            },
+            {
+              "at": 13,
+              "text": "turn the top two slabs to bring the other white-blue edge to front-right"
+            },
+            {
+              "at": 21,
+              "text": "turn the top two slabs back, which pairs the white-blue edges at front-right"
+            },
+            {
+              "at": 22,
+              "text": "bring the green-orange and white-green edges, which don't match, to front-right"
+            },
+            {
+              "at": 23,
+              "text": "move the other white-green edge to front-left, level with the one at front-right"
+            },
+            {
+              "at": 24,
+              "text": "turn the bottom two slabs to bring the other white-green edge to front-right"
+            },
+            {
+              "at": 32,
+              "text": "turn the bottom two slabs back, which pairs the white-green edges at front-right"
+            },
+            {
+              "at": 33,
+              "text": "bring the blue-orange and yellow-green edges, which don't match, to front-right"
+            },
+            {
+              "at": 34,
+              "text": "move the other blue-orange edge to back-right, level with the one at front-right"
+            },
+            {
+              "at": 35,
+              "text": "move the other blue-orange edge to back-right, level with the one at front-right"
+            },
+            {
+              "at": 36,
+              "text": "turn the top two slabs to bring the other blue-orange edge to front-right"
+            },
+            {
+              "at": 44,
+              "text": "turn the top two slabs back, which pairs the blue-orange edges at front-right"
+            },
+            {
+              "at": 45,
+              "text": "bring the yellow-blue and yellow-green edges, which don't match, to front-right"
+            },
+            {
+              "at": 46,
+              "text": "move the other yellow-blue edge to back-right, level with the one at front-right"
+            },
+            {
+              "at": 47,
+              "text": "turn the top two slabs to bring the other yellow-blue edge to front-right"
+            },
+            {
+              "at": 55,
+              "text": "turn the top two slabs back, which pairs the yellow-blue edges at front-right"
+            },
+            {
+              "at": 56,
+              "text": "bring the yellow-green and green-orange edges, which don't match, to front-right"
+            },
+            {
+              "at": 57,
+              "text": "turn the top two slabs to bring the other yellow-green edge to front-right"
+            },
+            {
+              "at": 65,
+              "text": "turn the top two slabs back, which pairs the yellow-green edges at front-right"
+            },
+            {
+              "at": 66,
+              "text": "bring the white-red and green-red edges, which don't match, to front-right"
+            },
+            {
+              "at": 67,
+              "text": "move the other white-red edge to front-left, level with the one at front-right"
+            },
+            {
+              "at": 68,
+              "text": "move the other white-red edge to front-left, level with the one at front-right"
+            },
+            {
+              "at": 69,
+              "text": "turn the top two slabs to bring the other white-red edge to front-right"
+            },
+            {
+              "at": 77,
+              "text": "turn the top two slabs back, which pairs the white-red edges at front-right"
+            },
+            {
+              "at": 78,
+              "text": "bring the green-orange and blue-red edges, which don't match, to front-right"
+            },
+            {
+              "at": 79,
+              "text": "turn the top two slabs to bring the other green-orange edge to front-right"
+            },
+            {
+              "at": 87,
+              "text": "turn the top two slabs back, which pairs the green-orange edges at front-right"
+            }
+          ],
+          "algorithms": [
+            {
+              "name": "Pairing flip",
+              "notation": "R U R' F R' F' R",
+              "start": 2,
+              "length": 7
+            },
+            {
+              "name": "Pairing flip",
+              "notation": "R U R' F R' F' R",
+              "start": 14,
+              "length": 7
+            },
+            {
+              "name": "Pairing flip",
+              "notation": "R U R' F R' F' R",
+              "start": 25,
+              "length": 7
+            },
+            {
+              "name": "Pairing flip",
+              "notation": "R U R' F R' F' R",
+              "start": 37,
+              "length": 7
+            },
+            {
+              "name": "Pairing flip",
+              "notation": "R U R' F R' F' R",
+              "start": 48,
+              "length": 7
+            },
+            {
+              "name": "Pairing flip",
+              "notation": "R U R' F R' F' R",
+              "start": 58,
+              "length": 7
+            },
+            {
+              "name": "Pairing flip",
+              "notation": "R U R' F R' F' R",
+              "start": 70,
+              "length": 7
+            },
+            {
+              "name": "Pairing flip",
+              "notation": "R U R' F R' F' R",
+              "start": 80,
+              "length": 7
+            }
+          ],
+          "pieces": [
+            "white-green edge at (-0.5, 1.5, 1.5)",
+            "white-green edge at (0.5, 1.5, 1.5)",
+            "white-red edge at (1.5, 1.5, -0.5)",
+            "white-red edge at (1.5, 1.5, 0.5)",
+            "white-blue edge at (-0.5, 1.5, -1.5)",
+            "white-blue edge at (0.5, 1.5, -1.5)",
+            "white-orange edge at (-1.5, 1.5, -0.5)",
+            "white-orange edge at (-1.5, 1.5, 0.5)",
+            "yellow-green edge at (-0.5, -1.5, 1.5)",
+            "yellow-green edge at (0.5, -1.5, 1.5)",
+            "yellow-red edge at (1.5, -1.5, 0.5)",
+            "yellow-red edge at (1.5, -1.5, -0.5)",
+            "yellow-blue edge at (-0.5, -1.5, -1.5)",
+            "yellow-blue edge at (0.5, -1.5, -1.5)",
+            "yellow-orange edge at (-1.5, -1.5, 0.5)",
+            "yellow-orange edge at (-1.5, -1.5, -0.5)",
+            "green-red edge at (1.5, 0.5, 1.5)",
+            "green-red edge at (1.5, -0.5, 1.5)",
+            "green-orange edge at (-1.5, 0.5, 1.5)",
+            "green-orange edge at (-1.5, -0.5, 1.5)",
+            "blue-red edge at (1.5, 0.5, -1.5)",
+            "blue-red edge at (1.5, -0.5, -1.5)",
+            "blue-orange edge at (-1.5, 0.5, -1.5)",
+            "blue-orange edge at (-1.5, -0.5, -1.5)"
+          ]
+        },
+        {
+          "id": "last-two-edge-pairs",
+          "name": "Last two edge pairs",
+          "goal": "Pair up the last two Edge pairs together.",
+          "moves": "y' U L Dw R F' U R' F Dw'",
+          "notes": [
+            {
+              "at": 0,
+              "text": "set up the last unpaired edges at front-right and front-left, with the two green-red edges below the others"
+            },
+            {
+              "at": 1,
+              "text": "set up the last unpaired edges at front-right and front-left, with the two green-red edges below the others"
+            },
+            {
+              "at": 2,
+              "text": "set up the last unpaired edges at front-right and front-left, with the two green-red edges below the others"
+            }
+          ],
+          "algorithms": [
+            {
+              "name": "Last two edges",
+              "notation": "Dw R F' U R' F Dw'",
+              "start": 3,
+              "length": 7
+            }
+          ],
+          "pieces": [
+            "white-green edge at (-0.5, 1.5, 1.5)",
+            "white-green edge at (0.5, 1.5, 1.5)",
+            "white-red edge at (1.5, 1.5, -0.5)",
+            "white-red edge at (1.5, 1.5, 0.5)",
+            "white-blue edge at (-0.5, 1.5, -1.5)",
+            "white-blue edge at (0.5, 1.5, -1.5)",
+            "white-orange edge at (-1.5, 1.5, -0.5)",
+            "white-orange edge at (-1.5, 1.5, 0.5)",
+            "yellow-green edge at (-0.5, -1.5, 1.5)",
+            "yellow-green edge at (0.5, -1.5, 1.5)",
+            "yellow-red edge at (1.5, -1.5, 0.5)",
+            "yellow-red edge at (1.5, -1.5, -0.5)",
+            "yellow-blue edge at (-0.5, -1.5, -1.5)",
+            "yellow-blue edge at (0.5, -1.5, -1.5)",
+            "yellow-orange edge at (-1.5, -1.5, 0.5)",
+            "yellow-orange edge at (-1.5, -1.5, -0.5)",
+            "green-red edge at (1.5, 0.5, 1.5)",
+            "green-red edge at (1.5, -0.5, 1.5)",
+            "green-orange edge at (-1.5, 0.5, 1.5)",
+            "green-orange edge at (-1.5, -0.5, 1.5)",
+            "blue-red edge at (1.5, 0.5, -1.5)",
+            "blue-red edge at (1.5, -0.5, -1.5)",
+            "blue-orange edge at (-1.5, 0.5, -1.5)",
+            "blue-orange edge at (-1.5, -0.5, -1.5)"
+          ]
+        },
+        {
+          "id": "white-cross",
+          "name": "White cross",
+          "goal": "Make a white cross on top, with each Edge pair matching the Center block beside it.",
+          "moves": "x' B' D R2 U L' U' U' F U",
+          "notes": [
+            {
+              "at": 0,
+              "text": "rotate the Cube so the white Center block is on top"
+            },
+            {
+              "at": 1,
+              "text": "put the white-green Edge pair in place, white on top, next to the green Center block"
+            },
+            {
+              "at": 2,
+              "text": "move the white-orange Edge pair toward its place next to the orange Center block"
+            },
+            {
+              "at": 3,
+              "text": "put the white-orange Edge pair in place, white on top, next to the orange Center block"
+            },
+            {
+              "at": 4,
+              "text": "move the cross out of the way so the white-blue Edge pair can go in; it comes back in a moment"
+            },
+            {
+              "at": 5,
+              "text": "move the white-blue Edge pair toward its place next to the blue Center block"
+            },
+            {
+              "at": 6,
+              "text": "put the white-blue Edge pair in place next to the blue Center block, and bring back the cross"
+            },
+            {
+              "at": 7,
+              "text": "move the cross out of the way so the white-red Edge pair can go in; it comes back in a moment"
+            },
+            {
+              "at": 8,
+              "text": "move the white-red Edge pair toward its place next to the red Center block"
+            },
+            {
+              "at": 9,
+              "text": "put the white-red Edge pair in place next to the red Center block, and bring back the cross"
+            }
+          ],
+          "algorithms": [],
+          "pieces": [
+            "white-green edge at (-0.5, 1.5, 1.5)",
+            "white-green edge at (0.5, 1.5, 1.5)",
+            "white-red edge at (1.5, 1.5, -0.5)",
+            "white-red edge at (1.5, 1.5, 0.5)",
+            "white-blue edge at (-0.5, 1.5, -1.5)",
+            "white-blue edge at (0.5, 1.5, -1.5)",
+            "white-orange edge at (-1.5, 1.5, -0.5)",
+            "white-orange edge at (-1.5, 1.5, 0.5)"
+          ]
+        },
+        {
+          "id": "white-corners",
+          "name": "White corners",
+          "goal": "Fill in the white corners to finish the first layer.",
+          "moves": "y D R' D' R D y D2 R' D' R D R' D' R D R' D' R D y D R' D' R D y D2 R' D' R D R' D' R D R' D' R D R' D' R D R' D' R D",
+          "notes": [
+            {
+              "at": 0,
+              "text": "rotate so the white-green-orange corner's place is at front-right"
+            },
+            {
+              "at": 1,
+              "text": "turn the bottom so the white-green-orange corner is below its place"
+            },
+            {
+              "at": 6,
+              "text": "rotate so the white-green-red corner's place is at front-right"
+            },
+            {
+              "at": 7,
+              "text": "turn the bottom so the white-green-red corner is below its place"
+            },
+            {
+              "at": 20,
+              "text": "rotate so the white-blue-red corner's place is at front-right"
+            },
+            {
+              "at": 21,
+              "text": "turn the bottom so the white-blue-red corner is below its place"
+            },
+            {
+              "at": 26,
+              "text": "rotate so the white-blue-orange corner's place is at front-right"
+            },
+            {
+              "at": 27,
+              "text": "turn the bottom so the white-blue-orange corner is below its place"
+            }
+          ],
+          "algorithms": [
+            {
+              "name": "Corner trigger",
+              "notation": "R' D' R D",
+              "start": 2,
+              "length": 4
+            },
+            {
+              "name": "Corner trigger",
+              "notation": "R' D' R D",
+              "start": 8,
+              "length": 4
+            },
+            {
+              "name": "Corner trigger",
+              "notation": "R' D' R D",
+              "start": 12,
+              "length": 4
+            },
+            {
+              "name": "Corner trigger",
+              "notation": "R' D' R D",
+              "start": 16,
+              "length": 4
+            },
+            {
+              "name": "Corner trigger",
+              "notation": "R' D' R D",
+              "start": 22,
+              "length": 4
+            },
+            {
+              "name": "Corner trigger",
+              "notation": "R' D' R D",
+              "start": 28,
+              "length": 4
+            },
+            {
+              "name": "Corner trigger",
+              "notation": "R' D' R D",
+              "start": 32,
+              "length": 4
+            },
+            {
+              "name": "Corner trigger",
+              "notation": "R' D' R D",
+              "start": 36,
+              "length": 4
+            },
+            {
+              "name": "Corner trigger",
+              "notation": "R' D' R D",
+              "start": 40,
+              "length": 4
+            },
+            {
+              "name": "Corner trigger",
+              "notation": "R' D' R D",
+              "start": 44,
+              "length": 4
+            }
+          ],
+          "pieces": [
+            "white-green-red corner at (1.5, 1.5, 1.5)",
+            "white-green-orange corner at (-1.5, 1.5, 1.5)",
+            "white-blue-red corner at (1.5, 1.5, -1.5)",
+            "white-blue-orange corner at (-1.5, 1.5, -1.5)"
+          ]
+        },
+        {
+          "id": "middle-edges",
+          "name": "Middle layer",
+          "goal": "Rotate the Cube so white is on the bottom, then place the four middle-layer Edge pairs.",
+          "moves": "x2 y U U' L' U L U F U' F' y2 U R U' R' U' F' U F y' U' L' U L U F U' F' y U' L' U L U F U' F'",
+          "notes": [
+            {
+              "at": 0,
+              "text": "turn the Cube over so the white Center block is on the bottom"
+            },
+            {
+              "at": 1,
+              "text": "rotate so the orange Center block is in front, for the green-orange Edge pair"
+            },
+            {
+              "at": 2,
+              "text": "turn the top so the green-orange Edge pair is above the orange Center block"
+            },
+            {
+              "at": 11,
+              "text": "rotate so the red Center block is in front, for the green-red Edge pair"
+            },
+            {
+              "at": 20,
+              "text": "rotate so the blue Center block is in front, for the blue-orange Edge pair"
+            },
+            {
+              "at": 29,
+              "text": "rotate so the red Center block is in front, for the blue-red Edge pair"
+            }
+          ],
+          "algorithms": [
+            {
+              "name": "Left insert",
+              "notation": "U' L' U L U F U' F'",
+              "start": 3,
+              "length": 8
+            },
+            {
+              "name": "Right insert",
+              "notation": "U R U' R' U' F' U F",
+              "start": 12,
+              "length": 8
+            },
+            {
+              "name": "Left insert",
+              "notation": "U' L' U L U F U' F'",
+              "start": 21,
+              "length": 8
+            },
+            {
+              "name": "Left insert",
+              "notation": "U' L' U L U F U' F'",
+              "start": 30,
+              "length": 8
+            }
+          ],
+          "pieces": [
+            "green-red edge at (1.5, 0.5, 1.5)",
+            "green-red edge at (1.5, -0.5, 1.5)",
+            "green-orange edge at (-1.5, 0.5, 1.5)",
+            "green-orange edge at (-1.5, -0.5, 1.5)",
+            "blue-red edge at (1.5, 0.5, -1.5)",
+            "blue-red edge at (1.5, -0.5, -1.5)",
+            "blue-orange edge at (-1.5, 0.5, -1.5)",
+            "blue-orange edge at (-1.5, -0.5, -1.5)"
+          ]
+        },
+        {
+          "id": "edge-flip-parity",
+          "name": "Edge-flip parity",
+          "goal": "If an odd number of the top Edge pairs have yellow facing up, which a 3×3 never has, flip one so the yellow cross can be made.",
+          "moves": "",
+          "notes": [],
+          "algorithms": [],
+          "pieces": [
+            "yellow-green edge at (-0.5, -1.5, 1.5)",
+            "yellow-green edge at (0.5, -1.5, 1.5)",
+            "yellow-red edge at (1.5, -1.5, 0.5)",
+            "yellow-red edge at (1.5, -1.5, -0.5)",
+            "yellow-blue edge at (-0.5, -1.5, -1.5)",
+            "yellow-blue edge at (0.5, -1.5, -1.5)",
+            "yellow-orange edge at (-1.5, -1.5, 0.5)",
+            "yellow-orange edge at (-1.5, -1.5, -0.5)"
+          ]
+        },
+        {
+          "id": "yellow-cross",
+          "name": "Yellow cross",
+          "goal": "Make a yellow cross on top.",
+          "moves": "U F R U R' U' F' F R U R' U' F'",
+          "notes": [
+            {
+              "at": 0,
+              "text": "turn the top so the yellow L is at the back and left"
+            }
+          ],
+          "algorithms": [
+            {
+              "name": "Edge flip",
+              "notation": "F R U R' U' F'",
+              "start": 1,
+              "length": 6
+            },
+            {
+              "name": "Edge flip",
+              "notation": "F R U R' U' F'",
+              "start": 7,
+              "length": 6
+            }
+          ],
+          "pieces": [
+            "yellow-green edge at (-0.5, -1.5, 1.5)",
+            "yellow-green edge at (0.5, -1.5, 1.5)",
+            "yellow-red edge at (1.5, -1.5, 0.5)",
+            "yellow-red edge at (1.5, -1.5, -0.5)",
+            "yellow-blue edge at (-0.5, -1.5, -1.5)",
+            "yellow-blue edge at (0.5, -1.5, -1.5)",
+            "yellow-orange edge at (-1.5, -1.5, 0.5)",
+            "yellow-orange edge at (-1.5, -1.5, -0.5)"
+          ]
+        },
+        {
+          "id": "yellow-face",
+          "name": "Yellow face",
+          "goal": "Twist the top corners until the whole top is yellow.",
+          "moves": "U R U R' U R U2 R' R U R' U R U2 R' U2 R U R' U R U2 R'",
+          "notes": [
+            {
+              "at": 0,
+              "text": "turn the top so the front-left corner has yellow facing the front"
+            },
+            {
+              "at": 15,
+              "text": "turn the top so the one corner with yellow on top is at front-left"
+            }
+          ],
+          "algorithms": [
+            {
+              "name": "Sune",
+              "notation": "R U R' U R U2 R'",
+              "start": 1,
+              "length": 7
+            },
+            {
+              "name": "Sune",
+              "notation": "R U R' U R U2 R'",
+              "start": 8,
+              "length": 7
+            },
+            {
+              "name": "Sune",
+              "notation": "R U R' U R U2 R'",
+              "start": 16,
+              "length": 7
+            }
+          ],
+          "pieces": [
+            "yellow-green-red corner at (1.5, -1.5, 1.5)",
+            "yellow-green-orange corner at (-1.5, -1.5, 1.5)",
+            "yellow-blue-red corner at (1.5, -1.5, -1.5)",
+            "yellow-blue-orange corner at (-1.5, -1.5, -1.5)"
+          ]
+        },
+        {
+          "id": "yellow-corners",
+          "name": "Yellow corners",
+          "goal": "Move the top corners to their correct spots.",
+          "moves": "R' F R' B2 R F' R' B2 R2",
+          "notes": [],
+          "algorithms": [
+            {
+              "name": "A-perm",
+              "notation": "R' F R' B2 R F' R' B2 R2",
+              "start": 0,
+              "length": 9
+            }
+          ],
+          "pieces": [
+            "yellow-green-red corner at (1.5, -1.5, 1.5)",
+            "yellow-green-orange corner at (-1.5, -1.5, 1.5)",
+            "yellow-blue-red corner at (1.5, -1.5, -1.5)",
+            "yellow-blue-orange corner at (-1.5, -1.5, -1.5)"
+          ]
+        },
+        {
+          "id": "edge-swap-parity",
+          "name": "Edge-swap parity",
+          "goal": "If the top Edge pairs need an odd number of swaps to reach their spots, which a 3×3 never does, swap two so the yellow edges can be finished.",
+          "moves": "",
+          "notes": [],
+          "algorithms": [],
+          "pieces": [
+            "yellow-green edge at (-0.5, -1.5, 1.5)",
+            "yellow-green edge at (0.5, -1.5, 1.5)",
+            "yellow-red edge at (1.5, -1.5, 0.5)",
+            "yellow-red edge at (1.5, -1.5, -0.5)",
+            "yellow-blue edge at (-0.5, -1.5, -1.5)",
+            "yellow-blue edge at (0.5, -1.5, -1.5)",
+            "yellow-orange edge at (-1.5, -1.5, 0.5)",
+            "yellow-orange edge at (-1.5, -1.5, -0.5)"
+          ]
+        },
+        {
+          "id": "yellow-edges",
+          "name": "Yellow edges",
+          "goal": "Move the top Edge pairs to their correct spots to finish the Cube.",
+          "moves": "R U' R U R U R U' R' U' R2 R U' R U R U R U' R' U' R2",
+          "notes": [],
+          "algorithms": [
+            {
+              "name": "U-perm",
+              "notation": "R U' R U R U R U' R' U' R2",
+              "start": 0,
+              "length": 11
+            },
+            {
+              "name": "U-perm",
+              "notation": "R U' R U R U R U' R' U' R2",
+              "start": 11,
+              "length": 11
+            }
+          ],
+          "pieces": [
+            "yellow-green edge at (-0.5, -1.5, 1.5)",
+            "yellow-green edge at (0.5, -1.5, 1.5)",
+            "yellow-red edge at (1.5, -1.5, 0.5)",
+            "yellow-red edge at (1.5, -1.5, -0.5)",
+            "yellow-blue edge at (-0.5, -1.5, -1.5)",
+            "yellow-blue edge at (0.5, -1.5, -1.5)",
+            "yellow-orange edge at (-1.5, -1.5, 0.5)",
+            "yellow-orange edge at (-1.5, -1.5, -0.5)"
+          ]
+        }
+      ]
+    }
   }
 ]

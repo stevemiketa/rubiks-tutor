@@ -113,6 +113,22 @@ func TestItsMovesAreTheWCANamesWithSiGNsForInnerSlabs(t *testing.T) {
 	}
 }
 
+func TestAScrambleHoldsOnlyFaceTurnsAndRwUwFw(t *testing.T) {
+	// The tutor scrambles with the face Turns and the Wide Turns two slabs
+	// deep on R, U and F, and a shared Snapshot's Scramble may hold nothing
+	// else.
+	const want = "R R' R2 L L' L2 U U' U2 D D' D2 F F' F2 B B' B2 Rw Rw' Rw2 Uw Uw' Uw2 Fw Fw' Fw2"
+	var in []engine.Move
+	for _, m := range cube4x4.Puzzle().Moves() {
+		if cube4x4.InScramble(m) {
+			in = append(in, m)
+		}
+	}
+	if got := engine.FormatMoves(in); got != want {
+		t.Errorf("a Scramble may hold\n %q\nwant\n %q", got, want)
+	}
+}
+
 func TestEachLayerTurnsTheSlabsItsNameSays(t *testing.T) {
 	def := cube4x4.Definition()
 	layers := map[string]engine.Layer{}

@@ -80,8 +80,10 @@ export function TutorPage({ snapshotId, puzzle }: { snapshotId?: string; puzzle?
               key={session.puzzle}
               look={look}
               queue={tutor.queue}
-              selected={state.selected}
-              onSelect={(sticker) => tutor.select(sticker)}
+              selected={state.selection}
+              // Alt + a click grows the selection to the Sticker on a Puzzle
+              // that grows selections, and selects it as a click does on any other.
+              onSelect={(sticker, alt) => (alt ? tutor.extendSelection(sticker) : tutor.select(sticker))}
               selectable={(sticker) => controlsOf(session.puzzle).isSelectable(sticker)}
               snapRotations={(orientation) => controlsOf(session.puzzle).snapRotations(orientation)}
               onRotate={(rotations) => tutor.recordDrag(rotations)}
@@ -122,7 +124,7 @@ export function TutorPage({ snapshotId, puzzle }: { snapshotId?: string; puzzle?
             <TurnControls
               puzzle={session.puzzle}
               describeSticker={describeSticker}
-              selected={state.selected}
+              selection={state.selection}
               disabled={waiting}
               onTurn={(direction) => tutor.turn(direction)}
             />

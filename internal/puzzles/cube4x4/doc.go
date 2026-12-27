@@ -1,8 +1,9 @@
 // Package cube4x4 is the 4×4 Puzzle's module (ADR 0005). It defines the 4×4
 // on the shared engine in internal/engine, with the geometry every Cube
 // shares from internal/cube, and configures its Method, Reduction, from the
-// Stage library in internal/stage (ADR 0006). It isn't registered yet, so go
-// generate writes no JSON for it.
+// Stage library in internal/stage (ADR 0006). It is registered third, after
+// the 3×3 and the 2×2, and go generate writes its definition as JSON for its
+// web module in web/src/puzzles/4x4.
 //
 // # Stickers
 //

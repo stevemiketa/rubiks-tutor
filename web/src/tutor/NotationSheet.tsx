@@ -62,15 +62,19 @@ export function Terms({ rows }: { rows: readonly (readonly [string, string])[] }
  * tutor, which is the same for every Puzzle. firstSelection says which
  * Sticker the first W, A, S or D press selects, such as "the front face’s
  * center", and rotations names the Moves Shift and the arrows make, which
- * are the Puzzle's own. README.md's key table says the same, so change them
+ * are the Puzzle's own. grows says the Puzzle grows selections with Alt
+ * (Controls.growSelection), and names a Move a grown selection can make,
+ * such as "Rw". README.md's key table says the same, so change them
  * together.
  */
 export function Keys({
   firstSelection,
   rotations,
+  grows,
 }: {
   firstSelection: string
   rotations: { readonly left: string; readonly right: string; readonly up: string; readonly down: string }
+  grows?: { readonly example: string }
 }) {
   return (
     <>
@@ -81,7 +85,20 @@ export function Keys({
           Select a Sticker without a mouse: the first press selects {firstSelection}, and then each moves the
           selection up, left, down or right, across the front, top and right faces.
         </Key>
-        <Key keys="Esc">Clear the selection.</Key>
+        {grows && (
+          <>
+            <Key keys="Alt + W A S D">
+              Grow the selection by a row or column that way, up to three of each (⌥ Option on a Mac). The arrows then
+              turn every slab it covers at once, as one Move, such as <N>{grows.example}</N>.
+            </Key>
+            <Key keys="Alt + click">
+              Grow the selection to the clicked Sticker, on the same face, up to three rows and columns.
+            </Key>
+          </>
+        )}
+        <Key keys="Esc">
+          {grows ? 'Shrink a grown selection back to one Sticker, or clear it.' : 'Clear the selection.'}
+        </Key>
         <Key keys="Shift + ← →">
           Rotate the Cube left (<N>{rotations.left}</N>) or right (<N>{rotations.right}</N>).
         </Key>

@@ -11,6 +11,7 @@ export {
   type KeyPress,
   type Orientation,
   type RotationDirection,
+  type Selection,
 } from './controls.ts'
 export { MoveQueue, QUARTER_TURN_MS, moveDuration, type QueuedMove } from './moveQueue.ts'
 export { SCRAMBLE_MS, type ScrambleRules } from './scramble.ts'

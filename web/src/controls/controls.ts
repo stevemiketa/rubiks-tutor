@@ -48,6 +48,13 @@ const SPIN: Readonly<Record<RotationDirection, Vec3>> = {
 }
 
 /**
+ * The Stickers the arrows turn the Layers through: the Sticker selected
+ * first, and then any more a Puzzle that grows selections has added to it
+ * (see Controls.growSelection). Most Puzzles' selections are one Sticker.
+ */
+export type Selection = readonly number[]
+
+/**
  * What the tutor's controls do for one Puzzle seen from one camera. A
  * Sticker is its index in the Puzzle's definition.
  */
@@ -55,12 +62,13 @@ export interface Controls {
   /** Whether the learner can select a Sticker: by default, whether it faces the camera. */
   isSelectable(sticker: number): boolean
   /**
-   * The Turn an arrow makes for the selected Sticker: by default, the Turn
-   * of a Layer through the Sticker that moves it most nearly the way the
-   * arrow points on screen. Throws a RangeError for a Sticker that isn't
+   * The Turn an arrow makes for the selected Sticker, or for a selection of
+   * several: by default, the Turn of a Layer through every selected Sticker
+   * that moves the first most nearly the way the arrow points on screen.
+   * Throws a RangeError for an empty selection, or a Sticker that isn't
    * selectable.
    */
-  turnFor(sticker: number, direction: Direction): Move
+  turnFor(selected: number | Selection, direction: Direction): Move
   /**
    * The Sticker a selection key moves the selection to. By default it is
    * the nearest selectable Sticker that way on screen, judged as if looking
@@ -84,6 +92,19 @@ export interface Controls {
    * none if that is where it started.
    */
   snapRotations(orientation: Orientation): Move[]
+  /**
+   * The selection Alt + a selection key grows to, for a Puzzle whose arrows
+   * can turn several slabs at once: by a row or column of Stickers that way.
+   * It is the selection unchanged where it can't grow that way. By default
+   * there is none, and then Alt does nothing.
+   */
+  readonly growSelection?: (selection: Selection, direction: Direction) => Selection
+  /**
+   * The selection Alt + a click on a selectable Sticker extends it to, for a
+   * Puzzle that grows selections (see growSelection). By default there is
+   * none, and then Alt + a click selects the Sticker as a click does.
+   */
+  readonly extendSelection?: (selection: Selection, sticker: number) => Selection
 }
 
 /**
@@ -156,15 +177,19 @@ export function controlsFor(puzzle: Puzzle, camera: Camera, overrides?: ControlO
       return view.faces(vec(position), vec(normal))
     },
 
-    turnFor(s, direction) {
-      const sticker = selectable(s)
+    turnFor(selected, direction) {
+      const all = typeof selected === 'number' ? [selected] : selected
+      const s = all[0]
+      const [sticker] = all.map(selectable)
+      if (s === undefined || sticker === undefined) throw new RangeError('no Sticker is selected')
+      const through = all.map((other) => pieceOf.get(other) ?? -1)
       const position = vec(sticker.position)
       const normal = vec(sticker.normal)
-      // The arrow, carried onto the Sticker's face.
+      // The arrow, carried onto the first Sticker's face.
       const way = view.onSurface(position, normal, ON_SCREEN[direction])
       let best: { move: Move; likeness: number } | undefined
       for (const layer of layers) {
-        if (!layer.pieces.includes(pieceOf.get(s) ?? -1)) continue
+        if (!through.every((p) => layer.pieces.includes(p))) continue
         const axis = vec(layer.axis)
         // A Turn about the axis the Sticker faces along only spins it round
         // on its own face, so it never counts.

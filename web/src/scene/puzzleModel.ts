@@ -1,5 +1,5 @@
 // A Puzzle as three.js objects: its Pieces with their Stickers, a group that
-// turns one Layer, and the selection marker. It draws a State and poses one
+// turns one Layer, and the selection markers. It draws a State and poses one
 // Move at a time; PuzzleView decides which Move and how far. It knows no
 // Puzzle: what to draw comes from the Puzzle's web module (a Look), and what
 // turns, about which axis, from the Puzzle's definition (ADR 0005, "Views").
@@ -39,8 +39,10 @@ export function turnOf(move: Move): { axis: THREE.Vector3; angle: number } {
 }
 
 // The colors a Piece has, whichever way round, as a key: the same for the
-// Piece wherever it is, and different for every other Piece of a Puzzle
-// whose Pieces all differ in color.
+// Piece wherever it is. Pieces with the same colors share a key, so
+// highlighting one lights them all, which is deliberate: on a 4×4, the two
+// edges of an Edge pair or the four centers of a Center block, which a
+// Reduction Stage builds together.
 const colorsKey = (stickers: readonly number[], colors: readonly number[]): string =>
   stickers
     .map((s) => colors[s] ?? -1)
@@ -65,7 +67,10 @@ export class PuzzleModel extends THREE.Group {
   // Each Sticker's mesh, and the place of the Piece it is on, by Sticker index.
   readonly #stickers: THREE.Mesh[] = []
   readonly #placeOf: number[] = []
-  readonly #marker: THREE.Mesh
+  // A marker for each selected Sticker, made as a selection first needs it,
+  // and the paint they share.
+  readonly #markers: THREE.Mesh[] = []
+  readonly #markerPaint: THREE.Material
   // The paint of each of the definition's colors, plain and dimmed.
   readonly #paints: readonly THREE.Material[]
   readonly #dimPaints: readonly THREE.MeshStandardMaterial[]
@@ -117,18 +122,28 @@ export class PuzzleModel extends THREE.Group {
       this.#stickers.push(mesh)
     })
 
-    const markerPaint = new THREE.MeshBasicMaterial({ color: MARKER_COLOR })
-    this.#marker = new THREE.Mesh(shapes.stickers[0]?.marker, markerPaint)
-    this.#marker.visible = false
-    // Clicks go through the marker to the Sticker under it.
-    this.#marker.raycast = () => {}
+    this.#markerPaint = new THREE.MeshBasicMaterial({ color: MARKER_COLOR })
 
-    this.add(this.#pieces, this.#layer, this.#marker)
+    this.add(this.#pieces, this.#layer)
+    this.#marker(0)
     const geometries = new Set([
       ...shapes.pieces.map((shape) => shape.body),
       ...shapes.stickers.flatMap((shape) => [shape.surface, shape.marker]),
     ])
-    this.#disposables.push(...geometries, plastic, markerPaint, ...this.#paints, ...this.#dimPaints)
+    this.#disposables.push(...geometries, plastic, this.#markerPaint, ...this.#paints, ...this.#dimPaints)
+  }
+
+  // The i-th selection marker, made hidden if there isn't one yet.
+  #marker(i: number): THREE.Mesh {
+    while (this.#markers.length <= i) {
+      const marker = new THREE.Mesh(this.#shapes.stickers[0]?.marker, this.#markerPaint)
+      marker.visible = false
+      // Clicks go through the marker to the Sticker under it.
+      marker.raycast = () => {}
+      this.#markers.push(marker)
+      this.add(marker)
+    }
+    return this.#markers[i] as THREE.Mesh
   }
 
   /** The Sticker a pointer hit, if it hit one. */
@@ -149,8 +164,9 @@ export class PuzzleModel extends THREE.Group {
   /**
    * Highlights some Pieces, by name, and dims all the others; undefined
    * highlights none and dims none. A Piece is found by its colors wherever
-   * it is, so the highlight follows it through every Move. Mid-Move, the
-   * Pieces turning keep it as they turn.
+   * it is, so the highlight follows it through every Move, and it lights
+   * every Piece with the same colors too. Mid-Move, the Pieces turning keep
+   * it as they turn.
    */
   highlight(pieces: readonly string[] | undefined): void {
     const { definition, solved } = this.#puzzle
@@ -186,19 +202,26 @@ export class PuzzleModel extends THREE.Group {
     })
   }
 
-  /** Marks a Sticker's position as selected, or clears the marker. */
-  select(sticker: number | undefined): void {
-    this.#marker.visible = sticker !== undefined
-    if (sticker === undefined) return
-    const shape = this.#shapes.stickers[sticker]
-    const piece = this.#shapes.pieces[this.#placeOf[sticker] ?? -1]
-    if (shape === undefined || piece === undefined) throw new RangeError(`scene: no Sticker ${sticker}`)
-    // The marker sits on the Sticker wherever its Piece is drawn and however
-    // much it is scaled.
-    this.#marker.geometry = shape.marker
-    this.#marker.scale.setScalar(piece.scale)
-    this.#marker.position.copy(toVector(piece.position)).addScaledVector(toVector(shape.markerPosition), piece.scale)
-    this.#marker.quaternion.setFromUnitVectors(FACING, toVector(shape.normal))
+  /**
+   * Marks the selected Sticker's position, or every Sticker's of a
+   * selection of several; undefined, or none, clears the markers.
+   */
+  select(selected: number | readonly number[] | undefined): void {
+    const stickers = selected === undefined ? [] : typeof selected === 'number' ? [selected] : selected
+    stickers.forEach((sticker, i) => {
+      const shape = this.#shapes.stickers[sticker]
+      const piece = this.#shapes.pieces[this.#placeOf[sticker] ?? -1]
+      if (shape === undefined || piece === undefined) throw new RangeError(`scene: no Sticker ${sticker}`)
+      // The marker sits on the Sticker wherever its Piece is drawn and however
+      // much it is scaled.
+      const marker = this.#marker(i)
+      marker.visible = true
+      marker.geometry = shape.marker
+      marker.scale.setScalar(piece.scale)
+      marker.position.copy(toVector(piece.position)).addScaledVector(toVector(shape.markerPosition), piece.scale)
+      marker.quaternion.setFromUnitVectors(FACING, toVector(shape.normal))
+    })
+    for (const marker of this.#markers.slice(stickers.length)) marker.visible = false
   }
 
   /**
