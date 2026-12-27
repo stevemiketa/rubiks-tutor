@@ -270,6 +270,24 @@ func (c *Cube) algorithm(id, name, notation string) Algorithm {
 	return Algorithm{Name: name, Moves: c.needs(id, notation)}
 }
 
+// moved returns where moves take each Sticker's Piece: the Piece at Sticker
+// s ends up at Sticker moved(moves)[s]. A component reads what its
+// Algorithms do from it, rather than from where their Pieces are.
+func moved(moves []engine.Move) []int {
+	var to []int
+	for _, m := range moves {
+		perm := m.Perm()
+		if to == nil {
+			to = perm
+			continue
+		}
+		for s := range to {
+			to[s] = perm[to[s]]
+		}
+	}
+	return to
+}
+
 // turning gives, for each face, the Puzzle rotations that turn it where it
 // says: none, or one of x, x', x2, z, z'.
 type turning struct {
