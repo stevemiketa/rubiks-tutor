@@ -13,23 +13,15 @@ import (
 // size is the number of Stickers along each edge of a face.
 const size = 4
 
-// layer is one of the 4×4's Layers: its axis, clockwise as seen looking at
-// the face it points out of, and the depths of the slabs it turns along that
-// axis, counted in from that face as internal/cube counts them: 1 for the
-// face's own slab, 2 for the Inner slab next to it, and 3 for the Inner slab
-// next to the opposite face.
-type layer struct {
-	name   string
-	axis   engine.Vec
-	depths []int
-}
-
 // layers lists the Layers face Turns first, then Inner slabs alone, Wide
-// Turns two and three slabs deep, and both Inner slabs together. Every kind
-// of Layer is on all six faces, as the engine needs every Move to still be a
-// Move after any Puzzle rotation (ADR 0007).
-var layers = func() []layer {
-	var ls []layer
+// Turns two and three slabs deep, and both Inner slabs together. Each turns
+// the slabs at its depths, counted in from its face as internal/cube counts
+// them: 1 for the face's own slab, 2 for the Inner slab next to it, and 3
+// for the Inner slab next to the opposite face. Every kind of Layer is on
+// all six faces, as the engine needs every Move to still be a Move after any
+// Puzzle rotation (ADR 0007).
+var layers = func() []cube.Layer {
+	var ls []cube.Layer
 	for _, kind := range []struct {
 		prefix, suffix string
 		depths         []int
@@ -37,12 +29,12 @@ var layers = func() []layer {
 		{"", "", []int{1}}, {"2", "", []int{2}}, {"", "w", []int{1, 2}}, {"3", "w", []int{1, 2, 3}},
 	} {
 		for _, face := range []string{"R", "L", "U", "D", "F", "B"} {
-			ls = append(ls, layer{kind.prefix + face + kind.suffix, cube.FaceNamed(face).Normal, kind.depths})
+			ls = append(ls, cube.Layer{Name: kind.prefix + face + kind.suffix, Axis: cube.FaceNamed(face).Normal, Depths: kind.depths})
 		}
 	}
 	// M turns as L does, E as D and S as F, as on the 3×3.
 	for _, middle := range []struct{ name, turnsAs string }{{"M", "L"}, {"E", "D"}, {"S", "F"}} {
-		ls = append(ls, layer{middle.name, cube.FaceNamed(middle.turnsAs).Normal, []int{2, 3}})
+		ls = append(ls, cube.Layer{Name: middle.name, Axis: cube.FaceNamed(middle.turnsAs).Normal, Depths: []int{2, 3}})
 	}
 	return ls
 }()
@@ -83,22 +75,7 @@ func Definition() engine.Definition {
 	for _, names := range pieceFaces {
 		def.Pieces = append(def.Pieces, piecesTouching(def, names)...)
 	}
-	for _, l := range layers {
-		el := engine.Layer{Name: l.name, Axis: l.axis, Pieces: cube.LayerPieces(size, def.Pieces, l.axis, l.depths...)}
-		for _, a := range cube.Amounts() {
-			el.Angles = append(el.Angles, a.Angle)
-			def.Moves = append(def.Moves, engine.MoveDef{Name: l.name + a.Suffix, Layer: l.name, Angle: a.Angle})
-		}
-		def.Layers = append(def.Layers, el)
-	}
-	for _, r := range cube.Rotations() {
-		rotation := engine.Rotation{Name: r.Name, Axis: r.Axis}
-		for _, a := range cube.Amounts() {
-			rotation.Angles = append(rotation.Angles, a.Angle)
-			def.Moves = append(def.Moves, engine.MoveDef{Name: r.Name + a.Suffix, Rotation: r.Name, Angle: a.Angle})
-		}
-		def.Rotations = append(def.Rotations, rotation)
-	}
+	cube.AddMoves(&def, size, layers)
 	return def
 }
 

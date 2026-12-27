@@ -11,15 +11,16 @@ import (
 // layers gives each Layer's axis, clockwise as seen looking at its face, and
 // the depth of its slab along that axis, counted in from that face as
 // internal/cube counts it: 1 for an outer Layer, 2 for a middle one.
-var layers = []struct {
-	name  string
-	axis  engine.Vec
-	depth int
-}{
-	{"R", engine.Vec{1, 0, 0}, 1}, {"L", engine.Vec{-1, 0, 0}, 1},
-	{"U", engine.Vec{0, 1, 0}, 1}, {"D", engine.Vec{0, -1, 0}, 1},
-	{"F", engine.Vec{0, 0, 1}, 1}, {"B", engine.Vec{0, 0, -1}, 1},
-	{"M", engine.Vec{-1, 0, 0}, 2}, {"E", engine.Vec{0, -1, 0}, 2}, {"S", engine.Vec{0, 0, 1}, 2},
+var layers = []cube.Layer{
+	{Name: "R", Axis: engine.Vec{1, 0, 0}, Depths: []int{1}},
+	{Name: "L", Axis: engine.Vec{-1, 0, 0}, Depths: []int{1}},
+	{Name: "U", Axis: engine.Vec{0, 1, 0}, Depths: []int{1}},
+	{Name: "D", Axis: engine.Vec{0, -1, 0}, Depths: []int{1}},
+	{Name: "F", Axis: engine.Vec{0, 0, 1}, Depths: []int{1}},
+	{Name: "B", Axis: engine.Vec{0, 0, -1}, Depths: []int{1}},
+	{Name: "M", Axis: engine.Vec{-1, 0, 0}, Depths: []int{2}},
+	{Name: "E", Axis: engine.Vec{0, -1, 0}, Depths: []int{2}},
+	{Name: "S", Axis: engine.Vec{0, 0, 1}, Depths: []int{2}},
 }
 
 // pieceFaces lists the Pieces by the faces they touch: the centers, the
@@ -58,22 +59,7 @@ func Definition() engine.Definition {
 	for _, name := range pieceFaces {
 		def.Pieces = append(def.Pieces, pieceTouching(def, name))
 	}
-	for _, l := range layers {
-		layer := engine.Layer{Name: l.name, Axis: l.axis, Pieces: cube.LayerPieces(3, def.Pieces, l.axis, l.depth)}
-		for _, a := range cube.Amounts() {
-			layer.Angles = append(layer.Angles, a.Angle)
-			def.Moves = append(def.Moves, engine.MoveDef{Name: l.name + a.Suffix, Layer: l.name, Angle: a.Angle})
-		}
-		def.Layers = append(def.Layers, layer)
-	}
-	for _, r := range cube.Rotations() {
-		rotation := engine.Rotation{Name: r.Name, Axis: r.Axis}
-		for _, a := range cube.Amounts() {
-			rotation.Angles = append(rotation.Angles, a.Angle)
-			def.Moves = append(def.Moves, engine.MoveDef{Name: r.Name + a.Suffix, Rotation: r.Name, Angle: a.Angle})
-		}
-		def.Rotations = append(def.Rotations, rotation)
-	}
+	cube.AddMoves(&def, 3, layers)
 	return def
 }
 

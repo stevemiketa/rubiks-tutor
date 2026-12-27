@@ -123,6 +123,39 @@ type Amount struct {
 // order a Cube lists its Moves.
 func Amounts() []Amount { return []Amount{{90, ""}, {-90, "'"}, {180, "2"}} }
 
+// Layer is one of a Cube's Layers, as its module lists them: its name, its
+// axis, clockwise as seen looking at the face it points out of, and the
+// depths of the slabs it turns along that axis, counted in from that face as
+// LayerPieces counts them.
+type Layer struct {
+	Name   string
+	Axis   engine.Vec
+	Depths []int
+}
+
+// AddMoves adds layers to def, a Cube of size n whose Pieces it already
+// lists, then the Puzzle rotations, and a Move for every Amount of each, in
+// the order a Cube lists its Moves: Layer by Layer, then rotation by
+// rotation, each clockwise, counterclockwise, then by a half Turn.
+func AddMoves(def *engine.Definition, n int, layers []Layer) {
+	for _, l := range layers {
+		layer := engine.Layer{Name: l.Name, Axis: l.Axis, Pieces: LayerPieces(n, def.Pieces, l.Axis, l.Depths...)}
+		for _, a := range Amounts() {
+			layer.Angles = append(layer.Angles, a.Angle)
+			def.Moves = append(def.Moves, engine.MoveDef{Name: l.Name + a.Suffix, Layer: l.Name, Angle: a.Angle})
+		}
+		def.Layers = append(def.Layers, layer)
+	}
+	for _, r := range Rotations() {
+		rotation := engine.Rotation{Name: r.Name, Axis: r.Axis}
+		for _, a := range Amounts() {
+			rotation.Angles = append(rotation.Angles, a.Angle)
+			def.Moves = append(def.Moves, engine.MoveDef{Name: r.Name + a.Suffix, Rotation: r.Name, Angle: a.Angle})
+		}
+		def.Rotations = append(def.Rotations, rotation)
+	}
+}
+
 // Stickers returns every Sticker of a Cube of size n, in its place on the
 // solved Cube, in index order: face by face, then row by row.
 func Stickers(n int) []engine.Sticker {

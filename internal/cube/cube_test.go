@@ -1,6 +1,7 @@
 package cube_test
 
 import (
+	"reflect"
 	"slices"
 	"testing"
 
@@ -100,6 +101,47 @@ func TestAStickerLiesHalfAUnitOutFromItsPiece(t *testing.T) {
 		if got := cube.StickerPosition(tc.n, cube.FaceNamed(tc.face), tc.row, tc.col); got != tc.want {
 			t.Errorf("size %d, %s row %d column %d: Sticker at %v; want %v", tc.n, tc.face, tc.row, tc.col, got, tc.want)
 		}
+	}
+}
+
+func TestAddMovesGivesEachLayerAndPuzzleRotationAMoveForEveryAmount(t *testing.T) {
+	// A Cube of size 4's top front row of Pieces, left to right.
+	def := engine.Definition{Pieces: []engine.Piece{
+		{Position: engine.Vec{-1.5, 1.5, 1.5}}, {Position: engine.Vec{-0.5, 1.5, 1.5}},
+		{Position: engine.Vec{0.5, 1.5, 1.5}}, {Position: engine.Vec{1.5, 1.5, 1.5}},
+	}}
+	cube.AddMoves(&def, 4, []cube.Layer{
+		{Name: "R", Axis: engine.Vec{1, 0, 0}, Depths: []int{1}},
+		{Name: "Lw", Axis: engine.Vec{-1, 0, 0}, Depths: []int{1, 2}},
+	})
+
+	wantLayers := []engine.Layer{
+		{Name: "R", Axis: engine.Vec{1, 0, 0}, Angles: []int{90, -90, 180}, Pieces: []int{3}},
+		{Name: "Lw", Axis: engine.Vec{-1, 0, 0}, Angles: []int{90, -90, 180}, Pieces: []int{0, 1}},
+	}
+	if !reflect.DeepEqual(def.Layers, wantLayers) {
+		t.Errorf("Layers %+v; want %+v", def.Layers, wantLayers)
+	}
+	wantRotations := []engine.Rotation{
+		{Name: "x", Axis: engine.Vec{1, 0, 0}, Angles: []int{90, -90, 180}},
+		{Name: "y", Axis: engine.Vec{0, 1, 0}, Angles: []int{90, -90, 180}},
+		{Name: "z", Axis: engine.Vec{0, 0, 1}, Angles: []int{90, -90, 180}},
+	}
+	if !reflect.DeepEqual(def.Rotations, wantRotations) {
+		t.Errorf("Puzzle rotations %+v; want %+v", def.Rotations, wantRotations)
+	}
+	var names []string
+	for _, m := range def.Moves {
+		names = append(names, m.Name)
+	}
+	if want := []string{"R", "R'", "R2", "Lw", "Lw'", "Lw2", "x", "x'", "x2", "y", "y'", "y2", "z", "z'", "z2"}; !slices.Equal(names, want) {
+		t.Errorf("Moves %q; want %q", names, want)
+	}
+	if got, want := def.Moves[4], (engine.MoveDef{Name: "Lw'", Layer: "Lw", Angle: -90}); got != want {
+		t.Errorf("Lw' is %+v; want %+v", got, want)
+	}
+	if got, want := def.Moves[14], (engine.MoveDef{Name: "z2", Rotation: "z", Angle: 180}); got != want {
+		t.Errorf("z2 is %+v; want %+v", got, want)
 	}
 }
 
