@@ -49,7 +49,8 @@ export interface TutorState {
   /**
    * The selected Sticker, by its index in the Puzzle's definition: a
    * position on screen, which stays put through Turns and Puzzle rotations.
-   * In a grown selection, it is the Sticker selected first.
+   * It is the first of selection, so in a grown selection it is the Sticker
+   * selected first.
    */
   readonly selected: number | undefined
   /**
@@ -118,7 +119,7 @@ export class Tutor {
   /** A Tutor showing a Session as it is, with nothing to animate. */
   constructor(session: Session = Session.start(), options: TutorOptions = {}) {
     this.queue = new MoveQueue(session.state)
-    this.#state = {
+    this.#state = withSelected({
       session,
       ...NOTHING_SELECTED,
       hint: undefined,
@@ -128,7 +129,7 @@ export class Tutor {
       snapshotId: session.snapshotId,
       opening: undefined,
       sharing: undefined,
-    }
+    })
     this.#options = options
     // Once the scene has shown everything queued, the Scramble is over, and
     // Playback asks for its next Move.
@@ -269,7 +270,7 @@ export class Tutor {
    */
   select(sticker: number): void {
     if (!controlsOf(this.#state.session.puzzle).isSelectable(sticker)) return
-    this.#update({ selected: sticker, selection: [sticker], hint: undefined })
+    this.#update({ selection: [sticker], hint: undefined })
   }
 
   /**
@@ -586,7 +587,7 @@ export class Tutor {
   // the scene will show once its queue drains always agree. The Session
   // changes first: showing a Move at once notifies the queue's listeners, and
   // they must see the Session it belongs to.
-  #change(session: Session, move: Move, changes: Partial<TutorState> = {}, durationMs?: number): void {
+  #change(session: Session, move: Move, changes: TutorChanges = {}, durationMs?: number): void {
     this.#update({ ...changes, session })
     this.#show(move, durationMs)
   }
@@ -634,19 +635,18 @@ export class Tutor {
 
   // The selection, for a Session of a Puzzle: kept for the same Puzzle, and
   // dropped for another, whose Stickers are other Stickers.
-  #selectionFor(puzzle: PuzzleId): Pick<TutorState, 'selected' | 'selection'> {
-    const { selected, selection } = this.#state
-    return puzzle === this.#state.session.puzzle ? { selected, selection } : NOTHING_SELECTED
+  #selectionFor(puzzle: PuzzleId): Pick<TutorState, 'selection'> {
+    const { session, selection } = this.#state
+    return puzzle === session.puzzle ? { selection } : NOTHING_SELECTED
   }
 
   // Selects these Stickers, the first the selected one, as the Puzzle's
   // controls grew or extended the selection.
   #select(selection: Selection): void {
-    const [selected] = selection
-    if (selected === undefined) return
+    if (selection.length === 0) return
     const { selection: before } = this.#state
     if (selection.length === before.length && selection.every((s, i) => s === before[i])) return
-    this.#update({ selected, selection, hint: undefined })
+    this.#update({ selection, hint: undefined })
   }
 
   #client(): SnapshotClient {
@@ -657,9 +657,9 @@ export class Tutor {
   // anything else hears of it, and the Snapshot the address bar shows
   // becomes the one the Session is a copy of, if any, unless the change
   // names one (a share link being opened).
-  #update(changes: Partial<TutorState>): void {
+  #update(changes: TutorChanges): void {
     const before = this.#state
-    this.#state = { ...before, ...changes }
+    this.#state = withSelected({ ...before, ...changes })
     const { session } = this.#state
     if (session !== before.session) {
       if (!('snapshotId' in changes)) this.#state = { ...this.#state, snapshotId: session.snapshotId }
@@ -669,7 +669,15 @@ export class Tutor {
   }
 }
 
-const NOTHING_SELECTED: Pick<TutorState, 'selected' | 'selection'> = { selected: undefined, selection: [] }
+/** A change to a TutorState. Its selected Sticker follows from its selection. */
+type TutorChanges = Partial<Omit<TutorState, 'selected'>>
+
+const NOTHING_SELECTED: Pick<TutorState, 'selection'> = { selection: [] }
+
+// A TutorState with its selected Sticker read off its selection.
+function withSelected(state: Omit<TutorState, 'selected'>): TutorState {
+  return { ...state, selected: state.selection[0] }
+}
 
 /** How a Solve that rejected with error went: see SolveStatus. */
 function failedSolveStatus(error: unknown): SolveStatus {

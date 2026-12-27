@@ -54,6 +54,11 @@ const SPIN: Readonly<Record<RotationDirection, Vec3>> = {
  */
 export type Selection = readonly number[]
 
+/** The selection of one selected Sticker, or a selection as it is. */
+export function selectionOf(selected: number | Selection): Selection {
+  return typeof selected === 'number' ? [selected] : selected
+}
+
 /**
  * What the tutor's controls do for one Puzzle seen from one camera. A
  * Sticker is its index in the Puzzle's definition.
@@ -178,7 +183,7 @@ export function controlsFor(puzzle: Puzzle, camera: Camera, overrides?: ControlO
     },
 
     turnFor(selected, direction) {
-      const all = typeof selected === 'number' ? [selected] : selected
+      const all = selectionOf(selected)
       const s = all[0]
       const [sticker] = all.map(selectable)
       if (s === undefined || sticker === undefined) throw new RangeError('no Sticker is selected')

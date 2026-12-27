@@ -18,7 +18,7 @@ export function TurnControls({
   describeSticker: (sticker: number) => string
   /**
    * The selected Stickers, by their index in the Puzzle's definition: one,
-   * or a block of them that Alt has grown it to, or none.
+   * or a rectangle of them that Alt has grown it to, or none.
    */
   selection: Selection
   /** Whether Turns must wait, as they do while the Scramble plays. */
@@ -54,7 +54,7 @@ export function TurnControls({
   )
 }
 
-// What is selected, for people: one Sticker, or a block of them by its
+// What is selected, for people: one Sticker, or a rectangle of them by its
 // corners, the first and last in the definition's order, which are its
 // top-left and bottom-right as the camera shows a face.
 function selected(selection: Selection, describeSticker: (sticker: number) => string): string {

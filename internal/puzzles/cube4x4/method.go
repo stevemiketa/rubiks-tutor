@@ -22,7 +22,7 @@ var method = stage.Method{
 	stageCube.LastTwoEdgePairs("Last two edge pairs", "Pair up the last two Edge pairs together."),
 	stageCube.WhiteCross("White cross", "Make a white cross on top, with each Edge pair matching the Center block beside it."),
 	stageCube.WhiteCorners("White corners", "Fill in the white corners to finish the first layer."),
-	stageCube.MiddleEdges("Middle layer", "Rotate the Cube so white is on the bottom, then place the four middle-layer Edge pairs."),
+	stageCube.MiddleEdges("Middle edges", "Rotate the Cube so white is on the bottom, then place the four middle-layer Edge pairs."),
 	stageCube.EdgeFlipParity("Edge-flip parity",
 		"If an odd number of the top Edge pairs have yellow facing up, which a 3×3 never has, flip one so the yellow cross can be made."),
 	stageCube.YellowCross("Yellow cross", "Make a yellow cross on top."),

@@ -1,18 +1,10 @@
 // How the tutor names the 4×4's Stickers for people (ADR 0005, "Views"),
 // such as "front face, row 2, column 3". With four Stickers to a row, a row
 // and column number say where one is more plainly than words would.
+import { FACE_NAMES } from '../../cube/faces.ts'
 import { PUZZLE } from './puzzle.ts'
 
 const { stickers } = PUZZLE.definition
-
-const FACE_NAMES: Readonly<Record<string, string>> = {
-  U: 'top',
-  R: 'right',
-  F: 'front',
-  D: 'bottom',
-  L: 'left',
-  B: 'back',
-}
 
 /**
  * Names a Sticker's position for people, such as "front face, row 2, column

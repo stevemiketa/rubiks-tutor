@@ -9,11 +9,11 @@
 //
 // Space has x toward R, y toward U and z toward F, with the Cube's center at
 // the origin. The faces are U R F D L B, in the order a Cube lists its
-// Stickers, and each is read row by row as laid out in the standard Kociemba
-// facelet net: the side faces are seen from outside with U at the top edge,
-// U is seen from above with B at its top edge, and D is seen from below with
-// F at its top edge. On a Cube of size N, the Sticker in row r and column c
-// of face f is indexed f·N² + r·N + c.
+// Stickers, and each is read row by row as laid out in the standard net
+// Kociemba's solver reads: the side faces are seen from outside with U at
+// the top edge, U is seen from above with B at its top edge, and D is seen
+// from below with F at its top edge. On a Cube of size N, the Sticker in row
+// r and column c of face f is indexed f·N² + r·N + c.
 //
 // With h = (N−1)/2, the Piece under that Sticker sits at h·normal +
 // (c−h)·right + (r−h)·down, where right and down are the directions the
@@ -84,6 +84,23 @@ func FaceNamed(name string) Face {
 	panic("cube: no face " + name)
 }
 
+// Kind is a kind of Piece, by how many faces it touches: Kind(n) is the kind
+// of a Piece with a Sticker on n faces.
+type Kind int
+
+// The kinds of Piece: a center touches one face, an edge two and a corner
+// three.
+const (
+	Center Kind = 1 + iota
+	Edge
+	Corner
+)
+
+// String names the kind as Piece names end with it, such as "edge".
+func (k Kind) String() string {
+	return [...]string{Center: "center", Edge: "edge", Corner: "corner"}[k]
+}
+
 // Rotation is one of a Cube's Puzzle rotations.
 type Rotation struct {
 	Name string     // such as "x"
@@ -105,6 +122,39 @@ type Amount struct {
 // Amounts returns the angles every Layer and Puzzle rotation turns by, in the
 // order a Cube lists its Moves.
 func Amounts() []Amount { return []Amount{{90, ""}, {-90, "'"}, {180, "2"}} }
+
+// Layer is one of a Cube's Layers, as its module lists them: its name, its
+// axis, clockwise as seen looking at the face it points out of, and the
+// depths of the slabs it turns along that axis, counted in from that face as
+// LayerPieces counts them.
+type Layer struct {
+	Name   string
+	Axis   engine.Vec
+	Depths []int
+}
+
+// AddMoves adds layers to def, a Cube of size n whose Pieces it already
+// lists, then the Puzzle rotations, and a Move for every Amount of each, in
+// the order a Cube lists its Moves: Layer by Layer, then rotation by
+// rotation, each clockwise, counterclockwise, then by a half Turn.
+func AddMoves(def *engine.Definition, n int, layers []Layer) {
+	for _, l := range layers {
+		layer := engine.Layer{Name: l.Name, Axis: l.Axis, Pieces: LayerPieces(n, def.Pieces, l.Axis, l.Depths...)}
+		for _, a := range Amounts() {
+			layer.Angles = append(layer.Angles, a.Angle)
+			def.Moves = append(def.Moves, engine.MoveDef{Name: l.Name + a.Suffix, Layer: l.Name, Angle: a.Angle})
+		}
+		def.Layers = append(def.Layers, layer)
+	}
+	for _, r := range Rotations() {
+		rotation := engine.Rotation{Name: r.Name, Axis: r.Axis}
+		for _, a := range Amounts() {
+			rotation.Angles = append(rotation.Angles, a.Angle)
+			def.Moves = append(def.Moves, engine.MoveDef{Name: r.Name + a.Suffix, Rotation: r.Name, Angle: a.Angle})
+		}
+		def.Rotations = append(def.Rotations, rotation)
+	}
+}
 
 // Stickers returns every Sticker of a Cube of size n, in its place on the
 // solved Cube, in index order: face by face, then row by row.

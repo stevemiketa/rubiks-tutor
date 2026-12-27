@@ -8,6 +8,7 @@ export {
   ROTATION_DIRECTIONS,
   controlsFor,
   keepFacesApart,
+  selectionOf,
   type ControlOverrides,
   type Controls,
   type Direction,

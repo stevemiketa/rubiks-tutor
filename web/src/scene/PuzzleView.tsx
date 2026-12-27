@@ -6,7 +6,7 @@ import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import type { Move } from '../engine/index.ts'
-import { QUARTER_TURN_MS, type MoveQueue, type Orientation, type QueuedMove } from '../session/index.ts'
+import { QUARTER_TURN_MS, type MoveQueue, type Orientation, type QueuedMove, type Selection } from '../session/index.ts'
 import { useTheme } from '../theme/useTheme.ts'
 import { CAMERA, type Look } from './look.ts'
 import { PuzzleModel, turnOf } from './puzzleModel.ts'
@@ -22,7 +22,7 @@ export interface PuzzleViewProps {
    * The selected Sticker's position, by its index in the Puzzle's
    * definition, or every selected Sticker's, each marked on the Puzzle.
    */
-  readonly selected?: number | readonly number[]
+  readonly selected?: number | Selection
   /**
    * Called when the learner clicks or taps a Sticker, with whether Alt (⌥
    * Option on a Mac) was held. Omit for a Puzzle that can't be clicked.

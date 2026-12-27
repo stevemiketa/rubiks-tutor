@@ -6,6 +6,7 @@
 // from the default.
 import {
   keepFacesApart,
+  selectionOf,
   type ControlOverrides,
   type Controls,
   type Direction,
@@ -25,10 +26,10 @@ const stickerAt = (face: number, row: number, col: number): number => face * 16 
 /** How many rows, and how many columns, a selection can cover: as many as a Wide Turn turns slabs. */
 const MOST = 3
 
-// A selection covers a block of rows and columns on one face, starting from
-// the Sticker selected first. It lists that Sticker first, then the rest of
-// the block in order.
-function block(first: number, top: number, bottom: number, left: number, right: number): Selection {
+// A selection covers a rectangle of rows and columns on one face, starting
+// from the Sticker selected first. It lists that Sticker first, then the
+// rest of the rectangle in order.
+function selectionCovering(first: number, top: number, bottom: number, left: number, right: number): Selection {
   const face = faceOf(first)
   const rest: number[] = []
   for (let row = top; row <= bottom; row++) {
@@ -88,7 +89,7 @@ export const CONTROL_OVERRIDES: ControlOverrides = (defaults, puzzle) => {
   }
 
   const turnFor: Controls['turnFor'] = (selected, direction) => {
-    const selection = typeof selected === 'number' ? [selected] : selected
+    const selection = selectionOf(selected)
     const first = selection[0]
     if (first === undefined) throw new RangeError('no Sticker is selected')
     for (const s of selection) if (!defaults.isSelectable(s)) throw new RangeError(`Sticker ${s} can't be selected`)
@@ -122,7 +123,7 @@ export const CONTROL_OVERRIDES: ControlOverrides = (defaults, puzzle) => {
     if (direction === 'left') left--
     if (direction === 'right') right++
     const fits = top >= 0 && bottom < 4 && left >= 0 && right < 4 && bottom - top < MOST && right - left < MOST
-    return fits ? block(first, top, bottom, left, right) : selection
+    return fits ? selectionCovering(first, top, bottom, left, right) : selection
   }
 
   const extendSelection = (selection: Selection, sticker: number): Selection => {
@@ -132,7 +133,13 @@ export const CONTROL_OVERRIDES: ControlOverrides = (defaults, puzzle) => {
     const toward = (to: number, from: number): number => Math.min(Math.max(to, from - (MOST - 1)), from + (MOST - 1))
     const [row, fromRow] = [toward(rowOf(sticker), rowOf(first)), rowOf(first)]
     const [col, fromCol] = [toward(colOf(sticker), colOf(first)), colOf(first)]
-    return block(first, Math.min(row, fromRow), Math.max(row, fromRow), Math.min(col, fromCol), Math.max(col, fromCol))
+    return selectionCovering(
+      first,
+      Math.min(row, fromRow),
+      Math.max(row, fromRow),
+      Math.min(col, fromCol),
+      Math.max(col, fromCol),
+    )
   }
 
   // A step along the face's rows and columns, and off an edge to the

@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/stevemiketa/rubiks-tutor/internal/cube"
 	"github.com/stevemiketa/rubiks-tutor/internal/engine"
 )
 
@@ -65,8 +66,10 @@ type Names struct {
 	Corner string // on three: "corner"
 }
 
-// of returns what a place touching this many faces holds.
-func (n Names) of(faces int) string { return [...]string{1: n.Center, 2: n.Edge, 3: n.Corner}[faces] }
+// of returns what a place holding Pieces of kind k holds.
+func (n Names) of(k cube.Kind) string {
+	return [...]string{cube.Center: n.Center, cube.Edge: n.Edge, cube.Corner: n.Corner}[k]
+}
 
 // Sides says where a Cube's Method reads each side's color from: the color
 // a Piece's Sticker on that side has once the Piece is in place.
@@ -181,7 +184,7 @@ func (c *Cube) byCenters() reading {
 		on[f] = -1
 	}
 	for _, pl := range c.places {
-		if s := pl.Slots[0].Stickers; len(s) == 1 {
+		if s := pl.Slots[0].Stickers; kindOf(s) == cube.Center {
 			on[c.pieces.FaceOf(s[0])] = s[0]
 		}
 	}
@@ -232,12 +235,17 @@ func (c *Cube) colorNamed(name string) color {
 // colorAt returns the color of Sticker s.
 func colorAt(st engine.State, s int) color { return color(st.Color(s)) }
 
-func isEdge(p Piece[color]) bool   { return len(p.Colors) == 2 }
-func isCorner(p Piece[color]) bool { return len(p.Colors) == 3 }
+// kindOf returns the kind of Piece with one of these on each face it
+// touches, such as a Slot's Stickers or a Piece's colors.
+func kindOf[T any](onEachFace []T) cube.Kind { return cube.Kind(len(onEachFace)) }
+
+func isCenter(p Piece[color]) bool { return kindOf(p.Colors) == cube.Center }
+func isEdge(p Piece[color]) bool   { return kindOf(p.Colors) == cube.Edge }
+func isCorner(p Piece[color]) bool { return kindOf(p.Colors) == cube.Corner }
 
 // call names the Pieces with these colors, given in any order, as the
 // Method calls them, such as "white-green edge".
-func (c *Cube) call(cs ...color) string { return c.colorsName(cs...) + " " + c.names.of(len(cs)) }
+func (c *Cube) call(cs ...color) string { return c.colorsName(cs...) + " " + c.names.of(kindOf(cs)) }
 
 // colorsName joins the names of these colors, given in any order, in the
 // order Piece names list them, such as "white-green".
