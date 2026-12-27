@@ -13,6 +13,7 @@ import (
 	"github.com/stevemiketa/rubiks-tutor/internal/engine"
 	"github.com/stevemiketa/rubiks-tutor/internal/puzzles/cube2x2"
 	"github.com/stevemiketa/rubiks-tutor/internal/puzzles/cube4x4"
+	"github.com/stevemiketa/rubiks-tutor/internal/puzzles/cube4x4/cube4x4test"
 )
 
 // Solver property tests, through POST /api/solve with seeded random inputs.
@@ -139,7 +140,7 @@ func TestA4x4sSolutionsFollowTheMethod(t *testing.T) {
 			rest := timer.solve(t, h, scramble, played)
 			check4x4Solution(t, scramble, played, rest)
 			later, c := s.Stages[k+1:], fourByFourAfter(scramble+" "+played)
-			for len(later) > 0 && finished4x4Anywhere(method4x4[method4x4Index(later[0].ID)], c) {
+			for len(later) > 0 && cube4x4test.FinishedAnywhere(method4x4[cube4x4test.StageIndex(later[0].ID)], c) {
 				later = later[1:]
 			}
 			if got, want := stageIDs(rest), stageIDs(solutionBody{Stages: later}); !slices.Equal(got, want) {
