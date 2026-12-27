@@ -8,9 +8,6 @@ import (
 	"github.com/stevemiketa/rubiks-tutor/internal/engine"
 )
 
-// colors are the six colors, in the order Piece names list them.
-var colors = cube.Colors()
-
 // layers gives each Layer's axis, clockwise as seen looking at its face, and
 // the depth of its slab along that axis, counted in from that face as
 // internal/cube counts it: 1 for an outer Layer, 2 for a middle one.
@@ -102,17 +99,16 @@ func pieceTouching(def engine.Definition, faceNames string) engine.Piece {
 	return piece
 }
 
-// pieceName names a Piece by its colors, in the order colors lists them,
-// then its kind.
+// pieceName names a Piece by its colors, in the order Piece names list
+// them, then its kind.
 func pieceName(pieceColors []string) string {
 	var names []string
-	for _, c := range colors {
+	for _, c := range cube.Colors() {
 		if slices.Contains(pieceColors, c.Name) {
 			names = append(names, c.Name)
 		}
 	}
-	kind := [...]string{1: "center", 2: "edge", 3: "corner"}[len(names)]
-	return strings.Join(names, "-") + " " + kind
+	return strings.Join(names, "-") + " " + cube.Kind(len(names)).String()
 }
 
 // puzzle is the 3×3, built once.

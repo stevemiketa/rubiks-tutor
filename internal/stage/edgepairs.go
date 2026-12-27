@@ -6,6 +6,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/stevemiketa/rubiks-tutor/internal/cube"
 	"github.com/stevemiketa/rubiks-tutor/internal/engine"
 )
 
@@ -41,7 +42,7 @@ func (c *Cube) edges(id string) *edges {
 		e.slotAt[i] = -1
 	}
 	for _, pl := range c.places {
-		if len(pl.Slots[0].Stickers) != 2 {
+		if kindOf(pl.Slots[0].Stickers) != cube.Edge {
 			continue
 		}
 		if len(pl.Slots) != 2 {

@@ -102,3 +102,16 @@ func TestAStickerLiesHalfAUnitOutFromItsPiece(t *testing.T) {
 		}
 	}
 }
+
+func TestAPiecesKindIsHowManyFacesItTouches(t *testing.T) {
+	for faces, want := range map[int]cube.Kind{1: cube.Center, 2: cube.Edge, 3: cube.Corner} {
+		if got := cube.Kind(faces); got != want {
+			t.Errorf("a Piece on %d faces is a %v; want a %v", faces, got, want)
+		}
+	}
+	for kind, want := range map[cube.Kind]string{cube.Center: "center", cube.Edge: "edge", cube.Corner: "corner"} {
+		if got := kind.String(); got != want {
+			t.Errorf("a Piece on %d faces is named %q; want %q", int(kind), got, want)
+		}
+	}
+}

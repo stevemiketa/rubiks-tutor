@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"slices"
 
+	"github.com/stevemiketa/rubiks-tutor/internal/cube"
 	"github.com/stevemiketa/rubiks-tutor/internal/engine"
 )
 
@@ -33,7 +34,7 @@ type centerBlocks struct {
 func (c *Cube) centerBlocks(id string) centerBlocks {
 	var cb centerBlocks
 	for _, pl := range c.places {
-		if len(pl.Slots[0].Stickers) != 1 {
+		if kindOf(pl.Slots[0].Stickers) != cube.Center {
 			continue
 		}
 		face := c.pieces.FaceOf(pl.Slots[0].Stickers[0])
@@ -312,8 +313,6 @@ func (cn *centers) transfer(b *Builder, col color, to, from int, note string) {
 		"turn the front so a "+name+" center is at its bottom-right, where the Center insert brings one up")
 	b.Use(cn.insert)
 }
-
-func isCenter(p Piece[color]) bool { return len(p.Colors) == 1 }
 
 // WhiteCenterBlock is Reduction's white Center block, with this name and
 // goal. It builds the block on the side with the most white centers, then

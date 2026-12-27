@@ -84,6 +84,23 @@ func FaceNamed(name string) Face {
 	panic("cube: no face " + name)
 }
 
+// Kind is a kind of Piece, by how many faces it touches: Kind(n) is the kind
+// of a Piece with a Sticker on n faces.
+type Kind int
+
+// The kinds of Piece: a center touches one face, an edge two and a corner
+// three.
+const (
+	Center Kind = 1 + iota
+	Edge
+	Corner
+)
+
+// String names the kind as Piece names end with it, such as "edge".
+func (k Kind) String() string {
+	return [...]string{Center: "center", Edge: "edge", Corner: "corner"}[k]
+}
+
 // Rotation is one of a Cube's Puzzle rotations.
 type Rotation struct {
 	Name string     // such as "x"

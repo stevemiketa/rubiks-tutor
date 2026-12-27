@@ -156,9 +156,8 @@ func pieceName(pieceColors []string, position engine.Vec) string {
 			names = append(names, c.Name)
 		}
 	}
-	kind := [...]string{1: "center", 2: "edge", 3: "corner"}[len(names)]
 	coordinate := func(i int) string { return strconv.FormatFloat(position[i], 'f', -1, 64) }
-	return fmt.Sprintf("%s %s at (%s, %s, %s)", strings.Join(names, "-"), kind, coordinate(0), coordinate(1), coordinate(2))
+	return fmt.Sprintf("%s %s at (%s, %s, %s)", strings.Join(names, "-"), cube.Kind(len(names)), coordinate(0), coordinate(1), coordinate(2))
 }
 
 // puzzle is the 4×4, built once.
