@@ -34,7 +34,7 @@ const METHOD = [
   'Last two edge pairs',
   'White cross',
   'White corners',
-  'Middle layer',
+  'Middle edges',
   'Edge-flip parity',
   'Yellow cross',
   'Yellow face',

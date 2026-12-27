@@ -1583,7 +1583,7 @@
         },
         {
           "id": "middle-edges",
-          "name": "Middle layer",
+          "name": "Middle edges",
           "goal": "Rotate the Cube so white is on the bottom, then place the four middle-layer Edge pairs.",
           "moves": "x2 y U' U' L' U L U F U' F' y2 U R U' R' U' F' U F U U' L' U L U F U' F' y2 U' U R U' R' U' F' U F",
           "notes": [
@@ -2558,7 +2558,7 @@
         },
         {
           "id": "middle-edges",
-          "name": "Middle layer",
+          "name": "Middle edges",
           "goal": "Rotate the Cube so white is on the bottom, then place the four middle-layer Edge pairs.",
           "moves": "x2 y' U' U R U' R' U' F' U F U' U' L' U L U F U' F' y2 U R U' R' U' F' U F U' L' U L U F U' F'",
           "notes": [
