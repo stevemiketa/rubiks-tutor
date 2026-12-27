@@ -20,9 +20,72 @@ import (
 // block goes the long way round, by a side beside it, as no Center insert
 // joins opposite sides.
 
+// centerBlocks are where a Cube's Center blocks go, which the Center block
+// Stages build and the later Stages need built.
+type centerBlocks struct {
+	// blocks holds the center Stickers of each face: one for each Slot of
+	// the place on that face alone.
+	blocks [len(frame{})][]int
+}
+
+// centerBlocks reads where c's Center blocks go, for the Stage with this id.
+// It panics if a face has no centers.
+func (c *Cube) centerBlocks(id string) centerBlocks {
+	var cb centerBlocks
+	for _, pl := range c.places {
+		if len(pl.Slots[0].Stickers) != 1 {
+			continue
+		}
+		face := c.pieces.FaceOf(pl.Slots[0].Stickers[0])
+		for _, s := range pl.Slots {
+			cb.blocks[face] = append(cb.blocks[face], s.Stickers[0])
+		}
+	}
+	for f, block := range cb.blocks {
+		if len(block) == 0 {
+			panic(fmt.Sprintf("stage: the %s Stage needs Center blocks, and the %s has no centers on %s", id, c.puzzle.ID(), c.faceNames[f]))
+		}
+	}
+	return cb
+}
+
+// count counts the centers of color col on face f.
+func (cb centerBlocks) count(st engine.State, f int, col color) int {
+	n := 0
+	for _, s := range cb.blocks[f] {
+		if colorAt(st, s) == col {
+			n++
+		}
+	}
+	return n
+}
+
+// blockOf returns the face whose centers all have color col, or -1 if
+// there is none.
+func (cb centerBlocks) blockOf(st engine.State, col color) int {
+	for f, block := range cb.blocks {
+		if cb.count(st, f, col) == len(block) {
+			return f
+		}
+	}
+	return -1
+}
+
+// allBuilt reports whether every Center block is built: whether each face's
+// centers all have one color.
+func (cb centerBlocks) allBuilt(st engine.State) bool {
+	for f, block := range cb.blocks {
+		if cb.count(st, f, colorAt(st, block[0])) != len(block) {
+			return false
+		}
+	}
+	return true
+}
+
 // centers is what the Center block Stages share.
 type centers struct {
 	*Cube
+	centerBlocks
 	// insert is the Center insert. It takes the center at gap out of the
 	// top, to the front, and brings the center at source up from the front
 	// to the top. No other center leaves its side.
@@ -33,9 +96,6 @@ type centers struct {
 	// short runs of them are broken: those that bring a side to the top
 	// first, then those about y.
 	rotations []engine.Move
-	// blocks holds the center Stickers of each face: one for each Slot of
-	// the place on that face alone.
-	blocks [len(frame{})][]int
 	// faceAfter[r][f] is the face that face f is turned to by rotations[r].
 	faceAfter [][len(frame{})]int
 	// toTopFront[t][s] is the shortest run of rotations that turns face t to
@@ -51,20 +111,7 @@ func (c *Cube) centers(id string) *centers {
 		f:         c.needs(id, "F F' F2"),
 		rotations: c.needs(id, "x x' x2 z z' z2 y y' y2"),
 	}
-	for _, pl := range c.places {
-		if len(pl.Slots[0].Stickers) != 1 {
-			continue
-		}
-		face := c.pieces.FaceOf(pl.Slots[0].Stickers[0])
-		for _, s := range pl.Slots {
-			cn.blocks[face] = append(cn.blocks[face], s.Stickers[0])
-		}
-	}
-	for f, block := range cn.blocks {
-		if len(block) == 0 {
-			panic(fmt.Sprintf("stage: the %s Stage builds Center blocks, and the %s has no centers on %s", id, c.puzzle.ID(), c.faceNames[f]))
-		}
-	}
+	cn.centerBlocks = c.centerBlocks(id)
 
 	to := moved(cn.insert.Moves)
 	cn.gap, cn.source = -1, -1
@@ -131,28 +178,6 @@ func (cn *centers) turned(moves []engine.Move, f int) int {
 		f = cn.faceAfter[slices.Index(cn.rotations, m)][f]
 	}
 	return f
-}
-
-// count counts the centers of color col on face f.
-func (cn *centers) count(st engine.State, f int, col color) int {
-	n := 0
-	for _, s := range cn.blocks[f] {
-		if colorAt(st, s) == col {
-			n++
-		}
-	}
-	return n
-}
-
-// blockOf returns the face whose centers all have color col, or -1 if
-// there is none.
-func (cn *centers) blockOf(st engine.State, col color) int {
-	for f, block := range cn.blocks {
-		if cn.count(st, f, col) == len(block) {
-			return f
-		}
-	}
-	return -1
 }
 
 // built reports whether face f holds a whole Center block of one of the

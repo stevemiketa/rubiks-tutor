@@ -26,10 +26,16 @@ type edges struct {
 	// place.
 	slotAt, placeOf []int
 	frontRight      Place
+	// frontRightSlots are the index in edgeSlots of each Slot at
+	// front-right.
+	frontRightSlots [2]int
+	// blocks are the Center blocks, which must be built before edges can
+	// be paired.
+	blocks centerBlocks
 }
 
 func (c *Cube) edges(id string) *edges {
-	e := &edges{Cube: c, frontRight: c.mustPlace(c.faceF, c.faceR)}
+	e := &edges{Cube: c, frontRight: c.mustPlace(c.faceF, c.faceR), blocks: c.centerBlocks(id)}
 	e.slotAt = make([]int, len(c.puzzle.Definition().Stickers))
 	for i := range e.slotAt {
 		e.slotAt[i] = -1
@@ -50,18 +56,38 @@ func (c *Cube) edges(id string) *edges {
 		}
 		e.places = append(e.places, pl)
 	}
+	e.frontRightSlots = [2]int{e.indexOf(e.frontRight.Slots[0]), e.indexOf(e.frontRight.Slots[1])}
 	return e
 }
+
+// slotAfter returns the edge Slot that moves take the edge in edge Slot i
+// to, where to is where they take each Sticker's Piece, as moved gives it.
+func (e *edges) slotAfter(to []int, i int) int { return e.slotAt[to[e.edgeSlots[i].Stickers[0]]] }
 
 // slotsAfter returns, for each edge Slot, the edge Slot that m moves its
 // edge to.
 func (e *edges) slotsAfter(m engine.Move) []int {
 	perm := m.Perm()
 	after := make([]int, len(e.edgeSlots))
-	for i, s := range e.edgeSlots {
-		after[i] = e.slotAt[perm[s.Stickers[0]]]
+	for i := range e.edgeSlots {
+		after[i] = e.slotAfter(perm, i)
 	}
 	return after
+}
+
+// swapAtFrontRight reads which edge an Algorithm takes out of front-right,
+// where to is where it takes each Sticker's Piece, as moved gives it: the
+// front-right Slot the edge leaves, the other front-right Slot, and the edge
+// Slot the edge goes to. Each is -1 if the Algorithm takes no edge out of
+// front-right.
+func (e *edges) swapAtFrontRight(to []int) (out, kept, other int) {
+	out, kept, other = -1, -1, -1
+	for j, fr := range e.frontRightSlots {
+		if after := e.slotAfter(to, fr); after != fr {
+			out, kept, other = fr, e.frontRightSlots[1-j], after
+		}
+	}
+	return out, kept, other
 }
 
 // indexOf returns the index in edgeSlots of Slot s.
@@ -103,22 +129,6 @@ func (e *edges) unpaired(st engine.State) []int {
 		}
 	}
 	return at
-}
-
-// centersBuilt reports whether every center place holds centers of one
-// color: whether the Center blocks are built.
-func (e *edges) centersBuilt(st engine.State) bool {
-	for _, pl := range e.Cube.places {
-		if len(pl.Slots[0].Stickers) != 1 {
-			continue
-		}
-		for _, s := range pl.Slots[1:] {
-			if colorAt(st, s.Stickers[0]) != colorAt(st, pl.Slots[0].Stickers[0]) {
-				return false
-			}
-		}
-	}
-	return true
 }
 
 // edgeNames names the edges in these edge Slots, such as "the white-green
@@ -237,16 +247,11 @@ func (c *Cube) EdgePairs(name, goal string) Spec {
 	// Each Wide Turn, the Pairing flip and the Wide Turn back swap the edge
 	// in one front-right Slot with one in a Slot level with the other.
 	var pairings []pairing
-	frontRight := []int{e.indexOf(e.frontRight.Slots[0]), e.indexOf(e.frontRight.Slots[1])}
 	for _, w := range wide {
 		to := moved(append(append([]engine.Move{w}, pairingFlip.Moves...), w.Inverse()))
-		p := pairing{wide: w, slabs: map[string]string{"Uw": "the top two slabs", "Dw": "the bottom two slabs"}[w.Layer()], kept: -1}
-		for j, fr := range frontRight {
-			if other := e.slotAt[to[e.edgeSlots[fr].Stickers[0]]]; other != fr {
-				p.kept, p.other = frontRight[1-j], other
-			}
-		}
-		if p.kept < 0 || e.slotAt[to[e.edgeSlots[p.kept].Stickers[0]]] != p.kept || e.slotAt[to[e.edgeSlots[p.other].Stickers[0]]] == p.other {
+		p := pairing{wide: w, slabs: map[string]string{"Uw": "the top two slabs", "Dw": "the bottom two slabs"}[w.Layer()]}
+		_, p.kept, p.other = e.swapAtFrontRight(to)
+		if p.kept < 0 || e.slotAfter(to, p.kept) != p.kept || e.slotAfter(to, p.other) == p.other {
 			panic("stage: " + w.String() + ", the Pairing flip and " + w.Inverse().String() + " don't swap one edge at front-right")
 		}
 		pairings = append(pairings, p)
@@ -263,7 +268,7 @@ func (c *Cube) EdgePairs(name, goal string) Spec {
 		})
 	}
 
-	frontRightIndex := e.placeOf[frontRight[0]]
+	frontRightIndex := e.placeOf[e.frontRightSlots[0]]
 	placeMoves := make([][]int, len(toFrontRight))
 	for m, move := range toFrontRight {
 		after := e.slotsAfter(move)
@@ -282,7 +287,7 @@ func (c *Cube) EdgePairs(name, goal string) Spec {
 		Goal:   goal,
 		Pieces: c.pieces.NamesWhere(isEdge),
 		Finished: func(st engine.State) bool {
-			return e.centersBuilt(st) && len(e.unpaired(st)) <= 2
+			return e.blocks.allBuilt(st) && len(e.unpaired(st)) <= 2
 		},
 		Solve: func(b *Builder) {
 			for len(e.unpaired(b.State())) > 2 {
@@ -344,14 +349,7 @@ func (c *Cube) LastTwoEdgePairs(name, goal string) Spec {
 	// Last two edges swaps the edges in edge Slots swapped and other, which
 	// pairs both places if kept, the other front-right Slot, and other hold
 	// one pair's edges, and so swapped and otherKept the other pair's.
-	to := moved(lastTwo.Moves)
-	frontRight := []int{e.indexOf(e.frontRight.Slots[0]), e.indexOf(e.frontRight.Slots[1])}
-	swapped, kept, other := -1, -1, -1
-	for j, fr := range frontRight {
-		if o := e.slotAt[to[e.edgeSlots[fr].Stickers[0]]]; o != fr {
-			swapped, kept, other = fr, frontRight[1-j], o
-		}
-	}
+	swapped, kept, other := e.swapAtFrontRight(moved(lastTwo.Moves))
 	if swapped < 0 {
 		panic("stage: Last two edges doesn't swap an edge at front-right")
 	}
@@ -379,7 +377,7 @@ func (c *Cube) LastTwoEdgePairs(name, goal string) Spec {
 		Goal:   goal,
 		Pieces: c.pieces.NamesWhere(isEdge),
 		Finished: func(st engine.State) bool {
-			return e.centersBuilt(st) && len(e.unpaired(st)) == 0
+			return e.blocks.allBuilt(st) && len(e.unpaired(st)) == 0
 		},
 		Solve: func(b *Builder) {
 			st := b.State()
