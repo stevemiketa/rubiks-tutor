@@ -19,19 +19,20 @@ import (
 // edges is what the Edge pair Stages share.
 type edges struct {
 	*Cube
-	places []Place // the edge places
-	wings  []Slot  // the Slots of the edge places
-	// wingAt gives, for each Sticker, the index in wings of the Slot it is
-	// in, or -1, and placeOf the index in places of each wing's place.
-	wingAt, placeOf []int
+	places    []Place // the edge places
+	edgeSlots []Slot  // the Slots of the edge places
+	// slotAt gives, for each Sticker, the index in edgeSlots of the Slot it
+	// is in, or -1, and placeOf the index in places of each edge Slot's
+	// place.
+	slotAt, placeOf []int
 	frontRight      Place
 }
 
 func (c *Cube) edges(id string) *edges {
 	e := &edges{Cube: c, frontRight: c.mustPlace(c.faceF, c.faceR)}
-	e.wingAt = make([]int, len(c.puzzle.Definition().Stickers))
-	for i := range e.wingAt {
-		e.wingAt[i] = -1
+	e.slotAt = make([]int, len(c.puzzle.Definition().Stickers))
+	for i := range e.slotAt {
+		e.slotAt[i] = -1
 	}
 	for _, pl := range c.places {
 		if len(pl.Slots[0].Stickers) != 2 {
@@ -42,9 +43,9 @@ func (c *Cube) edges(id string) *edges {
 		}
 		for _, s := range pl.Slots {
 			for _, x := range s.Stickers {
-				e.wingAt[x] = len(e.wings)
+				e.slotAt[x] = len(e.edgeSlots)
 			}
-			e.wings = append(e.wings, s)
+			e.edgeSlots = append(e.edgeSlots, s)
 			e.placeOf = append(e.placeOf, len(e.places))
 		}
 		e.places = append(e.places, pl)
@@ -52,35 +53,36 @@ func (c *Cube) edges(id string) *edges {
 	return e
 }
 
-// wingAfter returns, for each wing, the wing that m moves its edge to.
-func (e *edges) wingAfter(m engine.Move) []int {
+// slotsAfter returns, for each edge Slot, the edge Slot that m moves its
+// edge to.
+func (e *edges) slotsAfter(m engine.Move) []int {
 	perm := m.Perm()
-	after := make([]int, len(e.wings))
-	for w, s := range e.wings {
-		after[w] = e.wingAt[perm[s.Stickers[0]]]
+	after := make([]int, len(e.edgeSlots))
+	for i, s := range e.edgeSlots {
+		after[i] = e.slotAt[perm[s.Stickers[0]]]
 	}
 	return after
 }
 
-// wingIn returns the index in wings of Slot s.
-func (e *edges) wingIn(s Slot) int { return e.wingAt[s.Stickers[0]] }
+// indexOf returns the index in edgeSlots of Slot s.
+func (e *edges) indexOf(s Slot) int { return e.slotAt[s.Stickers[0]] }
 
-// wingColors returns the colors of the edge in wing w.
-func (e *edges) wingColors(st engine.State, w int) []color {
+// edgeColors returns the colors of the edge in edge Slot i.
+func (e *edges) edgeColors(st engine.State, i int) []color {
 	var cs []color
-	for _, x := range e.wings[w].Stickers {
+	for _, x := range e.edgeSlots[i].Stickers {
 		cs = append(cs, colorAt(st, x))
 	}
 	return cs
 }
 
-// partner returns the other wing holding an edge with the same colors as
-// the one in wing w.
-func (e *edges) partner(st engine.State, w int) int {
-	cs := e.wingColors(st, w)
-	for v, s := range e.wings {
-		if v != w && e.pieces.Holds(st, s, cs...) {
-			return v
+// partner returns the other edge Slot holding an edge with the same colors
+// as the one in edge Slot i.
+func (e *edges) partner(st engine.State, i int) int {
+	cs := e.edgeColors(st, i)
+	for j, s := range e.edgeSlots {
+		if j != i && e.pieces.Holds(st, s, cs...) {
+			return j
 		}
 	}
 	panic("stage: the " + e.colorsName(cs...) + " edge has no partner")
@@ -88,7 +90,7 @@ func (e *edges) partner(st engine.State, w int) int {
 
 // paired reports whether the two edges in place pl have the same colors.
 func (e *edges) paired(st engine.State, pl Place) bool {
-	return e.pieces.Holds(st, pl.Slots[1], e.wingColors(st, e.wingIn(pl.Slots[0]))...)
+	return e.pieces.Holds(st, pl.Slots[1], e.edgeColors(st, e.indexOf(pl.Slots[0]))...)
 }
 
 // unpaired lists the indexes in places of the places that hold two edges of
@@ -119,12 +121,12 @@ func (e *edges) centersBuilt(st engine.State) bool {
 	return true
 }
 
-// edgeNames names the edges in wings, such as "the white-green and
-// blue-red edges".
-func (e *edges) edgeNames(st engine.State, wings ...int) string {
+// edgeNames names the edges in these edge Slots, such as "the white-green
+// and blue-red edges".
+func (e *edges) edgeNames(st engine.State, slots ...int) string {
 	var names []string
-	for _, w := range wings {
-		names = append(names, e.colorsName(e.wingColors(st, w)...))
+	for _, i := range slots {
+		names = append(names, e.colorsName(e.edgeColors(st, i)...))
 	}
 	if len(names) == 1 {
 		return "the " + names[0] + " edge"
@@ -197,9 +199,10 @@ func (c *Cube) placeWords(pl Place) string {
 	return strings.Join(words, "-")
 }
 
-// pairing is one way to pair the edge in wing kept, at front-right: line its
-// partner up in wing other, then turn wide, do the Pairing flip and turn
-// wide back, which swaps the edge in the other front-right wing with it.
+// pairing is one way to pair the edge in edge Slot kept, at front-right:
+// line its partner up in edge Slot other, then turn wide, do the Pairing
+// flip and turn wide back, which swaps the edge in the other front-right
+// Slot with it.
 type pairing struct {
 	wide  engine.Move
 	slabs string // what wide turns, such as "the top two slabs"
@@ -232,41 +235,41 @@ func (c *Cube) EdgePairs(name, goal string) Spec {
 	wide := c.needs(id, "Uw Uw' Dw Dw'")
 
 	// Each Wide Turn, the Pairing flip and the Wide Turn back swap the edge
-	// in one front-right wing with one in a wing level with the other.
+	// in one front-right Slot with one in a Slot level with the other.
 	var pairings []pairing
-	frontRight := []int{e.wingIn(e.frontRight.Slots[0]), e.wingIn(e.frontRight.Slots[1])}
+	frontRight := []int{e.indexOf(e.frontRight.Slots[0]), e.indexOf(e.frontRight.Slots[1])}
 	for _, w := range wide {
 		to := moved(append(append([]engine.Move{w}, pairingFlip.Moves...), w.Inverse()))
 		p := pairing{wide: w, slabs: map[string]string{"Uw": "the top two slabs", "Dw": "the bottom two slabs"}[w.Layer()], kept: -1}
 		for j, fr := range frontRight {
-			if other := e.wingAt[to[e.wings[fr].Stickers[0]]]; other != fr {
+			if other := e.slotAt[to[e.edgeSlots[fr].Stickers[0]]]; other != fr {
 				p.kept, p.other = frontRight[1-j], other
 			}
 		}
-		if p.kept < 0 || e.wingAt[to[e.wings[p.kept].Stickers[0]]] != p.kept || e.wingAt[to[e.wings[p.other].Stickers[0]]] == p.other {
+		if p.kept < 0 || e.slotAt[to[e.edgeSlots[p.kept].Stickers[0]]] != p.kept || e.slotAt[to[e.edgeSlots[p.other].Stickers[0]]] == p.other {
 			panic("stage: " + w.String() + ", the Pairing flip and " + w.Inverse().String() + " don't swap one edge at front-right")
 		}
 		pairings = append(pairings, p)
 	}
 
-	wingMoves := make([][]int, len(lineUp))
+	slotMoves := make([][]int, len(lineUp))
 	for m, move := range lineUp {
-		wingMoves[m] = e.wingAfter(move)
+		slotMoves[m] = e.slotsAfter(move)
 	}
 	for i := range pairings {
 		other := pairings[i].other
 		pairings[i].lineUpSearch = sync.OnceValue(func() *search {
-			return newSearch(len(e.wings), []int{other}, lineUp, func(w, m int) int { return wingMoves[m][w] })
+			return newSearch(len(e.edgeSlots), []int{other}, lineUp, func(i, m int) int { return slotMoves[m][i] })
 		})
 	}
 
 	frontRightIndex := e.placeOf[frontRight[0]]
 	placeMoves := make([][]int, len(toFrontRight))
 	for m, move := range toFrontRight {
-		after := e.wingAfter(move)
+		after := e.slotsAfter(move)
 		placeMoves[m] = make([]int, len(e.places))
 		for p := range e.places {
-			placeMoves[m][p] = e.placeOf[after[e.wingIn(e.places[p].Slots[0])]]
+			placeMoves[m][p] = e.placeOf[after[e.indexOf(e.places[p].Slots[0])]]
 		}
 	}
 	toFrontRightSearch := sync.OnceValue(func() *search {
@@ -292,7 +295,7 @@ func (c *Cube) EdgePairs(name, goal string) Spec {
 							next = p
 						}
 					}
-					names := e.edgeNames(st, e.wingIn(e.places[next].Slots[0]), e.wingIn(e.places[next].Slots[1]))
+					names := e.edgeNames(st, e.indexOf(e.places[next].Slots[0]), e.indexOf(e.places[next].Slots[1]))
 					for _, m := range s.path(next) {
 						note := "bring " + names + ", which don't match, to front-right"
 						if m.IsRotation() {
@@ -310,7 +313,7 @@ func (c *Cube) EdgePairs(name, goal string) Spec {
 					}
 				}
 				p := pairings[best]
-				name := e.colorsName(e.wingColors(st, p.kept)...)
+				name := e.colorsName(e.edgeColors(st, p.kept)...)
 				for _, m := range p.lineUpSearch().path(e.partner(st, p.kept)) {
 					b.Move(m, "move the other "+name+" edge to "+c.placeWords(e.places[e.placeOf[p.other]])+", level with the one at front-right")
 				}
@@ -338,14 +341,14 @@ func (c *Cube) LastTwoEdgePairs(name, goal string) Spec {
 	lastTwo := c.algorithm(id, "Last two edges", "Dw R F' U R' F Dw'")
 	setUp := c.needs(id, "y y' y2 U U' U2 D D' D2 R R' R2 F F' F2 L L' L2 B B' B2")
 
-	// Last two edges swaps the edges in wings swapped and other, which
-	// pairs both places if kept, the other front-right wing, and other hold
+	// Last two edges swaps the edges in edge Slots swapped and other, which
+	// pairs both places if kept, the other front-right Slot, and other hold
 	// one pair's edges, and so swapped and otherKept the other pair's.
 	to := moved(lastTwo.Moves)
-	frontRight := []int{e.wingIn(e.frontRight.Slots[0]), e.wingIn(e.frontRight.Slots[1])}
+	frontRight := []int{e.indexOf(e.frontRight.Slots[0]), e.indexOf(e.frontRight.Slots[1])}
 	swapped, kept, other := -1, -1, -1
 	for j, fr := range frontRight {
-		if o := e.wingAt[to[e.wings[fr].Stickers[0]]]; o != fr {
+		if o := e.slotAt[to[e.edgeSlots[fr].Stickers[0]]]; o != fr {
 			swapped, kept, other = fr, frontRight[1-j], o
 		}
 	}
@@ -353,17 +356,17 @@ func (c *Cube) LastTwoEdgePairs(name, goal string) Spec {
 		panic("stage: Last two edges doesn't swap an edge at front-right")
 	}
 	otherPlace := e.places[e.placeOf[other]]
-	otherKept := e.wingIn(otherPlace.Slots[0])
+	otherKept := e.indexOf(otherPlace.Slots[0])
 	if otherKept == other {
-		otherKept = e.wingIn(otherPlace.Slots[1])
+		otherKept = e.indexOf(otherPlace.Slots[1])
 	}
 
 	// The search is over where two edges of one pair are: a*n + b for the
-	// edges in wings a and b.
-	n := len(e.wings)
+	// edges in edge Slots a and b.
+	n := len(e.edgeSlots)
 	after := make([][]int, len(setUp))
 	for m, move := range setUp {
-		after[m] = e.wingAfter(move)
+		after[m] = e.slotsAfter(move)
 	}
 	next := func(state, m int) int { return after[m][state/n]*n + after[m][state%n] }
 	search := sync.OnceValue(func() *search {
@@ -389,15 +392,15 @@ func (c *Cube) LastTwoEdgePairs(name, goal string) Spec {
 				panic(fmt.Sprintf("stage: %d places are unpaired, not the last two", len(unpaired)))
 			}
 			first := e.places[unpaired[0]]
-			x, y := e.wingIn(first.Slots[0]), e.wingIn(first.Slots[1])
+			x, y := e.indexOf(first.Slots[0]), e.indexOf(first.Slots[1])
 			state := x*n + e.partner(st, x)
 			path := search().path(state)
 			for m := range path {
 				state = next(state, slices.Index(setUp, path[m]))
 			}
-			below := e.colorsName(e.wingColors(st, x)...)
+			below := e.colorsName(e.edgeColors(st, x)...)
 			if a := state / n; a != kept && a != other {
-				below = e.colorsName(e.wingColors(st, y)...)
+				below = e.colorsName(e.edgeColors(st, y)...)
 			}
 			for _, m := range path {
 				b.Move(m, "set up the last unpaired edges at front-right and "+c.placeWords(otherPlace)+", with the two "+below+" edges below the others")

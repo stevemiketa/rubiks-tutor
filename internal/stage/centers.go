@@ -44,7 +44,7 @@ type centers struct {
 }
 
 func (c *Cube) centers(id string) *centers {
-	x := &centers{
+	cn := &centers{
 		Cube:      c,
 		insert:    c.algorithm(id, "Center insert", "2R U 2R'"),
 		u:         c.needs(id, "U U' U2"),
@@ -57,63 +57,63 @@ func (c *Cube) centers(id string) *centers {
 		}
 		face := c.pieces.FaceOf(pl.Slots[0].Stickers[0])
 		for _, s := range pl.Slots {
-			x.blocks[face] = append(x.blocks[face], s.Stickers[0])
+			cn.blocks[face] = append(cn.blocks[face], s.Stickers[0])
 		}
 	}
-	for f, block := range x.blocks {
+	for f, block := range cn.blocks {
 		if len(block) == 0 {
 			panic(fmt.Sprintf("stage: the %s Stage builds Center blocks, and the %s has no centers on %s", id, c.puzzle.ID(), c.faceNames[f]))
 		}
 	}
 
-	to := moved(x.insert.Moves)
-	x.gap, x.source = -1, -1
-	for _, s := range x.blocks[c.faceU] {
+	to := moved(cn.insert.Moves)
+	cn.gap, cn.source = -1, -1
+	for _, s := range cn.blocks[c.faceU] {
 		if c.pieces.FaceOf(to[s]) != c.faceU {
-			x.gap = s
+			cn.gap = s
 		}
 	}
-	for _, s := range x.blocks[c.faceF] {
+	for _, s := range cn.blocks[c.faceF] {
 		if c.pieces.FaceOf(to[s]) == c.faceU {
-			x.source = s
+			cn.source = s
 		}
 	}
-	if x.gap < 0 || x.source < 0 {
+	if cn.gap < 0 || cn.source < 0 {
 		panic("stage: the Center insert doesn't move a center between the top and the front")
 	}
 
-	for _, r := range x.rotations {
+	for _, r := range cn.rotations {
 		var after [len(frame{})]int
 		perm := r.Perm()
-		for f, block := range x.blocks {
+		for f, block := range cn.blocks {
 			after[f] = c.pieces.FaceOf(perm[block[0]])
 		}
-		x.faceAfter = append(x.faceAfter, after)
+		cn.faceAfter = append(cn.faceAfter, after)
 	}
-	for t := range x.toTopFront {
-		for s := range x.toTopFront[t] {
+	for t := range cn.toTopFront {
+		for s := range cn.toTopFront[t] {
 			if s != t && s != c.opposite[t] {
-				x.toTopFront[t][s] = x.shortestTurn(t, s)
+				cn.toTopFront[t][s] = cn.shortestTurn(t, s)
 			}
 		}
 	}
-	return x
+	return cn
 }
 
 // shortestTurn searches breadth first for the rotations that turn face t to
 // the top and face s to the front.
-func (x *centers) shortestTurn(t, s int) []engine.Move {
+func (cn *centers) shortestTurn(t, s int) []engine.Move {
 	type faces struct{ t, s int }
 	paths := map[faces][]engine.Move{{t, s}: {}}
 	frontier := []faces{{t, s}}
 	for len(frontier) > 0 {
 		var next []faces
 		for _, at := range frontier {
-			if at == (faces{x.faceU, x.faceF}) {
+			if at == (faces{cn.faceU, cn.faceF}) {
 				return paths[at]
 			}
-			for r, m := range x.rotations {
-				to := faces{x.faceAfter[r][at.t], x.faceAfter[r][at.s]}
+			for r, m := range cn.rotations {
+				to := faces{cn.faceAfter[r][at.t], cn.faceAfter[r][at.s]}
 				if _, ok := paths[to]; !ok {
 					paths[to] = append(slices.Clone(paths[at]), m)
 					next = append(next, to)
@@ -126,17 +126,17 @@ func (x *centers) shortestTurn(t, s int) []engine.Move {
 }
 
 // turned returns the face that face f is on after the rotations in moves.
-func (x *centers) turned(moves []engine.Move, f int) int {
+func (cn *centers) turned(moves []engine.Move, f int) int {
 	for _, m := range moves {
-		f = x.faceAfter[slices.Index(x.rotations, m)][f]
+		f = cn.faceAfter[slices.Index(cn.rotations, m)][f]
 	}
 	return f
 }
 
 // count counts the centers of color col on face f.
-func (x *centers) count(st engine.State, f int, col color) int {
+func (cn *centers) count(st engine.State, f int, col color) int {
 	n := 0
-	for _, s := range x.blocks[f] {
+	for _, s := range cn.blocks[f] {
 		if colorAt(st, s) == col {
 			n++
 		}
@@ -146,9 +146,9 @@ func (x *centers) count(st engine.State, f int, col color) int {
 
 // blockOf returns the face whose centers all have color col, or -1 if
 // there is none.
-func (x *centers) blockOf(st engine.State, col color) int {
-	for f, block := range x.blocks {
-		if x.count(st, f, col) == len(block) {
+func (cn *centers) blockOf(st engine.State, col color) int {
+	for f, block := range cn.blocks {
+		if cn.count(st, f, col) == len(block) {
 			return f
 		}
 	}
@@ -157,24 +157,24 @@ func (x *centers) blockOf(st engine.State, col color) int {
 
 // built reports whether face f holds a whole Center block of one of the
 // colors in done.
-func (x *centers) built(st engine.State, f int, done []color) bool {
-	return slices.ContainsFunc(done, func(col color) bool { return x.count(st, f, col) == len(x.blocks[f]) })
+func (cn *centers) built(st engine.State, f int, done []color) bool {
+	return slices.ContainsFunc(done, func(col color) bool { return cn.count(st, f, col) == len(cn.blocks[f]) })
 }
 
 // faces lists every face, in face order.
-func (x *centers) faces() []int {
+func (cn *centers) faces() []int {
 	var all []int
-	for f := range x.blocks {
+	for f := range cn.blocks {
 		all = append(all, f)
 	}
 	return all
 }
 
 // adjacent lists the faces beside face f, in face order.
-func (x *centers) adjacent(f int) []int {
+func (cn *centers) adjacent(f int) []int {
 	var beside []int
-	for g := range x.blocks {
-		if g != f && g != x.opposite[f] {
+	for g := range cn.blocks {
+		if g != f && g != cn.opposite[f] {
 			beside = append(beside, g)
 		}
 	}
@@ -183,11 +183,11 @@ func (x *centers) adjacent(f int) []int {
 
 // mostOf returns, of the faces in from, the one with the most centers of
 // color col, then the fewest on the face opposite, then the first.
-func (x *centers) mostOf(st engine.State, from []int, col color) int {
+func (cn *centers) mostOf(st engine.State, from []int, col color) int {
 	best := from[0]
 	for _, f := range from[1:] {
-		if n, m := x.count(st, f, col), x.count(st, best, col); n > m ||
-			n == m && x.count(st, x.opposite[f], col) < x.count(st, x.opposite[best], col) {
+		if n, m := cn.count(st, f, col), cn.count(st, best, col); n > m ||
+			n == m && cn.count(st, cn.opposite[f], col) < cn.count(st, cn.opposite[best], col) {
 			best = f
 		}
 	}
@@ -197,51 +197,51 @@ func (x *centers) mostOf(st engine.State, from []int, col color) int {
 // build gathers the centers of color col into a Center block on face to,
 // never moving a center to or from a face that holds a whole block of a
 // color in done. It leaves the block on top, unless it was already whole.
-func (x *centers) build(b *Builder, col color, to int, done []color) {
-	block := x.call(col)
-	for x.count(b.State(), to, col) < len(x.blocks[to]) {
+func (cn *centers) build(b *Builder, col color, to int, done []color) {
+	block := cn.call(col)
+	for cn.count(b.State(), to, col) < len(cn.blocks[to]) {
 		st := b.State()
 		var from []int
-		for _, f := range x.adjacent(to) {
-			if !x.built(st, f, done) && x.count(st, f, col) > 0 {
+		for _, f := range cn.adjacent(to) {
+			if !cn.built(st, f, done) && cn.count(st, f, col) > 0 {
 				from = append(from, f)
 			}
 		}
 		if len(from) > 0 {
-			f := cheapestOf(from, func(f int) int { return x.transferCost(st, col, to, f) })
-			note := "rotate so the " + block + " is on top and a side with a " + x.colorNames[col] + " center is in front"
-			if to == x.faceU {
-				note = "rotate so a side with a " + x.colorNames[col] + " center is in front"
+			f := cheapestOf(from, func(f int) int { return cn.transferCost(st, col, to, f) })
+			note := "rotate so the " + block + " is on top and a side with a " + cn.colorNames[col] + " center is in front"
+			if to == cn.faceU {
+				note = "rotate so a side with a " + cn.colorNames[col] + " center is in front"
 			}
-			x.transfer(b, col, to, f, note)
-			to = x.faceU
+			cn.transfer(b, col, to, f, note)
+			to = cn.faceU
 			continue
 		}
 
 		// Every center of the color left is on the side opposite the
 		// block. As many as the block needs go to a side beside both
 		// first, from where the loop brings them on.
-		opposite, needed := x.opposite[to], len(x.blocks[to])-x.count(st, to, col)
-		if x.count(st, opposite, col) == 0 {
-			panic("stage: no " + x.colorNames[col] + " center is left to bring to the " + block)
+		opposite, needed := cn.opposite[to], len(cn.blocks[to])-cn.count(st, to, col)
+		if cn.count(st, opposite, col) == 0 {
+			panic("stage: no " + cn.colorNames[col] + " center is left to bring to the " + block)
 		}
 		var via []int
-		for _, f := range x.adjacent(to) {
-			if !x.built(st, f, done) {
+		for _, f := range cn.adjacent(to) {
+			if !cn.built(st, f, done) {
 				via = append(via, f)
 			}
 		}
 		if len(via) == 0 {
-			panic("stage: no side is free to bring a " + x.colorNames[col] + " center round to the " + block + " by")
+			panic("stage: no side is free to bring a " + cn.colorNames[col] + " center round to the " + block + " by")
 		}
-		v := cheapestOf(via, func(v int) int { return x.transferCost(st, col, v, opposite) })
-		to = x.turned(x.toTopFront[v][opposite], to)
-		x.transfer(b, col, v, opposite, "rotate so the side opposite the "+block+" is in front: its "+x.colorNames[col]+
+		v := cheapestOf(via, func(v int) int { return cn.transferCost(st, col, v, opposite) })
+		to = cn.turned(cn.toTopFront[v][opposite], to)
+		cn.transfer(b, col, v, opposite, "rotate so the side opposite the "+block+" is in front: its "+cn.colorNames[col]+
 			" centers go to the side on top first, then on to the block")
 		// The side they go to stays on top, and the one they come from in
 		// front, so the next transfers need no rotation, nor its note.
-		for x.count(b.State(), x.faceF, col) > 0 && x.count(b.State(), x.faceU, col) < needed {
-			x.transfer(b, col, x.faceU, x.faceF, "")
+		for cn.count(b.State(), cn.faceF, col) > 0 && cn.count(b.State(), cn.faceU, col) < needed {
+			cn.transfer(b, col, cn.faceU, cn.faceF, "")
 		}
 	}
 }
@@ -260,14 +260,14 @@ func cheapestOf(faces []int, cost func(f int) int) int {
 
 // transferCost is how many Moves a transfer of a center of color col from
 // face from to face to takes, not counting the Center insert.
-func (x *centers) transferCost(st engine.State, col color, to, from int) int {
-	rotation := x.toTopFront[to][from]
+func (cn *centers) transferCost(st engine.State, col color, to, from int) int {
+	rotation := cn.toTopFront[to][from]
 	st = st.Apply(rotation...)
 	cost := len(rotation)
-	if colorAt(st, x.gap) == col {
+	if colorAt(st, cn.gap) == col {
 		cost++
 	}
-	if colorAt(st, x.source) != col {
+	if colorAt(st, cn.source) != col {
 		cost++
 	}
 	return cost
@@ -276,16 +276,16 @@ func (x *centers) transferCost(st engine.State, col color, to, from int) int {
 // transfer brings a center of color col from face from to face to, beside
 // it: it rotates the Cube so to is on top and from in front, with note,
 // sets up the top and the front, and does the Center insert.
-func (x *centers) transfer(b *Builder, col color, to, from int, note string) {
-	for _, m := range x.toTopFront[to][from] {
+func (cn *centers) transfer(b *Builder, col color, to, from int, note string) {
+	for _, m := range cn.toTopFront[to][from] {
 		b.Move(m, note)
 	}
-	name := x.colorNames[col]
-	b.SetUp(x.u, func(st engine.State) bool { return colorAt(st, x.gap) != col },
+	name := cn.colorNames[col]
+	b.SetUp(cn.u, func(st engine.State) bool { return colorAt(st, cn.gap) != col },
 		"turn the top so a center that isn't "+name+" is at its back-left, where the Center insert takes one out")
-	b.SetUp(x.f, func(st engine.State) bool { return colorAt(st, x.source) == col },
+	b.SetUp(cn.f, func(st engine.State) bool { return colorAt(st, cn.source) == col },
 		"turn the front so a "+name+" center is at its bottom-right, where the Center insert brings one up")
-	b.Use(x.insert)
+	b.Use(cn.insert)
 }
 
 func isCenter(p Piece[color]) bool { return len(p.Colors) == 1 }
@@ -295,15 +295,15 @@ func isCenter(p Piece[color]) bool { return len(p.Colors) == 1 }
 // the fewest on the side opposite, and ends with it on top.
 func (c *Cube) WhiteCenterBlock(name, goal string) Spec {
 	const id = "white-center-block"
-	x := c.centers(id)
+	cn := c.centers(id)
 	return Spec{
 		ID:       id,
 		Name:     name,
 		Goal:     goal,
 		Pieces:   c.pieces.NamesWhere(func(p Piece[color]) bool { return isCenter(p) && p.Has(c.white) }),
-		Finished: func(st engine.State) bool { return x.blockOf(st, c.white) >= 0 },
+		Finished: func(st engine.State) bool { return cn.blockOf(st, c.white) >= 0 },
 		Solve: func(b *Builder) {
-			x.build(b, c.white, x.mostOf(b.State(), x.faces(), c.white), nil)
+			cn.build(b, c.white, cn.mostOf(b.State(), cn.faces(), c.white), nil)
 		},
 	}
 }
@@ -313,7 +313,7 @@ func (c *Cube) WhiteCenterBlock(name, goal string) Spec {
 // white one, then turns it back so white is on top.
 func (c *Cube) YellowCenterBlock(name, goal string) Spec {
 	const id = "yellow-center-block"
-	x := c.centers(id)
+	cn := c.centers(id)
 	toTop := c.turning(id, "on top", toTop)
 	return Spec{
 		ID:     id,
@@ -321,15 +321,15 @@ func (c *Cube) YellowCenterBlock(name, goal string) Spec {
 		Goal:   goal,
 		Pieces: c.pieces.NamesWhere(func(p Piece[color]) bool { return isCenter(p) && p.Has(c.yellow) }),
 		Finished: func(st engine.State) bool {
-			w := x.blockOf(st, c.white)
-			return w >= 0 && x.count(st, c.opposite[w], c.yellow) == len(x.blocks[c.opposite[w]])
+			w := cn.blockOf(st, c.white)
+			return w >= 0 && cn.count(st, c.opposite[w], c.yellow) == len(cn.blocks[c.opposite[w]])
 		},
 		Solve: func(b *Builder) {
-			w := x.blockOf(b.State(), c.white)
+			w := cn.blockOf(b.State(), c.white)
 			if w < 0 {
 				panic("stage: the yellow Center block goes opposite the white one, which isn't built")
 			}
-			x.build(b, c.yellow, c.opposite[w], []color{c.white})
+			cn.build(b, c.yellow, c.opposite[w], []color{c.white})
 			c.turnWhite(b, c.sides, toTop)
 		},
 	}
@@ -346,20 +346,20 @@ func (c *Cube) YellowCenterBlock(name, goal string) Spec {
 // them built.
 func (c *Cube) SideCenterBlocks(name, goal string) Spec {
 	const id = "side-center-blocks"
-	x := c.centers(id)
+	cn := c.centers(id)
 	var scheme frame // each face's color on the solved Cube
 	for f, face := range c.puzzle.Definition().Faces {
 		scheme[f] = c.colorNamed(face.Color)
 	}
 	inScheme := func(st engine.State) bool {
-		for t, row := range x.toTopFront {
+		for t, row := range cn.toTopFront {
 			for s, rotation := range row {
 				if s == t || s == c.opposite[t] {
 					continue
 				}
 				all := true
-				for f, block := range x.blocks {
-					all = all && x.count(st, f, scheme[x.turned(rotation, f)]) == len(block)
+				for f, block := range cn.blocks {
+					all = all && cn.count(st, f, scheme[cn.turned(rotation, f)]) == len(block)
 				}
 				if all {
 					return true
@@ -377,20 +377,20 @@ func (c *Cube) SideCenterBlocks(name, goal string) Spec {
 		}),
 		Finished: inScheme,
 		Solve: func(b *Builder) {
-			w := x.blockOf(b.State(), c.white)
-			if w < 0 || x.blockOf(b.State(), c.yellow) != c.opposite[w] {
+			w := cn.blockOf(b.State(), c.white)
+			if w < 0 || cn.blockOf(b.State(), c.yellow) != c.opposite[w] {
 				panic("stage: the side Center blocks go between the white and yellow ones, which aren't built")
 			}
 			front, right, back := scheme[c.faceF], scheme[c.faceR], scheme[c.faceB]
-			x.build(b, front, x.mostOf(b.State(), x.adjacent(w), front), []color{c.white, c.yellow})
+			cn.build(b, front, cn.mostOf(b.State(), cn.adjacent(w), front), []color{c.white, c.yellow})
 
-			w, g := x.blockOf(b.State(), c.white), x.blockOf(b.State(), front)
-			rotation := x.toTopFront[w][g]
-			r := slices.IndexFunc(x.faces(), func(f int) bool { return x.turned(rotation, f) == c.faceR })
-			x.build(b, right, r, []color{c.white, c.yellow, front})
+			w, g := cn.blockOf(b.State(), c.white), cn.blockOf(b.State(), front)
+			rotation := cn.toTopFront[w][g]
+			r := slices.IndexFunc(cn.faces(), func(f int) bool { return cn.turned(rotation, f) == c.faceR })
+			cn.build(b, right, r, []color{c.white, c.yellow, front})
 
-			g = x.blockOf(b.State(), front)
-			x.build(b, back, c.opposite[g], []color{c.white, c.yellow, front, right})
+			g = cn.blockOf(b.State(), front)
+			cn.build(b, back, c.opposite[g], []color{c.white, c.yellow, front, right})
 			if !inScheme(b.State()) {
 				panic("stage: the side Center blocks aren't in the color scheme")
 			}

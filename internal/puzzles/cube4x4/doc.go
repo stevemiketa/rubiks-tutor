@@ -9,9 +9,9 @@
 //
 // The 96 Stickers are indexed face*16 + row*4 + col, with faces in the order
 // U R F D L B. Each face is read row by row as laid out in this net, the
-// 3×3's Kociemba facelet net with four rows and columns to a face: the side
-// faces are seen from outside with U at the top edge, U is seen from above
-// with B at its top edge, and D is seen from below with F at its top edge:
+// 3×3's Kociemba net with four rows and columns to a face: the side faces
+// are seen from outside with U at the top edge, U is seen from above with B
+// at its top edge, and D is seen from below with F at its top edge:
 //
 //	                  +-----------------+
 //	                  | U0  U1  U2  U3  |

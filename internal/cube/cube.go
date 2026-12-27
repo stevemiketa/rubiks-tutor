@@ -9,11 +9,11 @@
 //
 // Space has x toward R, y toward U and z toward F, with the Cube's center at
 // the origin. The faces are U R F D L B, in the order a Cube lists its
-// Stickers, and each is read row by row as laid out in the standard Kociemba
-// facelet net: the side faces are seen from outside with U at the top edge,
-// U is seen from above with B at its top edge, and D is seen from below with
-// F at its top edge. On a Cube of size N, the Sticker in row r and column c
-// of face f is indexed f·N² + r·N + c.
+// Stickers, and each is read row by row as laid out in the standard net
+// Kociemba's solver reads: the side faces are seen from outside with U at
+// the top edge, U is seen from above with B at its top edge, and D is seen
+// from below with F at its top edge. On a Cube of size N, the Sticker in row
+// r and column c of face f is indexed f·N² + r·N + c.
 //
 // With h = (N−1)/2, the Piece under that Sticker sits at h·normal +
 // (c−h)·right + (r−h)·down, where right and down are the directions the
