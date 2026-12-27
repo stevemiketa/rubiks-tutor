@@ -43,23 +43,20 @@ const METHOD = [
   'Yellow edges',
 ]
 
-// A 4×4 that needs both Parities: the pinned case in
-// internal/server/testdata/solutions.json. Its Scramble is 40 Turns a 4×4
-// Scramble may hold, and its Moves are any of the 4×4's.
-const BOTH_PARITIES = {
-  scramble:
-    "Fw2 U R2 L2 Fw2 Rw2 F2 Rw2 L2 F2 D B2 B Uw' D U2 B' D L2 D D2 Uw F' U2 L Rw2 Fw' B F2 Rw' Rw' Rw' Rw' D F' F' U' R R B2",
-  moves: "U' Uw2 Rw L' y2 3Rw2 2D2 3Uw F' E2 2L' 2F2 y2 D' 3Bw' 3Bw' x' Dw2",
-}
+// A 4×4 Scramble that needs both Parities: the pinned case in
+// internal/server/testdata/solutions.json. It follows the 4×4's Scramble
+// rules, so the tutor could make it.
+const BOTH_PARITIES =
+  "Fw' F' D' R L' D' B R' B U2 F B' Uw2 Rw' R2 Uw2 U2 L2 R Uw2 F L Rw' Uw L' R Uw F2 U R' L2 F' Uw2 F' Rw2 Uw2 B L' F' R'"
 
 /**
- * Opens /app/4x4 on a pinned Scramble and Moves. A journey can't choose the
- * Scramble /app/4x4 plays, so it shares them as a Snapshot through the
- * server and opens its link, which leaves that Session saved in the browser,
- * and then /app/4x4 picks it up.
+ * Opens /app/4x4 on a pinned Scramble, with no Moves made. A journey can't
+ * choose the Scramble /app/4x4 plays, so it shares it as a Snapshot through
+ * the server and opens its link, which leaves that Session saved in the
+ * browser, and then /app/4x4 picks it up.
  */
-async function open4x4(page: Page, { scramble: pinned, moves }: { scramble: string; moves: string }): Promise<void> {
-  const response = await page.request.post('/api/snapshots', { data: { scramble: pinned, moves, type: '4x4' } })
+async function open4x4(page: Page, pinned: string): Promise<void> {
+  const response = await page.request.post('/api/snapshots', { data: { scramble: pinned, moves: '', type: '4x4' } })
   expect(response.ok()).toBe(true)
   const { id } = (await response.json()) as { id: string }
   await page.goto(`/s/${id}`)
@@ -68,7 +65,7 @@ async function open4x4(page: Page, { scramble: pinned, moves }: { scramble: stri
   await page.goto('/app/4x4')
   await expect(puzzleSwitch(page)).toHaveText(/4×4/)
   await expect(scramble(page, TURNS)).toHaveText(pinned)
-  await expect(moveHistory(page)).toHaveText(moves.split(' '))
+  await expect(moveHistory(page)).toHaveCount(0)
 }
 
 test.describe('selecting and turning', () => {

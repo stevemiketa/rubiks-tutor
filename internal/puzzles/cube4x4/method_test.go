@@ -239,8 +239,8 @@ func TestEachStageMeetsItsGoalWithItsOwnAlgorithmsAndNotes(t *testing.T) {
 }
 
 func TestAParityStageHasMovesOnlyWhenThe4x4NeedsIt(t *testing.T) {
-	// Two of the seeded Scrambles: the first needs both Parities, the
-	// second neither.
+	// Two Scrambles the tutor could make, as internal/server pins them: the
+	// first needs both Parities, the second neither.
 	p := cube4x4.Puzzle()
 	for _, tc := range []struct {
 		name, scramble string
@@ -248,14 +248,12 @@ func TestAParityStageHasMovesOnlyWhenThe4x4NeedsIt(t *testing.T) {
 	}{
 		{
 			"both Parities",
-			"Fw2 U R2 L2 Fw2 Rw2 F2 Rw2 L2 F2 D B2 B Uw' D U2 B' D L2 D D2 Uw F' U2 L Rw2 Fw' B F2 Rw' Rw' Rw' Rw' D F' F' U' R R B2 U' Uw2 Rw L' " +
-				"y2 3Rw2 2D2 3Uw F' E2 2L' 2F2 y2 D' 3Bw' 3Bw' x' Dw2",
+			"Fw' F' D' R L' D' B R' B U2 F B' Uw2 Rw' R2 Uw2 U2 L2 R Uw2 F L Rw' Uw L' R Uw F2 U R' L2 F' Uw2 F' Rw2 Uw2 B L' F' R'",
 			true,
 		},
 		{
 			"neither Parity",
-			"D' F R Uw Fw L' Rw2 Rw Uw' B R L' F' R2 B' L B2 R' Uw2 Rw U2 D2 D' B Rw Fw' Uw Uw' D R' F Fw' Uw' R2 Uw2 L' F2 B Rw2 Rw' " +
-				"D 2D2 3Dw' D' 3Rw2 3Lw E",
+			"Uw B' U2 L U' L2 R2 F2 U' D2 R L U' D' L2 D Uw2 F D F2 R' L' U2 D' Fw' B' U2 B' F U2 D2 F L U L Rw2 Uw' Rw B2 F'",
 			false,
 		},
 	} {
