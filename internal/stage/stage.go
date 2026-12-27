@@ -13,7 +13,11 @@
 // internal/puzzles: Puzzles share components, never each other's modules.
 // Its Stage components are the layer-by-layer Method's Stages for any Cube,
 // from the white cross to the yellow edges (cross.go, corners.go, middle.go,
-// lastlayer.go). A Cube's module configures them through a [Cube]: its
+// lastlayer.go), and Reduction's for a Cube whose places hold several
+// Pieces: the Center blocks (centers.go), the Edge pairs (edgepairs.go) and
+// the two Parities (parity.go). Only the 4×4 uses Reduction's so far, but
+// they live here so that every Method has the same shape: a list of
+// components. A Cube's module configures them through a [Cube]: its
 // Puzzle on the engine, where each side's color comes from ([Sides]), what it
 // calls the Pieces a place holds ([Names]), each Stage's name and goal, and
 // its list of Stages. Each component owns the rest. The components work out

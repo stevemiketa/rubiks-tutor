@@ -8,6 +8,7 @@ import (
 
 	"github.com/stevemiketa/rubiks-tutor/internal/engine"
 	"github.com/stevemiketa/rubiks-tutor/internal/puzzles/cube2x2"
+	"github.com/stevemiketa/rubiks-tutor/internal/puzzles/cube4x4"
 	"github.com/stevemiketa/rubiks-tutor/internal/stage"
 )
 
@@ -71,6 +72,50 @@ func TestAComponentPanicsWhenMadeForAPuzzleThatLacksAMoveItNeeds(t *testing.T) {
 		msg := panicMessage(make)
 		if got := needsMove.FindStringSubmatch(msg); got == nil || !slices.Contains(lacks, got[1]) {
 			t.Errorf("making the %s component for a 2×2 without D panicked with %q; want it to name a Move the Puzzle lacks, one of %q", name, msg, lacks)
+		}
+	}
+}
+
+// without4x4D returns the 4×4 with no D Layer, keeping only the Puzzle
+// rotation y, as without2x2D does. Its other Layers on y, Dw among them,
+// stay.
+func without4x4D(t *testing.T) *engine.Puzzle {
+	t.Helper()
+	def := cube4x4.Definition()
+	def.ID = "4×4 without D"
+	def.Layers = slices.DeleteFunc(def.Layers, func(l engine.Layer) bool { return l.Name == "D" })
+	def.Rotations = slices.DeleteFunc(def.Rotations, func(r engine.Rotation) bool { return r.Name != "y" })
+	def.Moves = slices.DeleteFunc(def.Moves, func(m engine.MoveDef) bool {
+		return m.Layer == "D" || m.Rotation != "" && m.Rotation != "y"
+	})
+	p, err := engine.New(def)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return p
+}
+
+func TestAReductionComponentPanicsWhenMadeForAPuzzleThatLacksAMoveItNeeds(t *testing.T) {
+	p := without4x4D(t)
+	var lacks []string
+	for _, m := range cube4x4.Puzzle().Moves() {
+		if _, err := p.ParseMove(m.String()); err != nil {
+			lacks = append(lacks, m.String())
+		}
+	}
+	c := stage.NewCube(p, stage.ByCenters, stage.Names{Center: "Center block", Edge: "Edge pair", Corner: "corner"})
+	for name, make := range map[string]func(){
+		"white center block":  func() { c.WhiteCenterBlock("White center block", "Build the white Center block.") },
+		"yellow center block": func() { c.YellowCenterBlock("Yellow center block", "Build the yellow Center block.") },
+		"side center blocks":  func() { c.SideCenterBlocks("Side center blocks", "Build the side Center blocks.") },
+		"edge pairs":          func() { c.EdgePairs("Edge pairs", "Pair the edges.") },
+		"last two edge pairs": func() { c.LastTwoEdgePairs("Last two edge pairs", "Pair the last two.") },
+		"edge-flip parity":    func() { c.EdgeFlipParity("Edge-flip parity", "Fix Edge-flip parity.") },
+		"edge-swap parity":    func() { c.EdgeSwapParity("Edge-swap parity", "Fix Edge-swap parity.") },
+	} {
+		msg := panicMessage(make)
+		if got := needsMove.FindStringSubmatch(msg); got == nil || !slices.Contains(lacks, got[1]) {
+			t.Errorf("making the %s component for a 4×4 without D panicked with %q; want it to name a Move the Puzzle lacks, one of %q", name, msg, lacks)
 		}
 	}
 }
