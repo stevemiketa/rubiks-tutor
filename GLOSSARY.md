@@ -20,6 +20,10 @@ _Avoid_: Pocket Cube, mini cube
 The 3×3×3 Cube, the first Puzzle Cubular taught.
 _Avoid_: standard cube, the Cube (when another size is possible)
 
+**4×4**:
+The 4×4×4 Cube: eight corners, 24 edges and 24 centers. It has no fixed centers, so its sides' colors are set by its corners.
+_Avoid_: Revenge, Rubik's Revenge (a trademark), wing (for an edge)
+
 **Mirror Cube**:
 A 3×3 whose Pieces are different sizes and all one color, solved by shape instead of color.
 _Avoid_: bump cube, mirror blocks
@@ -36,9 +40,17 @@ _Avoid_: facelet, tile, square
 A set of Pieces that can turn together about one axis relative to the rest of the Puzzle, such as a face or middle slab of a Cube.
 _Avoid_: row, column, slice, face (for the slab)
 
+**Inner slab**:
+A slab of a Cube that isn't a face, such as the one 2R turns on the 4×4.
+_Avoid_: slice, inner layer, middle layer (a 3×3 Stage)
+
 **Turn**:
 Rotating one Layer relative to the rest of the Puzzle by an angle that Puzzle allows: a quarter or half turn on a Cube, a third on a Pyraminx, a fifth on a Megaminx.
 _Avoid_: twist, layer rotation
+
+**Wide Turn**:
+A Turn of a face together with one or more Inner slabs next to it, such as Rw or 3Rw on the 4×4.
+_Avoid_: double-layer turn, block turn, lowercase turn
 
 **Puzzle rotation**:
 Rotating the whole Puzzle, which changes which side faces the user but not how the Pieces are arranged.
@@ -71,6 +83,30 @@ _Avoid_: strategy, approach
 **Stage**:
 A named part of a Method with a single goal, such as the 3×3's white cross.
 _Avoid_: step, phase
+
+**Reduction**:
+The 4×4's Method: build its Center blocks, match its edges into Edge pairs, then solve it like a 3×3, Stage by Stage.
+_Avoid_: 4×4 method, reduction method
+
+**Center block**:
+The four centers of one color on a 4×4, built into one square during Reduction.
+_Avoid_: center (for the whole block), center group
+
+**Edge pair**:
+Two edges of a 4×4 with the same colors, matched side by side during Reduction so that they turn as one edge.
+_Avoid_: dedge, composite edge, wing pair
+
+**Parity**:
+A position of a reduced 4×4 that no 3×3 can reach, which Reduction fixes with an Algorithm of its own. There are two: Edge-flip parity and Edge-swap parity.
+_Avoid_: parity error, the 4×4 case
+
+**Edge-flip parity**:
+The Parity in which a single Edge pair is flipped in place.
+_Avoid_: OLL parity
+
+**Edge-swap parity**:
+The Parity in which two Edge pairs need swapping and nothing else does.
+_Avoid_: PLL parity
 
 **Algorithm**:
 A named, memorized sequence of Moves used within a Stage, such as Sune. Always the cubing sense, never the programming one.
