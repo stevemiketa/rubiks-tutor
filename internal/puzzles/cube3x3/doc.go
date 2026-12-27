@@ -2,7 +2,7 @@
 // on the shared engine in internal/engine, with the geometry every Cube
 // shares from internal/cube; `go generate` writes that definition as JSON for
 // the 3×3's web module in web/src/puzzles/3x3. It also
-// holds the 3×3's Method, on the shared Stage machinery in internal/stage.
+// configures the 3×3's Method from the Stage library in internal/stage.
 //
 // # Stickers
 //
@@ -51,9 +51,10 @@
 // # Method
 //
 // Method is the beginner's layer-by-layer Method (ADR 0001) in seven Stages:
-// the white cross (cross.go), the white corners (corners.go), the middle
-// layer (middle.go), then the yellow cross, face, corners and edges
-// (lastlayer.go). Each Stage works on an engine State and tells where a
-// Piece belongs by the centers (slots.go), so its notes hold whichever way
-// the Cube faces.
+// the white cross, the white corners, the middle layer, then the yellow
+// cross, face, corners and edges. It is configuration over the Stage
+// library's layer-by-layer components (ADR 0006, method.go): each Stage's
+// name and goal, and a Cube that tells where a Piece belongs by the centers,
+// so the notes hold whichever way the Cube faces, and calls Pieces by their
+// kind, as their names do.
 package cube3x3
