@@ -4,6 +4,7 @@
 // Puzzle: what to draw comes from the Puzzle's web module (a Look), and what
 // turns, about which axis, from the Puzzle's definition (ADR 0005, "Views").
 import * as THREE from 'three'
+import { selectionOf, type Selection } from '../controls/index.ts'
 import type { Move, Puzzle, State, Vec } from '../engine/index.ts'
 import type { Theme } from '../theme/theme.ts'
 import { PLASTIC, paintOf, type Look, type Shapes } from './look.ts'
@@ -206,8 +207,8 @@ export class PuzzleModel extends THREE.Group {
    * Marks the selected Sticker's position, or every Sticker's of a
    * selection of several; undefined, or none, clears the markers.
    */
-  select(selected: number | readonly number[] | undefined): void {
-    const stickers = selected === undefined ? [] : typeof selected === 'number' ? [selected] : selected
+  select(selected: number | Selection | undefined): void {
+    const stickers = selected === undefined ? [] : selectionOf(selected)
     stickers.forEach((sticker, i) => {
       const shape = this.#shapes.stickers[sticker]
       const piece = this.#shapes.pieces[this.#placeOf[sticker] ?? -1]

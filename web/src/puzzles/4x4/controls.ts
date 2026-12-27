@@ -6,6 +6,7 @@
 // from the default.
 import {
   keepFacesApart,
+  selectionOf,
   type ControlOverrides,
   type Controls,
   type Direction,
@@ -88,7 +89,7 @@ export const CONTROL_OVERRIDES: ControlOverrides = (defaults, puzzle) => {
   }
 
   const turnFor: Controls['turnFor'] = (selected, direction) => {
-    const selection = typeof selected === 'number' ? [selected] : selected
+    const selection = selectionOf(selected)
     const first = selection[0]
     if (first === undefined) throw new RangeError('no Sticker is selected')
     for (const s of selection) if (!defaults.isSelectable(s)) throw new RangeError(`Sticker ${s} can't be selected`)
